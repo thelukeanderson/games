@@ -341,12 +341,12 @@ describe('House rules', () => {
   const withRules = (rules, opts = {}) => { const g = fresh(opts); W.stopCurrentGame(); W.newGame(g.players.map((p, i) => i === 0 ? { kind: 'local', name: 'You' } : { kind: 'bot', name: p.name, diff: 'normal' }), 'instant', opts.map || 'classic', rules); return G(); };
   test('defaults are 10 points to win and a 7-card hand limit', () => {
     const g = fresh(); eq(g.win, 10); eq(g.handLimit, 7);
-    deepEq(W.eval('cleanRules')({}), { win: 10, limit: 7 });
-    deepEq(W.eval('cleanRules')({ win: 99, limit: -3 }), { win: 10, limit: 7 }, 'junk falls back to defaults');
-    deepEq(W.eval('cleanRules')({ win: '8', limit: '10' }), { win: 8, limit: 10 }, 'values from a <select> are accepted');
-    deepEq(W.eval('cleanRules')({ win: 6, limit: 4 }), { win: 10, limit: 7 }, 'below the ranges falls back to defaults');
-    deepEq(W.eval('cleanRules')({ win: 16, limit: 11 }), { win: 10, limit: 7 }, 'above the ranges falls back to defaults');
-    deepEq(W.eval('cleanRules')({ win: 15, limit: 0 }), { win: 15, limit: 7 }, 'there is no "no limit" option');
+    deepEq(W.eval('cleanRules')({}), { win: 10, limit: 7, offer: 30 });
+    deepEq(W.eval('cleanRules')({ win: 99, limit: -3, offer: 'soon' }), { win: 10, limit: 7, offer: 30 }, 'junk falls back to defaults');
+    deepEq(W.eval('cleanRules')({ win: '8', limit: '10', offer: '90' }), { win: 8, limit: 10, offer: 90 }, 'values from a <select> are accepted');
+    deepEq(W.eval('cleanRules')({ win: 6, limit: 4, offer: 10 }), { win: 10, limit: 7, offer: 30 }, 'below the ranges falls back to defaults');
+    deepEq(W.eval('cleanRules')({ win: 16, limit: 11, offer: 121 }), { win: 10, limit: 7, offer: 30 }, 'above the ranges falls back to defaults');
+    deepEq(W.eval('cleanRules')({ win: 15, limit: 0, offer: 0 }), { win: 15, limit: 7, offer: 30 }, 'there is no "no limit" option');
   });
   test('the game is won at the chosen points', () => {
     withRules({ win: 7 }); G().phase = 'main';
@@ -390,10 +390,19 @@ describe('House rules', () => {
     try { W.localStorage.removeItem('tidewater_cfg'); } catch (e) { }
     W.soloSetup();
     const d = W.document;
-    eq(d.getElementById('sWin').value, '10'); eq(d.getElementById('sLim').value, '7');
+    eq(d.getElementById('sWin').value, '10'); eq(d.getElementById('sLim').value, '7'); eq(d.getElementById('sOff').value, '30');
     const vals = id => [...d.querySelectorAll(`#${id} option`)].map(o => +o.value);
     deepEq(vals('sWin'), [7, 8, 9, 10, 11, 12, 13, 14, 15], 'points to win range'); deepEq(vals('sLim'), [5, 6, 7, 8, 9, 10], 'hand limit range');
+    deepEq(vals('sOff'), [15, 20, 30, 45, 60, 90, 120], 'trade offer timeout range');
     W.closeModal();
+  });
+  test('the trade offer timeout is a rule of the game: 30 seconds unless changed, and kept in saves', () => {
+    eq(fresh().offerSecs, 30, 'standard');
+    eq(withRules({ offer: 90 }).offerSecs, 90, 'chosen when the game starts');
+    eq(W.eval('offerSecs()'), 90);
+    delete G().offerSecs; eq(W.eval('offerSecs()'), 30, 'a game saved before the rule existed gets the standard');
+    withRules({ offer: 45 }, { headless: false }); W.render();
+    assert(W.document.getElementById('rules').textContent.includes('Offers expire in 45s'), 'shown in the rules bar');
   });
   test('the rules and your hand size are shown during play', () => {
     withRules({ win: 8, limit: 9 }, { headless: false }); W.resize();
@@ -983,6 +992,60 @@ describe('Trade offers', () => {
     const o = T.Bot.tradeOffer(p, T.COST.city), r = await W.offerTrade(p, o.give, o.want);
     eq(asked, 1, 'the person is asked though they hold no ore'); deepEq(r.takers, []); eq(p.res.ore, 2);
   });
+  // a person who never answers: their popup stays open until the timeout closes it
+  const silent = () => new Promise(() => { });
+  test('a person who does not answer is declined automatically once the offer times out', async () => {
+    people(); G().offerSecs = 0.05; let asked = null;
+    autoAnswer({ confirm: a => { asked = a; return silent(); } });
+    P(0).res = hand({ wood: 1 }); P(1).res = hand({ ore: 1 }); P(2).res = hand({ ore: 1 });
+    const r = await withTimeout(offer(), 2000, 'the offer');
+    deepEq(r.takers, [], 'no one took it'); assert(r.msg.startsWith('Nobody accepted'), r.msg);
+    assert(r.msg.includes('Bot1: timed out') && r.msg.includes('Bot2: timed out'), r.msg);
+    assert(r.msg.includes('send it again'), 'the offerer is told they can offer again');
+    eq(G().wait, null, 'the table is no longer waiting'); eq(G().offer, null); assert(logHas('finds no takers'));
+    eq(asked.secs, 0.05, 'the popup is told how long it has, to show a countdown');
+    deepEq(P(0).res, hand({ wood: 1 }), 'nothing changed hands'); deepEq(P(1).res, hand({ ore: 1 }));
+  });
+  test('after a timeout the offerer can send the same offer again', async () => {
+    people(); G().offerSecs = 0.05; let round = 0;
+    autoAnswer({ confirm: () => round === 1 ? silent() : true });
+    P(0).res = hand({ wood: 1 }); P(1).res = hand({ ore: 1 }); P(2).res = hand();
+    round = 1; deepEq((await withTimeout(offer(), 2000, 'first offer')).takers, [], 'timed out the first time');
+    round = 2; const r = await withTimeout(offer(), 2000, 'second offer');
+    deepEq(r.takers, [1], 'accepted the second time'); deepEq(G().offer.takers, [1]);
+    mainTurn(); deepEq(await T.doAction(0, 'accept', { with: 1 }), { ok: true });
+    deepEq(P(0).res, hand({ ore: 1 })); deepEq(P(1).res, hand({ wood: 1 }));
+  });
+  test('the timeout only drops the silent player: anyone who answered in time still counts', async () => {
+    people(); G().offerSecs = 0.3;
+    autoAnswer({ confirm: a => a.yes ? wait(50).then(() => true) : silent() });   // P1 (with the ore) accepts after a moment, P2 never answers
+    P(0).res = hand({ wood: 1 }); P(1).res = hand({ ore: 1 }); P(2).res = hand();
+    const r = await withTimeout(offer(), 2000, 'the offer');
+    deepEq(r.takers, [1], r.msg); assert(r.msg.includes('Bot2: timed out'), r.msg);
+  });
+  test('the offer uses the game\'s timeout, and a remote player\'s popup is withdrawn when it runs out', async () => {
+    people(); G().offerSecs = 0.05; P(1).remote = true; P(1).online = true; P(2).res = hand();
+    W.eval("NET.role = 'host'");
+    const Host = W.eval('Host'); let asked = null; const realAsk = Host.ask, realCancel = Host.cancel, cancelled = [];
+    Host.ask = (pid, kind, args) => { asked = args; return silent(); }; Host.cancel = pid => cancelled.push(pid);
+    autoAnswer({ confirm: () => false });
+    try {
+      P(0).res = hand({ wood: 1 }); P(1).res = hand({ ore: 1 });
+      const r = await withTimeout(offer(), 2000, 'the offer');
+      eq(asked.secs, 0.05, 'the remote popup gets the countdown'); deepEq(cancelled, [1], 'its question is withdrawn');
+      assert(r.msg.includes('Bot1: timed out') && r.msg.includes('Bot2: no thanks'), r.msg);
+    } finally { Host.ask = realAsk; Host.cancel = realCancel; W.eval("NET.role = 'solo'"); }
+  });
+  test('the trade popup counts down to the automatic decline, and closes when withdrawn', async () => {
+    fresh({ headless: false }); const d = W.document;
+    let v = 'pending'; W.confirmDialog('Bot1 offers a trade', 'Wood for ore', 'Accept', 'Decline', 30).then(x => v = x);
+    assert(d.querySelector('.countdown'), 'a countdown bar'); eq(d.getElementById('mLeft').textContent, 'Decline automatically in 30s');
+    W.abortLocal(); await wait(0);
+    eq(v, undefined, 'withdrawn'); assert(!d.getElementById('mLeft'), 'the popup is gone');
+    W.confirmDialog('Sure?', 'Plain question', 'Yes', 'No').then(x => v = x);
+    assert(!d.querySelector('.countdown') && !d.getElementById('mLeft'), 'an untimed question has no countdown');
+    d.getElementById('mNo').click(); await wait(0); eq(v, false);
+  });
   test('accepting needs a standing offer from you to that player', () => {
     people(); P(0).res = hand({ wood: 1 }); P(1).res = hand({ ore: 1 }); P(2).res = hand({ ore: 1 });
     const standing = () => G().offer = { from: 0, give: hand({ wood: 1 }), want: hand({ ore: 1 }), takers: [1] };
@@ -1465,7 +1528,7 @@ describe('Hosting', () => {
       hostRoom(); const a = join('c1', 'Zed'), b = join('c2', '  <Yui>  ');
       deepEq(lobby().seats.map(s => s.kind + ':' + (s.name || '')), ['host:Hana', 'player:Zed', 'player:Yui', 'open:']);
       const m = a.of('lobby').at(-1);
-      eq(m.room, 'TEST'); eq(m.you, 1); eq(m.map, 'classic'); deepEq(m.rules, { win: 10, limit: 7 });
+      eq(m.room, 'TEST'); eq(m.you, 1); eq(m.map, 'classic'); deepEq(m.rules, { win: 10, limit: 7, offer: 30 });
       deepEq(m.seats.map(s => s.kind + ':' + s.name + ':' + s.online), ['host:Hana:true', 'player:Zed:true', 'player:Yui:true', 'open::true'], 'everyone hears about the newcomer');
       eq(b.of('lobby').at(-1).you, 2);
       eq(join('c3', '').of('lobby').at(-1).seats[3].name, 'Friend', 'a blank name gets a stand-in');
@@ -2030,13 +2093,13 @@ describe('Dialogs and menus', () => {
       ls.removeItem('tidewater_cfg'); W.soloSetup();
       eq($('sN').value, '3'); assert($('sMDesc').textContent.length > 10, 'the board is described');
       $('sN').value = '2'; $('sN').onchange(); eq($('sD2').style.display, 'none', 'the third bot is hidden');
-      $('sD0').value = 'hard'; $('sD1').value = 'easy'; $('sS').value = 'fast'; $('sWin').value = '8'; $('sLim').value = '9'; $('sM').value = 'narrows';
+      $('sD0').value = 'hard'; $('sD1').value = 'easy'; $('sS').value = 'fast'; $('sWin').value = '8'; $('sLim').value = '9'; $('sOff').value = '60'; $('sM').value = 'narrows';
       $('start').click();
       assert(!open()); eq(G().players.length, 3); deepEq(G().players.map(p => p.name + ':' + (p.bot ? p.diff : 'you')), ['You:you', 'Ada:hard', 'Bram:easy']);
-      eq(G().win, 8); eq(G().handLimit, 9); eq(G().map, 'narrows'); eq(G().phase, 'setup'); assert(!G().preview);
-      deepEq(JSON.parse(ls.getItem('tidewater_cfg')), { n: 2, diffs: ['hard', 'easy', 'normal'], speed: 'fast', map: 'narrows', win: 8, limit: 9 });
+      eq(G().win, 8); eq(G().handLimit, 9); eq(G().offerSecs, 60); eq(G().map, 'narrows'); eq(G().phase, 'setup'); assert(!G().preview);
+      deepEq(JSON.parse(ls.getItem('tidewater_cfg')), { n: 2, diffs: ['hard', 'easy', 'normal'], speed: 'fast', map: 'narrows', win: 8, limit: 9, offer: 60 });
       onScreen(); W.soloSetup();
-      deepEq(['sN', 'sD0', 'sD1', 'sS', 'sWin', 'sLim', 'sM'].map(id => $(id).value), ['2', 'hard', 'easy', 'fast', '8', '9', 'narrows'], 'choices come back next time');
+      deepEq(['sN', 'sD0', 'sD1', 'sS', 'sWin', 'sLim', 'sOff', 'sM'].map(id => $(id).value), ['2', 'hard', 'easy', 'fast', '8', '9', '60', 'narrows'], 'choices come back next time');
     } finally { ls.removeItem('tidewater_cfg'); W.closeModal(); }
   });
   test('the join screen checks the room code and name before connecting', () => {

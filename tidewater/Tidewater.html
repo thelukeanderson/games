@@ -218,6 +218,11 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 }
 @media (prefers-reduced-motion:reduce){#dice .die{animation:none!important}#diceSum{transition:none}#dice.ready .die{filter:drop-shadow(0 0 5px rgba(240,196,106,.85))}}
 /* ---------- award flash (Longest Road / Largest Army) ---------- */
+/* time left to answer a trade offer */
+.countdown{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:4px 0 2px}
+.countdown i{display:block;height:100%;background:var(--brass2);transform-origin:left;animation:cdShrink linear forwards}
+@keyframes cdShrink{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){.countdown{display:none}}
 #award{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;pointer-events:none;z-index:20;text-align:center;padding:0 16px}
 #award.on{display:flex}
 #award::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--aw) 45%,transparent) 0,transparent 60%);animation:awGlow 2.6s ease-out forwards}
@@ -373,13 +378,18 @@ const BOT_NAMES = ['Ada', 'Bram', 'Cyra'];
 // house rules picked when a game starts; they live in G so clients and saves carry them
 const WIN_OPTS = [7, 8, 9, 10, 11, 12, 13, 14, 15], WIN_DEFAULT = 10;
 const LIMIT_OPTS = [5, 6, 7, 8, 9, 10], LIMIT_DEFAULT = 7;
-const cleanRules = r => ({ win: WIN_OPTS.includes(+r?.win) ? +r.win : WIN_DEFAULT, limit: LIMIT_OPTS.includes(+r?.limit) ? +r.limit : LIMIT_DEFAULT });
+// how long people get to answer a trade offer before it counts as declined, so one slow player can't hold up the table
+const OFFER_OPTS = [15, 20, 30, 45, 60, 90, 120], OFFER_DEFAULT = 30;
+const cleanRules = r => ({ win: WIN_OPTS.includes(+r?.win) ? +r.win : WIN_DEFAULT, limit: LIMIT_OPTS.includes(+r?.limit) ? +r.limit : LIMIT_DEFAULT,
+  offer: OFFER_OPTS.includes(+r?.offer) ? +r.offer : OFFER_DEFAULT });
+const offerSecs = () => G?.offerSecs ?? OFFER_DEFAULT;   // games saved before this rule existed get the default
 const winPts = () => G?.win ?? WIN_DEFAULT;
 const handLimit = () => G?.handLimit ?? LIMIT_DEFAULT;
 const limitLabel = l => `${l} cards`;
 function rulesFields(prefix, r) {
   return `<label for="${prefix}Win">Points to win</label><select id="${prefix}Win">${WIN_OPTS.map(n => `<option value="${n}" ${n === r.win ? 'selected' : ''}>${n}${n === WIN_DEFAULT ? ' (standard)' : ''}</option>`).join('')}</select>
-      <label for="${prefix}Lim">Hand limit on a 7</label><select id="${prefix}Lim">${LIMIT_OPTS.map(n => `<option value="${n}" ${n === r.limit ? 'selected' : ''}>${limitLabel(n)}${n === LIMIT_DEFAULT ? ' (standard)' : ''}</option>`).join('')}</select>`;
+      <label for="${prefix}Lim">Hand limit on a 7</label><select id="${prefix}Lim">${LIMIT_OPTS.map(n => `<option value="${n}" ${n === r.limit ? 'selected' : ''}>${limitLabel(n)}${n === LIMIT_DEFAULT ? ' (standard)' : ''}</option>`).join('')}</select>
+      <label for="${prefix}Off">Trade offers expire after</label><select id="${prefix}Off">${OFFER_OPTS.map(n => `<option value="${n}" ${n === r.offer ? 'selected' : ''}>${n} seconds${n === OFFER_DEFAULT ? ' (standard)' : ''}</option>`).join('')}</select>`;
 }
 const pips = n => n ? 6 - Math.abs(7 - n) : 0;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -675,7 +685,6 @@ function versionMismatchText(v, b, hv, hb) {
 const SAVE_KEY = 'tidewater_host_save';
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
 const ABORT = Symbol('abort'), TIMEOUT = Symbol('timeout');
-const OFFER_TIMEOUT = 45000;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const cleanName = s => String(s ?? '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
@@ -708,7 +717,7 @@ function newGame(seats, speed = 'normal', map = 'classic', rules = {}) {
   }));
   const deck = shuffle([...Array(14).fill('knight'), ...Array(5).fill('vp'), 'road', 'road', 'plenty', 'plenty', 'mono', 'mono']);
   G = { ...b, players, bank: { wood: bankN, brick: bankN, sheep: bankN, wheat: bankN, ore: bankN }, deck, cur: 0, turn: 0, phase: 'setup', setup: null,
-    win: R.win, handLimit: R.limit, longest: -1, army: -1, dice: [0, 0], rollSeq: 0, over: false, winner: -1, devPlayed: false, rolled: false,
+    win: R.win, handLimit: R.limit, offerSecs: R.offer, longest: -1, army: -1, dice: [0, 0], rollSeq: 0, over: false, winner: -1, devPlayed: false, rolled: false,
     turnStarted: false, turnOpen: false, busy: false, wait: null, offer: null, shipMoved: false,
     logLines: [], logSeq: 0, gid: randId(10), gen: ++GEN, stats: { turns: 0 } };
   return G;
@@ -950,7 +959,7 @@ function localAsk(kind, a) {
     case 'discard': return discardDialog(a.k);
     case 'plenty': return pickResourcesDialog(a.title, a.text, a.k);
     case 'choose': return chooseDialog(a.title, a.text, a.options);
-    case 'confirm': return confirmDialog(a.title, a.text, a.yes, a.no);
+    case 'confirm': return confirmDialog(a.title, a.text, a.yes, a.no, a.secs);
   }
   return Promise.resolve(undefined);
 }
@@ -1168,7 +1177,8 @@ function doTrade(a, b, aGives, bGives) {
 }
 
 // A player offers cards to the table. Every other player sees it, whatever they hold, so the offerer learns
-// nothing about anyone's hand: bots answer at once; people get a popup and have 45 seconds, and someone short of
+// nothing about anyone's hand: bots answer at once; people get a popup with a countdown (the "Trade offers expire
+// after" rule, 30 seconds unless changed) and silence counts as a decline, so the offerer can simply offer again. Someone short of
 // the cards can only decline. Nothing changes hands here; the offerer picks a taker (or none) with completeOffer.
 // Returns {msg, takers}.
 async function offerTrade(p, give, want) {
@@ -1187,15 +1197,16 @@ async function offerTrade(p, give, want) {
     upd();
     await Promise.all(people.map(async q => {
       const can = canAfford(q, want), text = `${nm(p)} offers <b>${resList(give)}</b> for your <b>${resList(want)}</b>.`;
-      const ok = await askTimed(q.id, 'confirm', { title: `${esc(p.name)} offers a trade`, text: can ? text : `${text} You don't have those cards, so you can only decline.`, yes: can ? 'Accept' : '', no: 'Decline' }, OFFER_TIMEOUT, null);
-      replies[q.id] = ok === true && can ? 'yes' : ok === null ? 'no reply' : 'no thanks';
+      const secs = offerSecs();
+      const ok = await askTimed(q.id, 'confirm', { title: `${esc(p.name)} offers a trade`, text: can ? text : `${text} You don't have those cards, so you can only decline.`, yes: can ? 'Accept' : '', no: 'Decline', secs }, secs * 1000, null);
+      replies[q.id] = ok === true && can ? 'yes' : ok === null ? 'timed out' : 'no thanks';
       waiting.delete(q.id); upd();
     }));
   }
   const takers = others.filter(q => replies[q.id] === 'yes' && canAfford(q, want)).map(q => q.id);
   const summary = others.map(q => `${esc(q.name)}: ${replies[q.id]}`).join(' · ');
   G.offer = takers.length ? { from: p.id, give, want, takers } : null;
-  if (!takers.length) { log(`${nm(p)}'s offer of ${resList(give)} for ${resList(want)} finds no takers.`); return { msg: `Nobody accepted. (${summary})`, takers: [] }; }
+  if (!takers.length) { log(`${nm(p)}'s offer of ${resList(give)} for ${resList(want)} finds no takers.`); return { msg: `Nobody accepted. (${summary}) You can change your offer or send it again.`, takers: [] }; }
   return { msg: `${takers.length === 1 ? `${esc(P(takers[0]).name)} accepted` : 'More than one player accepted'}. Pick who to trade with, or change your offer. (${summary})`, takers };
 }
 function completeOffer(p, qid) {
@@ -1839,7 +1850,7 @@ function decodeSave(code) {
 async function startHosting(room) {
   if (!(await ensurePeer())) return;
   NET.role = 'host'; Host.inGame = false;
-  LOBBY = { seats: [{ kind: 'host', name: savedName() || 'Host' }, { kind: 'open' }, { kind: 'open' }, { kind: 'open' }], speed: 'normal', map: 'classic', win: WIN_DEFAULT, limit: LIMIT_DEFAULT };
+  LOBBY = { seats: [{ kind: 'host', name: savedName() || 'Host' }, { kind: 'open' }, { kind: 'open' }, { kind: 'open' }], speed: 'normal', map: 'classic', win: WIN_DEFAULT, limit: LIMIT_DEFAULT, offer: OFFER_DEFAULT };
   Host.room = room || randCode();
   openHostLobby();
   Host.open(Host.room, !!room);
@@ -2017,12 +2028,17 @@ function askDialog(build) {
     build(done);
   });
 }
-function confirmDialog(title, text, yes, no) {
+// secs: a timed question shows a countdown; the asker decides what running out means (for a trade offer, a decline)
+function confirmDialog(title, text, yes, no, secs) {
+  let tick = 0;
   return askDialog(done => {
-    openModal(`<h3>${title}</h3><p>${text}</p><div class="row">${yes ? `<button class="btn pri" id="mYes">${yes}</button>` : ''}<button class="btn" id="mNo">${no}</button></div>`, 'ask');
-    if (yes) $('mYes').onclick = () => done(true);
-    $('mNo').onclick = () => done(false);
-  });
+    const end = Date.now() + (secs || 0) * 1000, left = () => Math.max(0, Math.ceil((end - Date.now()) / 1000));
+    const fin = v => { clearInterval(tick); done(v); };
+    openModal(`<h3>${title}</h3><p>${text}</p>${secs ? `<div class="countdown"><i id="mBar" style="animation-duration:${secs}s"></i></div><p class="note" id="mLeft">${no} automatically in ${left()}s</p>` : ''}<div class="row">${yes ? `<button class="btn pri" id="mYes">${yes}</button>` : ''}<button class="btn" id="mNo">${no}</button></div>`, 'ask');
+    if (yes) $('mYes').onclick = () => fin(true);
+    $('mNo').onclick = () => fin(false);
+    if (secs) tick = setInterval(() => { const l = $('mLeft'); if (!l) return clearInterval(tick); l.textContent = `${no} automatically in ${left()}s`; }, 250);
+  }).finally(() => clearInterval(tick));
 }
 function chooseDialog(title, text, options) {
   return askDialog(done => {
@@ -2104,7 +2120,7 @@ function tradeDialog(ops) {
       modalEl().querySelectorAll('#tg button').forEach(b => b.onclick = () => { if (waiting) return; const r = b.dataset.r, nv = giveSel[r] + +b.dataset.d; if (nv >= 0 && nv <= p.res[r]) { giveSel[r] = nv; msg = ''; takers = []; draw(); } });
       modalEl().querySelectorAll('#tw button').forEach(b => b.onclick = () => { if (waiting) return; const r = b.dataset.r, nv = getSel[r] + +b.dataset.d; if (nv >= 0 && nv <= 9) { getSel[r] = nv; msg = ''; takers = []; draw(); } });
       $('offer').onclick = () => {
-        waiting = true; takers = []; msg = 'Offer sent. Waiting for replies…'; draw();
+        waiting = true; takers = []; msg = `Offer sent. Waiting for replies (up to ${offerSecs()}s)…`; draw();
         Promise.resolve(ops.offer({ ...giveSel }, { ...getSel })).then(r => {
           waiting = false; r = r || {};
           msg = r.err ? 'Couldn\'t send that offer.' : (r.msg || ''); takers = r.takers || [];
@@ -2243,7 +2259,7 @@ function soloSetup() {
   $('sBack').onclick = mainMenu;
   $('start').onclick = () => {
     const n = +$('sN').value, diffs = [0, 1, 2].map(i => $('sD' + i).value), speed = $('sS').value, map = $('sM').value;
-    const r = cleanRules({ win: $('sWin').value, limit: $('sLim').value });
+    const r = cleanRules({ win: $('sWin').value, limit: $('sLim').value, offer: $('sOff').value });
     try { localStorage.setItem('tidewater_cfg', JSON.stringify({ n, diffs, speed, map, ...r })); } catch (e) { }
     closeModal(); NET.role = 'solo'; ME = 0;
     startGame(soloSeats(diffs.slice(0, n)), speed, map, r);
@@ -2284,7 +2300,7 @@ function showClientLobby(m) {
   abortLocal(); Client.curReq = null; pending = null; setPrompt(null);
   openModal(`<h3>Room ${esc(m.room)}</h3><p>You're in! Waiting for the host to start the game.</p>${seatRowsReadOnly(m.seats, m.you)}
     ${MAPS[m.map] ? `<p class="note">${MAPS[m.map].sea ? '<b>Seafarers</b> · ' : ''}Board: <b>${MAPS[m.map].name}</b>. ${mapDesc(m.map)}</p>${mapPreviewHTML('cPrev')}` : ''}
-    ${m.rules ? `<p class="note">First to <b>${cleanRules(m.rules).win}</b> points wins · hand limit: <b>${limitLabel(cleanRules(m.rules).limit)}</b></p>` : ''}
+    ${m.rules ? `<p class="note">First to <b>${cleanRules(m.rules).win}</b> points wins · hand limit: <b>${limitLabel(cleanRules(m.rules).limit)}</b> · trade offers expire after <b>${cleanRules(m.rules).offer}s</b></p>` : ''}
     <p class="note" id="jMsg"></p><div class="row"><button class="btn" id="leave">Leave room</button></div>`, 'clientLobby');
   $('leave').onclick = backToMenu;
   // the lobby is redrawn on every update from the host, so keep showing the same sample until the board changes
@@ -2327,6 +2343,7 @@ function openHostLobby() {
   Object.assign(LOBBY, cleanRules(LOBBY));
   $('hWin').onchange = e => { LOBBY.win = +e.target.value; Host.broadcastSoon(); };
   $('hLim').onchange = e => { LOBBY.limit = +e.target.value; Host.broadcastSoon(); };
+  $('hOff').onchange = e => { LOBBY.offer = +e.target.value; Host.broadcastSoon(); };
   showMap();
   $('copyLink').onclick = e => copyText(shareLink(Host.room), e.target);
   $('startMp').onclick = startHostedGame;
@@ -2811,7 +2828,7 @@ function setPrompt(text, cancellable) {
 function costPips(c) { return Object.entries(c).map(([r, n]) => Array(n).fill(`<span class="pip" style="background:${RC[r]}" title="${RN[r]}">${cardSvg(CARD_ICON[r])}</span>`).join('')).join(''); }
 let lastRoll = '', overShown = null, logShown = '';
 // big flash when Longest Road / Largest Army changes hands (seen on every screen, since it runs off the synced state)
-let awardSeen = { gid: null, longest: -1, army: -1, stolen: 0 }, awardQ = [], awardTimer = 0, AWARD_MS = 2700;
+let awardSeen = { gid: null, longest: -1, army: -1, stolen: 0, dev: 0 }, awardQ = [], awardTimer = 0, AWARD_MS = 2700;
 // a cartoon bandit for the "Robbed!" banner: black beanie, eye mask, striped shirt and a bag over the shoulder
 const ROBBED_ICON = `<svg viewBox="0 0 64 64" aria-hidden="true">
   <defs><clipPath id="robShirt"><path d="M9 64c0-12 9-19 23-19s23 7 23 19z"/></clipPath></defs>
@@ -2944,7 +2961,7 @@ function render() {
   $('status').innerHTML = st; $('status').classList.toggle('on', !!st);
   // the rules in play, always on screen
   const lim = handLimit();
-  $('rules').innerHTML = `${G.sea ? '<span><b>Seafarers</b></span>' : ''}<span>First to <b>${winPts()}</b> points</span><span>Discard above <b>${lim}</b> cards on a 7</span>`;
+  $('rules').innerHTML = `${G.sea ? '<span><b>Seafarers</b></span>' : ''}<span>First to <b>${winPts()}</b> points</span><span>Discard above <b>${lim}</b> cards on a 7</span><span>Offers expire in <b>${offerSecs()}s</b></span>`;
   // dice
   const [a, b] = G.dice;
   const rollKey = G.gid + ':' + G.rollSeq;
