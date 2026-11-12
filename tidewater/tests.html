@@ -620,6 +620,74 @@ describe('Screen', () => {
     G().longest = -1; W.render();
     assert(!el.classList.contains('on'), 'losing it is not announced');
   });
+  // plays a development card for seat `who` on a visible screen, then returns the banner element as it stands
+  async function playShown(who, type, over = {}) {
+    const g = G(); g.phase = 'main'; g.rolled = true; g.devPlayed = false; g.cur = who; autoAnswer(over);
+    P(who).devs = [{ type, bought: -1 }];
+    W.render(); W.eval("clearTimeout(awardTimer); awardTimer = 0; awardQ = []; document.getElementById('award').classList.remove('on')");
+    assert(await W.playDev(P(who), 0), 'the card was played');
+    return W.document.getElementById('award');
+  }
+  test('Monopoly yanks the cards out of a victim\'s hand under a big title', async () => {
+    fresh({ headless: false }); P(0).res = hand({ ore: 3, wood: 1 }); P(2).res = hand({ ore: 2 });
+    const realPick = T.Bot.monoPick; T.Bot.monoPick = () => 'ore';
+    try { await playShown(1, 'mono'); } finally { T.Bot.monoPick = realPick; }
+    const b = W.document.getElementById('award');
+    assert(b.classList.contains('on') && b.classList.contains('dev') && b.classList.contains('dev-mono'), 'shown in the Monopoly style');
+    eq(b.querySelector('.aw-title').textContent, 'Monopoly!');
+    eq(b.querySelector('.aw-who').textContent, 'Bot1 plays');
+    eq(b.querySelector('.aw-sub').textContent, 'Bot1 took your 3 Ore');
+    eq(b.querySelectorAll('.aw-card.yank').length, 3, 'one flying card per card lost');
+    assert([...b.querySelectorAll('.aw-card')].every(c => c.textContent === 'Ore'), 'all of the named resource');
+    eq(b.style.getPropertyValue('--aw'), P(1).color, 'in the player\'s colour');
+    deepEq(G().devFx.take, [3, 0, 2], 'the host records what each player lost');
+  });
+  test('Monopoly shows the haul flying in to the player who named it, and to bystanders', async () => {
+    fresh({ headless: false }); P(1).res = hand({ wheat: 2 }); P(2).res = hand({ wheat: 3, ore: 1 });
+    let b = await playShown(0, 'mono', { choose: () => 'wheat' });
+    eq(b.querySelector('.aw-who').textContent, 'You play');
+    eq(b.querySelector('.aw-sub').textContent, 'You collect 5 Grain');
+    eq(b.querySelectorAll('.aw-card.gather').length, 5); eq(b.querySelectorAll('.aw-card.yank').length, 0);
+    fresh({ headless: false }); P(0).res = hand({ ore: 1 }); P(2).res = hand({ wheat: 20 });
+    const realPick = T.Bot.monoPick; T.Bot.monoPick = () => 'wheat';
+    try { b = await playShown(1, 'mono'); } finally { T.Bot.monoPick = realPick; }
+    eq(b.querySelector('.aw-sub').textContent, 'Bot1 collects 20 Grain · you had none', 'a bystander');
+    eq(b.querySelectorAll('.aw-card').length, 7, 'a big haul is capped so it fits');
+    fresh({ headless: false });
+    b = await playShown(0, 'mono', { choose: () => 'sheep' });
+    eq(b.querySelector('.aw-sub').textContent, 'Nobody had any Wool'); eq(b.querySelectorAll('.aw-card').length, 0, 'no cards to show');
+  });
+  test('Year of Plenty rains down the two cards taken', async () => {
+    fresh({ headless: false });
+    const b = await playShown(0, 'plenty', { plenty: () => hand({ ore: 1, wheat: 1 }) });
+    assert(b.classList.contains('dev-plenty')); eq(b.querySelector('.aw-title').textContent, 'Year of Plenty!');
+    eq(b.querySelector('.aw-sub').textContent, 'You take Grain + Ore from the bank');
+    deepEq([...b.querySelectorAll('.aw-card.rain span')].map(x => x.textContent), ['Grain', 'Ore']);
+    fresh({ headless: false }); for (const r of RES) G().bank[r] = 0;
+    eq((await playShown(0, 'plenty')).querySelector('.aw-sub').textContent, 'The bank is empty');
+  });
+  test('Knight and Road Building get their own banners, and a Knight\'s comes before the Largest Army it wins', async () => {
+    fresh({ headless: false }); P(0).knights = 2;
+    let b = await playShown(0, 'knight');
+    assert(b.classList.contains('dev-knight')); eq(b.querySelector('.aw-title').textContent, 'Knight!');
+    eq(b.querySelector('.aw-sub').textContent, 'Your knight #3 rides out · the robber moves'); assert(b.querySelector('.aw-dev.slam'), 'the shield slams down');
+    eq(G().army, 0); W.nextAward();
+    eq(b.querySelector('.aw-title').textContent, 'Largest Army', 'the award follows'); assert(!b.classList.contains('dev'), 'and drops the card style');
+    fresh({ headless: false }); W.placeSettlement(P(1), 10);
+    b = await playShown(1, 'road');
+    assert(b.classList.contains('dev-road')); assert(!b.classList.contains('dev-knight'), 'the previous card style is gone');
+    eq(b.querySelector('.aw-title').textContent, 'Road Building!'); eq(b.querySelector('.aw-sub').textContent, 'Bot1 builds 2 free roads');
+    eq(b.querySelectorAll('.aw-dev.plank').length, 2);
+  });
+  test('every screen sees a played card, and loading a game does not replay it', async () => {
+    fresh(); P(1).res = hand({ ore: 2 });
+    G().phase = 'main'; G().rolled = true; autoAnswer({ choose: () => 'ore' }); P(0).devs = [{ type: 'mono', bought: -1 }];
+    await W.playDev(P(0), 0);
+    for (const seat of [0, 1, 2]) { const v = W.viewFor(seat).devFx; deepEq([v.type, v.by, v.r, v.take[1]], ['mono', 0, 'ore', 2], `seat ${seat}`); }
+    const n = G().devFx.n; G().devPlayed = false; P(0).devs = [{ type: 'knight', bought: -1 }]; await W.playDev(P(0), 0); eq(G().devFx.n, n + 1, 'each play counts');
+    fresh({ headless: false }); G().devFx = { n: 3, by: 1, type: 'mono', r: 'ore', take: [2, 0, 0] }; G().phase = 'main'; W.render();
+    assert(!W.document.getElementById('award').classList.contains('on'));
+  });
   test('having a card stolen flashes a "Robbed!" banner, on the victim\'s screen only', () => {
     fresh({ headless: false }); G().phase = 'main'; W.render();
     const el = W.document.getElementById('award'), on = () => el.classList.contains('on');

@@ -240,6 +240,31 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 #award .aw-thief svg{width:100%;height:100%}
 @keyframes awSnatch{0%{transform:scale(.4) rotate(-10deg);opacity:0}14%{transform:scale(1.08) rotate(-4deg);opacity:1}24%,42%{transform:rotate(-4deg)}62%{transform:translate(70px,-10px) rotate(18deg) scale(.85);opacity:1}80%{transform:translate(150px,-30px) rotate(30deg) scale(.6);opacity:0}100%{opacity:0}}
 @keyframes awGrab{0%,20%{transform:translateX(60px);opacity:0}36%{transform:translateX(-14px);opacity:1}44%{transform:translateX(-10px)}62%{transform:translateX(56px);opacity:1}80%,100%{transform:translateX(120px);opacity:0}}
+/* a development card played: its own colour, a screen shake and some card tricks */
+#award.dev .aw-icon.wide{width:min(320px,90vw);height:130px;margin-top:6px}
+#award.dev .aw-card{left:calc(50% - 30px);top:20px;animation:none;opacity:0}
+#award.dev-mono .aw-title{background:linear-gradient(100deg,#8e4fd0 20%,#f3e3ff 45%,#b67df0 55%,#8e4fd0 80%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 4px 0 #22093a) drop-shadow(0 0 22px #a865e8)}
+#award.dev-knight .aw-title{background:linear-gradient(100deg,#9fb3c8 20%,#ffffff 45%,#d4e2f0 55%,#9fb3c8 80%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 4px 0 #1b2633) drop-shadow(0 0 22px var(--aw))}
+#award.dev-plenty .aw-title{background:linear-gradient(100deg,#4fa35a 20%,#eaffd9 45%,#8fd36a 55%,#4fa35a 80%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 4px 0 #0f2a12) drop-shadow(0 0 22px #6cc35a)}
+#award.dev-road .aw-title{background:linear-gradient(100deg,#c08a4a 20%,#fff0d6 45%,#e0aa66 55%,#c08a4a 80%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 4px 0 #2e1a06) drop-shadow(0 0 22px #e0aa66)}
+#award.dev-mono .aw-title,#award.dev-knight .aw-title{animation:awPop 2.6s cubic-bezier(.2,1.4,.4,1) forwards,awShine 1.3s linear .25s 2,awShake .5s linear .3s}
+#award .aw-card.yank{animation:awYank 1.6s cubic-bezier(.5,0,.75,0) forwards;transform:translateX(var(--x)) rotate(var(--r))}
+#award .aw-card.gather{animation:awGather 1.4s cubic-bezier(.2,.9,.3,1.1) forwards}
+#award .aw-card.rain{animation:awRain 1.5s cubic-bezier(.3,1.5,.5,1) forwards}
+#award .aw-dev{position:absolute;width:84px;height:84px;left:calc(50% - 42px);top:20px;filter:drop-shadow(0 0 14px var(--aw)) drop-shadow(0 4px 0 #000)}
+#award .aw-dev svg{width:100%;height:100%}
+#award .aw-dev.slam{animation:awSlam 2.6s cubic-bezier(.3,1.6,.5,1) forwards}
+#award .aw-burst{position:absolute;left:calc(50% - 70px);top:-8px;width:140px;height:140px;border-radius:50%;border:4px solid var(--aw);opacity:0;animation:awBurst .9s ease-out .32s forwards}
+#award .aw-dev.plank.l{animation:awPlankL 2.6s cubic-bezier(.2,1.3,.4,1) forwards}
+#award .aw-dev.plank.r{animation:awPlankR 2.6s cubic-bezier(.2,1.3,.4,1) .15s forwards;opacity:0}
+@keyframes awYank{0%{opacity:0;transform:translate(var(--x),40px) rotate(var(--r))}12%{opacity:1;transform:translate(var(--x),0) rotate(var(--r))}38%{opacity:1;transform:translate(var(--x),-14px) rotate(calc(var(--r) - 8deg)) scale(1.06)}100%{opacity:0;transform:translate(calc(var(--x) + 40px),-260px) rotate(calc(var(--r) + 40deg)) scale(.5)}}
+@keyframes awGather{0%{opacity:0;transform:translate(var(--fx),var(--fy)) rotate(180deg) scale(.6)}20%{opacity:1}80%{opacity:1;transform:translate(var(--o),0) rotate(var(--r)) scale(1)}90%{transform:translate(var(--o),-6px) rotate(var(--r)) scale(1.08)}100%{opacity:1;transform:translate(var(--o),0) rotate(var(--r)) scale(1)}}
+@keyframes awRain{0%{opacity:0;transform:translate(var(--x),-220px) rotate(-25deg)}30%{opacity:1}70%,100%{opacity:1;transform:translate(var(--x),0) rotate(0)}}
+@keyframes awSlam{0%{opacity:0;transform:scale(3) rotate(-20deg)}12%{opacity:1;transform:scale(.9) rotate(4deg)}20%{transform:scale(1.05) rotate(0)}82%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.3)}}
+@keyframes awBurst{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(1.6)}}
+@keyframes awPlankL{0%{opacity:0;transform:translateX(-240px) rotate(-30deg)}22%{opacity:1;transform:translateX(-34px) rotate(-14deg)}82%{opacity:1;transform:translateX(-34px) rotate(-14deg)}100%{opacity:0;transform:translateX(-50px) rotate(-14deg)}}
+@keyframes awPlankR{0%{opacity:0;transform:translateX(240px) rotate(30deg)}22%{opacity:1;transform:translateX(34px) rotate(14deg)}82%{opacity:1;transform:translateX(34px) rotate(14deg)}100%{opacity:0;transform:translateX(50px) rotate(14deg)}}
+@keyframes awShake{0%,100%{translate:0 0}20%{translate:-8px 2px}40%{translate:7px -3px}60%{translate:-5px 3px}80%{translate:4px -1px}}
 @media (prefers-reduced-motion:reduce){#award *,#award::before{animation:awFade 2.6s ease forwards!important}}
 @keyframes awFade{0%,100%{opacity:0}10%,85%{opacity:1}}
 /* ---------- multiplayer additions ---------- */
@@ -1089,8 +1114,9 @@ async function playDev(p, idx) {
   if (!card || card.type === 'vp' || card.bought === G.turn || G.devPlayed) return false;
   p.devs.splice(idx, 1); G.devPlayed = true;
   log(`${nm(p)} ${vb(p, 'play', 'plays')} <b>${DEV_NAME[card.type]}</b>.`);
-  if (card.type === 'knight') { p.knights++; updateArmy(p); await moveRobber(p); }
+  if (card.type === 'knight') { p.knights++; devPlayedFx(p, 'knight'); updateArmy(p); await moveRobber(p); }
   else if (card.type === 'road') {
+    devPlayedFx(p, 'road');   // announced now; Plenty and Monopoly wait until their pick is made
     for (let k = 0; k < 2; k++) {
       const roads = legalRoads(p), ships = legalShips(p); if (!roads.length && !ships.length) break;
       let r;
@@ -1103,13 +1129,21 @@ async function playDev(p, idx) {
     const got = p.bot ? Bot.plentyPick(p) : cleanHand(await ask(p.id, 'plenty', { title: 'Year of Plenty', text: 'Take any 2 resources from the bank.', k: 2 }));
     const g2 = emptyHand(); for (const r of RES) if (got[r]) g2[r] = give(p, r, got[r]);
     log(`${nm(p)} ${vb(p, 'take', 'takes')} ${resList(g2) || 'nothing'}.`);
+    devPlayedFx(p, 'plenty', { got: g2 });
   } else if (card.type === 'mono') {
     const r = p.bot ? Bot.monoPick(p) : await ask(p.id, 'choose', { title: 'Monopoly', text: 'Name a resource. Every other player hands you all of theirs.', options: RES.map(x => ({ label: RN[x], value: x, color: RC[x] })) });
-    let n = 0; for (const q of G.players) if (q !== p) { n += q.res[r]; p.res[r] += q.res[r]; q.res[r] = 0; }
+    let n = 0; const take = G.players.map(() => 0);
+    for (const q of G.players) if (q !== p) { take[q.id] = q.res[r]; n += q.res[r]; p.res[r] += q.res[r]; q.res[r] = 0; }
     log(`${nm(p)} ${vb(p, 'collect', 'collects')} ${n} ${RN[r]}.`);
+    devPlayedFx(p, 'mono', { r, take });
   }
   render(); checkWin(p);
   return true;
+}
+
+// every screen flashes a banner for a played card; Monopoly also records how many each player lost (public, as the log says it anyway)
+function devPlayedFx(p, type, extra = {}) {
+  G.devFx = { n: (G.devFx ? G.devFx.n : 0) + 1, by: p.id, type, knights: p.knights, ...extra };
 }
 
 function buyDev(p) {
@@ -2799,6 +2833,10 @@ const ROBBED_ICON = `<svg viewBox="0 0 64 64" aria-hidden="true">
 function checkAwards() {
   const fresh = awardSeen.gid !== G.gid;
   if (fresh) { clearTimeout(awardTimer); awardTimer = 0; awardQ = []; $('award').classList.remove('on'); }
+  // a development card was played: first, so a Knight's banner comes before the Largest Army or theft it leads to
+  const df = G.devFx, dn = df ? df.n : 0;
+  if (!fresh && dn > awardSeen.dev) awardQ.push({ k: 'dev', pid: df.by, fx: df });
+  awardSeen.dev = dn;
   for (const k of ['longest', 'army']) {
     if (!fresh && G[k] !== awardSeen[k] && G[k] >= 0) awardQ.push({ k, pid: G[k] });
     awardSeen[k] = G[k];
@@ -2810,11 +2848,54 @@ function checkAwards() {
   awardSeen.gid = G.gid;
   if (!awardTimer) nextAward();
 }
+// the banner for a played development card, from the point of view of this screen
+const resCard = (r, cls = '', st = '') => `<div class="aw-card ${cls}" style="background:${RC[r]};${st}">${cardSvg(CARD_ICON[r])}<span>${RN[r]}</span></div>`;
+function devBanner(fx, p) {
+  const you = p.id === ME, who = you ? 'You play' : esc(p.name) + ' plays', MAX = 7;
+  let art = '', sub = '';
+  if (fx.type === 'mono') {
+    const r = fx.r, lost = (fx.take || [])[ME] || 0, total = (fx.take || []).reduce((t, x) => t + x, 0);
+    if (!you && lost) {
+      // your hand fans out and every card of that resource is yanked away, one after another
+      const n = Math.min(lost, MAX);
+      art = Array.from({ length: n }, (_, i) => { const t = n > 1 ? i / (n - 1) * 2 - 1 : 0;
+        return resCard(r, 'yank', `--x:${(t * 22 * (n - 1) / 2).toFixed(0)}px;--r:${(t * 6 * Math.min(n, 4)).toFixed(0)}deg;animation-delay:${(0.35 + i * 0.16).toFixed(2)}s`); }).join('');
+      sub = `${esc(p.name)} took your ${lost} ${RN[r]}`;
+    } else {
+      // the cards fly in from every side and pile up in front of whoever named it
+      const n = Math.min(total, MAX);
+      art = Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2 + 0.6;
+        return resCard(r, 'gather', `--fx:${(Math.cos(a) * 190).toFixed(0)}px;--fy:${(Math.sin(a) * 120).toFixed(0)}px;--r:${((i - n / 2) * 4).toFixed(0)}deg;--o:${((i - (n - 1) / 2) * 4).toFixed(0)}px;animation-delay:${(0.2 + i * 0.12).toFixed(2)}s`); }).join('');
+      sub = total ? `${you ? 'You collect' : esc(p.name) + ' collects'} ${total} ${RN[r]}${lost ? '' : !you ? ' · you had none' : ''}` : `Nobody had any ${RN[r]}`;
+    }
+  } else if (fx.type === 'plenty') {
+    const got = RES.flatMap(r => Array((fx.got || {})[r] || 0).fill(r));
+    art = got.map((r, i) => resCard(r, 'rain', `--x:${((i - (got.length - 1) / 2) * 56).toFixed(0)}px;animation-delay:${(0.25 + i * 0.2).toFixed(2)}s`)).join('');
+    sub = got.length ? `${you ? 'You take' : esc(p.name) + ' takes'} ${got.map(r => RN[r]).join(' + ')} from the bank` : 'The bank is empty';
+  } else if (fx.type === 'knight') {
+    art = `<div class="aw-dev slam">${cardSvg(DEV_ICON.knight)}</div><div class="aw-burst"></div>`;
+    sub = `${you ? 'Your' : esc(p.name) + '\u2019s'} knight #${fx.knights} rides out · the robber moves`;
+  } else {
+    art = `<div class="aw-dev plank l">${cardSvg(DEV_ICON.road)}</div><div class="aw-dev plank r">${cardSvg(DEV_ICON.road)}</div>`;
+    sub = `${you ? 'You build' : esc(p.name) + ' builds'} 2 free ${G.sea ? 'roads or ships' : 'roads'}`;
+  }
+  return `<div class="aw-who">${who}</div><div class="aw-icon wide">${art}</div><div class="aw-title">${DEV_NAME[fx.type]}!</div><div class="aw-sub">${sub}</div>`;
+}
 function nextAward() {
   const el = $('award'), a = awardQ.shift();
   if (!a) { el.classList.remove('on'); awardTimer = 0; return; }
   const p = P(a.pid), you = p.id === ME;
   el.classList.toggle('robbed', a.k === 'robbed');
+  el.classList.remove('dev', ...Object.keys(DEV_NAME).map(t => 'dev-' + t));
+  if (a.k === 'dev') {
+    el.style.setProperty('--aw', p.color);
+    el.classList.remove('on'); void el.offsetWidth;
+    el.classList.add('dev', 'dev-' + a.fx.type);
+    el.innerHTML = devBanner(a.fx, p);
+    el.classList.add('on');
+    awardTimer = setTimeout(nextAward, AWARD_MS);
+    return;
+  }
   if (a.k === 'robbed') {
     el.style.setProperty('--aw', p.color);
     el.classList.remove('on'); void el.offsetWidth;
