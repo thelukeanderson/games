@@ -54,6 +54,19 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--brass2);outlin
 .brand{padding:14px 16px 10px;display:flex;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line)}
 .brand h1{margin:0;font:800 26px/1 var(--display);letter-spacing:.04em;color:var(--brass2)}
 .brand button{background:none;border:1px solid var(--line);border-radius:6px;padding:3px 10px;color:var(--dim);font-size:13px}
+.brandBtns{display:flex;gap:6px;align-self:center}
+#soundBtn{display:flex;align-items:center;justify-content:center;padding:3px 8px}
+#soundBtn.muted{color:#6b7c84}
+.brandBtns{position:relative}
+#soundMenu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:230px;background:var(--panel);border:1px solid var(--brass);border-radius:10px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#soundMenu[hidden]{display:none}
+#soundMenu .smTitle{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding:4px 8px 6px}
+.brand #soundMenu button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;text-align:left;border:1px solid transparent;border-radius:7px;padding:7px 10px 7px 30px;position:relative;color:var(--ink);font-size:14px}
+.brand #soundMenu button span{font-size:12px;color:var(--dim)}
+.brand #soundMenu button small{font-weight:400;color:var(--dim)}
+.brand #soundMenu button:hover{background:var(--panel2)}
+.brand #soundMenu button[aria-checked=true]{border-color:var(--line);background:var(--panel2)}
+.brand #soundMenu button[aria-checked=true]::before{content:'';position:absolute;left:11px;top:13px;width:9px;height:9px;border-radius:50%;background:var(--brass2)}
 #rules{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px 0;font-size:12px;color:var(--dim)}
 #rules span{border:1px solid var(--line);border-radius:999px;padding:2px 9px}
 #rules b{color:var(--brass2);font-weight:800}
@@ -332,6 +345,28 @@ textarea{font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
 #log p:last-child{animation:logIn .35s ease-out}
 @keyframes logIn{from{opacity:0;transform:translateX(-6px)}}
 @media (prefers-reduced-motion:reduce){.pl .vp.bump,.act.primary.ready,.modalBg.on,.modalBg.on .modal,#prompt.on,#log p:last-child{animation:none}.act,.btn,.big{transition:none}}
+/* ---------- results screen: dice chart and player stats ---------- */
+.dc{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;background:var(--panel2);border-radius:8px;padding:8px 8px 4px}
+.dc-col{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.dc-k{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;line-height:1}
+.dc-area{position:relative;width:100%;height:84px}
+.dc-bar{position:absolute;left:12%;right:12%;bottom:0;background:var(--brass);border-radius:3px 3px 0 0}
+.dc-col.seven .dc-bar{background:var(--bad)}
+.dc-exp{position:absolute;left:0;right:0;border-top:2px dashed rgba(232,238,240,.65)}
+.dc-n{font:700 13px/1.2 var(--body);color:var(--ink);border-top:1px solid var(--line);width:100%;text-align:center;padding-top:3px}
+.dc-col.seven .dc-n{color:#f3a196}
+.stWrap{overflow-x:auto;margin:0 -2px}
+.stt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.stt th,.stt td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.stt th:first-child,.stt td:first-child{text-align:left;color:var(--dim);white-space:normal}
+.stt thead th{font-weight:800;overflow:hidden;text-overflow:ellipsis;max-width:90px}
+.stt td.top{color:var(--brass2);font-weight:800}
+.stt .mix{display:flex;height:5px;border-radius:3px;overflow:hidden;margin-top:3px;margin-left:auto;width:100%;max-width:70px;background:var(--line)}
+.stt .mix i{display:block;height:100%}
+.watchNote{grid-column:1/-1;background:var(--panel2);border:1px dashed var(--line);border-radius:7px;padding:9px 10px;font-size:13px;color:var(--dim)}
+.watchNote b{color:var(--ink)}
+#tray.watching > h2{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -350,7 +385,7 @@ textarea{font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
    <div id="tray" role="region" aria-label="Your hand"><h2>Your hand <span id="handCount"></span></h2><div id="hand"></div><div id="devs"></div></div>
   </div>
   <aside id="side">
-    <div class="brand"><h1>Tidewater</h1><button id="newGameBtn">Menu</button></div>
+    <div class="brand"><h1>Tidewater</h1><div class="brandBtns"><button id="soundBtn" aria-label="Sound" aria-haspopup="menu" aria-expanded="false"></button><div id="soundMenu" role="menu" aria-label="Sound" hidden></div><button id="newGameBtn">Menu</button></div></div>
     <div id="rules" aria-label="Game rules"></div>
     <div id="players"></div>
     <div class="sec"><h2>Actions</h2><div id="actions"></div></div>
@@ -720,8 +755,20 @@ function newGame(seats, speed = 'normal', map = 'classic', rules = {}) {
     win: R.win, handLimit: R.limit, offerSecs: R.offer, longest: -1, army: -1, dice: [0, 0], rollSeq: 0, over: false, winner: -1, devPlayed: false, rolled: false,
     turnStarted: false, turnOpen: false, busy: false, wait: null, offer: null, shipMoved: false,
     logLines: [], logSeq: 0, gid: randId(10), gen: ++GEN, stats: { turns: 0 } };
+  stats();
   return G;
 }
+// Game stats for the results screen. They only count what the log already tells everyone, so every screen
+// (and every save) can hold them. Games saved before a count existed start it at zero.
+const blankStat = () => ({ got: emptyHand(), blocked: 0, stole: 0, robbed: 0, discarded: 0, trades: 0, bank: 0, devs: 0 });
+function stats() {
+  const s = G.stats || (G.stats = { turns: 0 });
+  if (!Array.isArray(s.rolls) || s.rolls.length !== 13) s.rolls = Array(13).fill(0);   // s.rolls[n]: how often n was rolled
+  if (!Array.isArray(s.p)) s.p = [];
+  G.players.forEach((_, i) => { const o = s.p[i] = { ...blankStat(), ...s.p[i] }; o.got = { ...emptyHand(), ...o.got }; });
+  return s;
+}
+const pst = id => (G.stats && G.stats.rolls && G.stats.p && G.stats.p[id]) || stats().p[id];   // stats() only runs to fill in gaps
 const soloSeats = diffs => [{ kind: 'local', name: 'You' }, ...diffs.map((d, i) => ({ kind: 'bot', name: BOT_NAMES[i], diff: d }))];
 const P = i => G.players[i];
 const me = () => (G && ME >= 0 && G.players[ME]) || null;
@@ -881,8 +928,13 @@ function produce(n) {
   const gains = G.players.map(() => emptyHand());
   const demand = emptyHand();
   G.hexes.forEach((h, hi) => {
-    if (h.num !== n || hi === G.robber || !h.res) return;
-    for (const v of h.verts) { const V = G.verts[v]; if (V.owner >= 0) { const k = V.city ? 2 : 1; gains[V.owner][h.res] += k; demand[h.res] += k; } }
+    if (h.num !== n || !h.res) return;
+    for (const v of h.verts) {
+      const V = G.verts[v]; if (V.owner < 0) continue;
+      const k = V.city ? 2 : 1;
+      if (hi === G.robber) pst(V.owner).blocked += k;      // what the robber kept from them
+      else { gains[V.owner][h.res] += k; demand[h.res] += k; }
+    }
   });
   for (const r of RES) {
     if (demand[r] <= G.bank[r]) continue;
@@ -890,7 +942,7 @@ function produce(n) {
     if (who.length === 1) who[0][r] = G.bank[r]; else gains.forEach(g => g[r] = 0);
     if (demand[r]) log(`The bank is short of ${RN[r]}.`);
   }
-  gains.forEach((g, i) => { for (const r of RES) if (g[r]) give(P(i), r, g[r]); if (sum(g)) log(`${nm(P(i))} ${vb(P(i), 'receive', 'receives')} ${resList(g)}.`); });
+  gains.forEach((g, i) => { for (const r of RES) if (g[r]) pst(i).got[r] += give(P(i), r, g[r]); if (sum(g)) log(`${nm(P(i))} ${vb(P(i), 'receive', 'receives')} ${resList(g)}.`); });
 }
 
 // Seafarers: a gold field pays any resource the owner chooses (1 per settlement, 2 per city)
@@ -898,8 +950,8 @@ async function payGold(n) {
   if (!G.sea) return;
   const due = G.players.map(() => 0);
   G.hexes.forEach((h, hi) => {
-    if (h.ter !== 'gold' || h.num !== n || hi === G.robber) return;
-    for (const v of h.verts) { const V = G.verts[v]; if (V.owner >= 0) due[V.owner] += V.city ? 2 : 1; }
+    if (h.ter !== 'gold' || h.num !== n) return;
+    for (const v of h.verts) { const V = G.verts[v]; if (V.owner >= 0) { if (hi === G.robber) pst(V.owner).blocked += V.city ? 2 : 1; else due[V.owner] += V.city ? 2 : 1; } }
   });
   const who = G.players.filter(q => due[q.id]);
   if (!who.length) return;
@@ -910,7 +962,7 @@ async function payGold(n) {
     const k = Math.min(due[q.id], sum(G.bank));
     const pickd = !k ? emptyHand() : q.bot ? Bot.plentyPick(q, k) : cleanHand(await ask(q.id, 'plenty', { title: 'Gold!', text: `Your gold field pays out. Take any ${k} resource${k > 1 ? 's' : ''} from the bank.`, k }));
     const got = emptyHand(); let left = due[q.id];
-    for (const r of RES) { const want = Math.min(pickd[r], left); if (want) { got[r] = give(q, r, want); left -= got[r]; } }
+    for (const r of RES) { const want = Math.min(pickd[r], left); if (want) { got[r] = give(q, r, want); left -= got[r]; pst(q.id).got[r] += got[r]; } }
     log(`${nm(q)} ${vb(q, 'take', 'takes')} ${resList(got) || 'nothing'} for gold.`);
     waiting.delete(q.id); upd();
   }));
@@ -921,6 +973,7 @@ function stealFrom(thief, victim) {
   if (!pool.length) return null;
   const r = pool[Math.floor(Math.random() * pool.length)];
   victim.res[r]--; thief.res[r]++;
+  pst(thief.id).stole++; pst(victim.id).robbed++;
   G.stolen = { n: (G.stolen ? G.stolen.n : 0) + 1, from: victim.id, by: thief.id, r };   // the victim's screen flashes a "Robbed!" banner
   const verb = vb(thief, 'steal', 'steals');
   log(`${nm(thief)} ${verb} a card from ${nm(victim)}.`, { to: [thief.id, victim.id], html: `${nm(thief)} ${verb} a ${RN[r]} from ${nm(victim)}.` });
@@ -954,6 +1007,7 @@ async function askTimed(pid, kind, args, ms, dflt) {
 function cancelAsk(pid) { if (NET.role === 'host' && P(pid).remote) Host.cancel(pid); else abortLocal(); }
 function localAsk(kind, a) {
   if (TEST_AUTO) return Promise.resolve(TEST_AUTO(kind, a));
+  if (kind === 'discard') SFX.play('alert'); else if (a && a.sound) SFX.play(a.sound);   // a question that needs you now
   switch (kind) {
     case 'pick': return pick(a.kind, a.legal, a.text, a.cancellable);
     case 'discard': return discardDialog(a.k);
@@ -1063,7 +1117,7 @@ async function rollPause() {
 
 async function rollDice(p) {
   const a = 1 + Math.floor(Math.random() * 6), b = 1 + Math.floor(Math.random() * 6), n = a + b;
-  G.dice = [a, b]; G.rolled = true; G.rollSeq++;
+  G.dice = [a, b]; G.rolled = true; G.rollSeq++; stats().rolls[n]++;
   render();                      // starts the tumble on every screen
   await rollPause();             // let the dice land before paying out
   log(`${nm(p)} ${vb(p, 'roll', 'rolls')} <b>${n}</b>.`);
@@ -1080,7 +1134,7 @@ async function handleSeven(p) {
   upd();
   await Promise.all(need.map(async ({ q, k }) => {
     const lose = q.bot ? Bot.discard(q, k) : cleanHand(await ask(q.id, 'discard', { k }));
-    for (const r of RES) { const n = Math.min(lose[r] || 0, q.res[r]); q.res[r] -= n; G.bank[r] += n; }
+    for (const r of RES) { const n = Math.min(lose[r] || 0, q.res[r]); q.res[r] -= n; G.bank[r] += n; pst(q.id).discarded += n; }
     const verb = vb(q, 'discard', 'discards');
     log(`${nm(q)} ${verb} ${k} cards.`, { to: [q.id], html: `${nm(q)} ${verb} ${k} cards (${resList(lose)}).` });
     waiting.delete(q.id); upd();
@@ -1157,7 +1211,7 @@ function devPlayedFx(p, type, extra = {}) {
 
 function buyDev(p) {
   if (!G.deck.length || !canAfford(p, COST.dev)) return null;
-  pay(p, COST.dev); const t = G.deck.pop(); p.devs.push({ type: t, bought: G.turn });
+  pay(p, COST.dev); const t = G.deck.pop(); p.devs.push({ type: t, bought: G.turn }); pst(p.id).devs++;
   const verb = vb(p, 'buy', 'buys');
   log(`${nm(p)} ${verb} a development card.`, { to: [p.id], html: `${nm(p)} ${verb} a development card (${DEV_NAME[t]}).` });
   checkWin(p); return t;
@@ -1167,12 +1221,13 @@ function bankTrade(p, giveR, getR) {
   if (!RES.includes(giveR) || !RES.includes(getR)) return false;
   const rate = portRates(p)[giveR];
   if (p.res[giveR] < rate || G.bank[getR] < 1 || giveR === getR) return false;
-  p.res[giveR] -= rate; G.bank[giveR] += rate; G.bank[getR]--; p.res[getR]++;
+  p.res[giveR] -= rate; G.bank[giveR] += rate; G.bank[getR]--; p.res[getR]++; pst(p.id).bank++;
   log(`${nm(p)} ${vb(p, 'trade', 'trades')} ${rate} ${RN[giveR]} with the bank for 1 ${RN[getR]}.`);
   return true;
 }
 function doTrade(a, b, aGives, bGives) {
   for (const r of RES) { a.res[r] -= aGives[r] || 0; b.res[r] += aGives[r] || 0; b.res[r] -= bGives[r] || 0; a.res[r] += bGives[r] || 0; }
+  pst(a.id).trades++; pst(b.id).trades++;
   log(`${nm(a)} ${vb(a, 'trade', 'trades')} ${resList(aGives)} to ${nm(b)} for ${resList(bGives)}.`);
 }
 
@@ -1198,7 +1253,7 @@ async function offerTrade(p, give, want) {
     await Promise.all(people.map(async q => {
       const can = canAfford(q, want), text = `${nm(p)} offers <b>${resList(give)}</b> for your <b>${resList(want)}</b>.`;
       const secs = offerSecs();
-      const ok = await askTimed(q.id, 'confirm', { title: `${esc(p.name)} offers a trade`, text: can ? text : `${text} You don't have those cards, so you can only decline.`, yes: can ? 'Accept' : '', no: 'Decline', secs }, secs * 1000, null);
+      const ok = await askTimed(q.id, 'confirm', { title: `${esc(p.name)} offers a trade`, text: can ? text : `${text} You don't have those cards, so you can only decline.`, yes: can ? 'Accept' : '', no: 'Decline', secs, sound: 'offer' }, secs * 1000, null);
       replies[q.id] = ok === true && can ? 'yes' : ok === null ? 'timed out' : 'no thanks';
       waiting.delete(q.id); upd();
     }));
@@ -1665,8 +1720,11 @@ function publicSeats() {
     online: s.kind === 'player' ? !!Host.connFor(s.cid) : true }));
 }
 
+// people watching rather than playing: they see the board and the log, and every hand stays hidden from them
+const WATCH_MAX = 8;
+const watcherNames = () => NET.role === 'host' ? [...Host.watchers.values()].map(w => w.name) : NET.role === 'client' ? Client.watchers : [];
 const Host = {
-  peer: null, room: null, fixed: false, attempts: 0, conns: new Map(), reqs: new Map(), seq: 0, inGame: false, timer: null,
+  peer: null, room: null, fixed: false, attempts: 0, conns: new Map(), reqs: new Map(), seq: 0, inGame: false, timer: null, watchers: new Map(), announced: new Set(),
 
   open(room, fixed) {
     this.room = room; this.fixed = fixed; setHosting(room);
@@ -1708,7 +1766,7 @@ const Host = {
     const peer = this.peer;
     for (const [, c] of this.conns) this.send(c, { t: 'reject', reason });
     setTimeout(() => { try { peer && peer.destroy(); } catch (e) { } }, 400);
-    this.peer = null; this.room = null; this.conns.clear(); this.reqs.clear(); this.inGame = false;
+    this.peer = null; this.room = null; this.conns.clear(); this.reqs.clear(); this.watchers.clear(); this.announced.clear(); this.inGame = false;
     clearTimeout(this.timer); this.timer = null;
     NET.role = 'solo'; LOBBY = null; ss.del('tw_hosting'); setNet(null);
   },
@@ -1725,6 +1783,7 @@ const Host = {
   onMsg(conn, m) {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'hello') return this.hello(conn, m);
+    if (m.t === 'seat') return this.seat(conn, !!m.watch);
     if (!conn.cid || this.conns.get(conn.cid) !== conn || !this.inGame) return;
     const p = this.playerByCid(conn.cid); if (!p) return;
     if (m.t === 'res') this.onRes(p.id, m.id, m.v);
@@ -1753,17 +1812,24 @@ const Host = {
       }
       return reject(versionMismatchText(v, b, GAME_VERSION, BUILD));
     }
+    const watch = !!m.watch;
     if (this.inGame) {
       let p = this.playerByCid(cid);
-      if (!p && m.claim !== undefined && m.claim !== null) {    // someone rejoining from a new tab or device picks their seat
+      if (!p && !watch && m.claim !== undefined && m.claim !== null) {    // someone rejoining from a new tab or device picks their seat
         const q = G.players[m.claim | 0];
         if (q && q.remote && !this.connFor(q.cid)) { q.cid = cid; if (LOBBY.seats[q.seat]) LOBBY.seats[q.seat].cid = cid; p = q; }
       }
       if (!p) {
         const free = G.players.filter(q => q.remote && !this.connFor(q.cid));
-        if (free.length) return this.send(conn, { t: 'claim', room: this.room, seats: free.map(q => ({ id: q.id, name: q.name, color: q.color })) });
-        return reject('That game has already started and every seat is taken.');
+        if (free.length && !watch) return this.send(conn, { t: 'claim', room: this.room, seats: free.map(q => ({ id: q.id, name: q.name, color: q.color })) });
+        // every seat is taken (or they only came to watch): they can watch
+        if (!this.addWatcher(cid, name)) return reject(free.length ? 'Nobody else can watch this game right now, but a seat is free: join again without "Just watch" to take it.' : 'That game has already started, every seat is taken and nobody else can watch.');
+        bind();
+        if (!this.announced.has(cid)) { this.announced.add(cid); log(`${esc(name)} is watching.`); }   // once a game, however often their link drops
+        render(); this.flush();
+        return;
       }
+      this.watchers.delete(cid);
       bind();
       if (p.autoBot) { p.autoBot = false; p.bot = false; log(`${nm(p)} is back and takes over from the bot.`); }
       else if (!p.online) log(`${nm(p)} reconnected.`);
@@ -1773,16 +1839,44 @@ const Host = {
     }
     if (!LOBBY) return;
     let i = LOBBY.seats.findIndex(s => s.kind === 'player' && s.cid === cid);
-    if (i < 0) {
+    if (i >= 0 && watch && this.addWatcher(cid, name)) { LOBBY.seats[i] = { kind: 'open' }; i = -1; }   // back, but only to watch
+    else if (i >= 0) LOBBY.seats[i].name = name;
+    else if (!watch) {
       i = LOBBY.seats.findIndex(s => s.kind === 'open');
-      if (i < 0) return reject('This room is full. Ask the host to open a seat.');
-      LOBBY.seats[i] = { kind: 'player', cid, name };
-    } else LOBBY.seats[i].name = name;
+      if (i >= 0) { LOBBY.seats[i] = { kind: 'player', cid, name }; this.watchers.delete(cid); }
+    }
+    // a full room (or someone who only came to watch): they watch, and can take a seat if one opens
+    if (i < 0 && !this.addWatcher(cid, name)) return reject('This room is full, and so is the list of people watching. Ask the host to open a seat.');
     bind(); refreshLobby(); this.flush();
+  },
+  addWatcher(cid, name) {
+    if (!this.watchers.has(cid) && this.watchers.size >= WATCH_MAX) return false;
+    this.watchers.set(cid, { name }); return true;
+  },
+  // in the lobby, someone watching takes an open seat, or a player gives theirs up to watch
+  seat(conn, watch) {
+    const cid = conn.cid;
+    if (!cid || this.conns.get(cid) !== conn || this.inGame || !LOBBY || NET.role !== 'host') return;
+    const i = LOBBY.seats.findIndex(s => s.kind === 'player' && s.cid === cid);
+    if (watch && i >= 0) { if (this.addWatcher(cid, LOBBY.seats[i].name)) LOBBY.seats[i] = { kind: 'open' }; }   // a full watch list: they stay seated
+    else if (!watch && i < 0 && this.watchers.has(cid)) {
+      const j = LOBBY.seats.findIndex(s => s.kind === 'open');
+      if (j >= 0) { LOBBY.seats[j] = { kind: 'player', cid, name: this.watchers.get(cid).name }; this.watchers.delete(cid); }
+    }
+    refreshLobby(); this.flush();
+  },
+  kickWatcher(cid) {
+    if (!this.watchers.has(cid)) return;
+    this.watchers.delete(cid);
+    const c = this.conns.get(cid);
+    if (c) { this.send(c, { t: 'reject', reason: 'The host removed you from the room.' }); this.conns.delete(cid); setTimeout(() => { try { c.close(); } catch (e) { } }, 600); }
+    if (this.inGame) render(); else refreshLobby();
+    this.flush();
   },
   onClose(conn) {
     if (conn.replaced || !conn.cid || this.conns.get(conn.cid) !== conn) return;
     this.conns.delete(conn.cid);
+    if (this.watchers.delete(conn.cid)) { if (this.inGame) render(); else refreshLobby(); this.flush(); return; }   // nobody to wait for
     if (this.inGame) { const p = this.playerByCid(conn.cid); if (p && p.online) { p.online = false; log(`${nm(p)} lost connection.`); render(); } }
     else refreshLobby();
     this.flush();
@@ -1816,15 +1910,20 @@ const Host = {
   flush() {
     clearTimeout(this.timer); this.timer = null;
     if (NET.role !== 'host') return;
+    const watchers = watcherNames();
+    let watchView = null;   // everyone watching sees the same thing
     for (const [cid, conn] of this.conns) {
       if (!conn.open) continue;
+      const watching = this.watchers.has(cid);
       if (this.inGame && G) {
-        const p = this.playerByCid(cid); if (!p) continue;
+        const p = this.playerByCid(cid);
+        if (!p && !watching) continue;
+        if (!p) { watchView = watchView || viewFor(-1); this.send(conn, { t: 'state', v: GAME_VERSION, b: BUILD, room: this.room, you: -1, g: watchView, req: null, watchers }); continue; }
         const r = this.reqs.get(p.id);
-        this.send(conn, { t: 'state', v: GAME_VERSION, b: BUILD, room: this.room, you: p.id, g: viewFor(p.id), req: r ? { id: r.id, kind: r.kind, args: r.args } : null });
+        this.send(conn, { t: 'state', v: GAME_VERSION, b: BUILD, room: this.room, you: p.id, g: viewFor(p.id), req: r ? { id: r.id, kind: r.kind, args: r.args } : null, watchers });
       } else if (LOBBY) {
         const i = LOBBY.seats.findIndex(s => s.kind === 'player' && s.cid === cid);
-        if (i >= 0) this.send(conn, { t: 'lobby', v: GAME_VERSION, b: BUILD, room: this.room, you: i, seats: publicSeats(), map: LOBBY.map, rules: cleanRules(LOBBY) });
+        if (i >= 0 || watching) this.send(conn, { t: 'lobby', v: GAME_VERSION, b: BUILD, room: this.room, you: i, seats: publicSeats(), map: LOBBY.map, rules: cleanRules(LOBBY), watchers });
       }
     }
   },
@@ -1864,7 +1963,7 @@ function startHostedGame() {
   });
   if (seats.length < 2) return;
   ME = seats.findIndex(s => s.kind === 'local');
-  Host.inGame = true; Host.reqs.clear();
+  Host.inGame = true; Host.reqs.clear(); Host.announced.clear();
   closeModal();
   startGame(seats, LOBBY.speed, LOBBY.map, LOBBY);
   Host.flush();
@@ -1887,7 +1986,7 @@ function resumeHosted(save) {
     NET.role = 'host'; LOBBY = save.lobby; ME = save.me;
     G = save.g; G.gen = ++GEN; G.busy = false; G.turnOpen = false; G.wait = null;
     for (const p of G.players) if (p.remote) p.online = false;
-    Host.inGame = true; Host.conns.clear(); Host.reqs.clear();
+    Host.inGame = true; Host.conns.clear(); Host.reqs.clear(); Host.watchers.clear(); Host.announced.clear();
     closeModal();
     if (!HEADLESS) resize();
     log('The host resumed the game. Waiting for everyone to reconnect…');
@@ -1899,11 +1998,12 @@ function resumeHosted(save) {
 
 const Client = {
   peer: null, conn: null, room: null, name: '', claim: undefined, rid: 0, acks: new Map(), connected: false,
-  everConnected: false, curReq: null, retryT: null, stopped: true,
+  everConnected: false, curReq: null, retryT: null, stopped: true, watch: false, watchers: [],
 
   cid() { let c = ss.get('tw_cid'); if (!c) { c = randId(16); ss.set('tw_cid', c); } return c; },
-  start(room, name) {
-    this.room = room; this.name = name; this.stopped = false; this.everConnected = false; this.claim = undefined; this.curReq = null;
+  start(room, name, watch = false) {
+    this.room = room; this.name = name; this.stopped = false; this.everConnected = false; this.claim = undefined; this.curReq = null; this.watchers = [];
+    this.setWatch(watch);
     NET.role = 'client'; ss.set('tw_join', room); ss.set('tw_name', name);
     try { history.replaceState(null, '', '?join=' + room); } catch (e) { }
     this.connect();
@@ -1913,8 +2013,11 @@ const Client = {
     const peer = this.peer; this.peer = null; this.conn = null; this.connected = false;
     try { peer && peer.destroy(); } catch (e) { }
     for (const [, r] of this.acks) r({ err: 'offline' }); this.acks.clear();
-    ss.del('tw_join'); setNet(null);
+    ss.del('tw_join'); ss.del('tw_watch'); this.watch = false; this.watchers = []; setNet(null);
   },
+  // whether this screen only watches; kept for a refresh, so it comes back watching
+  setWatch(on) { this.watch = !!on; if (on) ss.set('tw_watch', '1'); else ss.del('tw_watch'); },
+  hello() { this.send({ t: 'hello', v: GAME_VERSION, b: BUILD, cid: this.cid(), name: this.name, claim: this.claim, watch: this.watch || undefined }); },
   retry(ms) { clearTimeout(this.retryT); if (!this.stopped) this.retryT = setTimeout(() => this.connect(), ms); },
   status(text, tone) {
     setNet(text, tone);
@@ -1954,7 +2057,7 @@ const Client = {
     conn.on('open', () => {
       if (this.conn !== conn) return;
       opened = true; clearTimeout(timer); this.connected = true; this.everConnected = true; this.status(null);
-      this.send({ t: 'hello', v: GAME_VERSION, b: BUILD, cid: this.cid(), name: this.name, claim: this.claim });
+      this.hello();
     });
     conn.on('data', m => { if (this.conn === conn) try { m = netUnpack(conn, m); if (m) this.onMsg(m); } catch (e) { console.error(e); } });
     const lost = () => {
@@ -1975,9 +2078,14 @@ const Client = {
       this.stop(); NET.role = 'solo';
       return showMessage('Can\'t join', esc(versionMismatchText(GAME_VERSION, BUILD, m.v ? String(m.v).slice(0, 20) : '', m.b ? String(m.b).slice(0, 12) : '')));
     }
+    if (m.t === 'lobby' || m.t === 'state') {
+      this.claim = undefined;
+      if (m.you >= 0) this.setWatch(false);   // seated: whatever they asked for before, they play now
+      this.watchers = Array.isArray(m.watchers) ? m.watchers.slice(0, WATCH_MAX).map(n => cleanName(n)) : [];
+    }
     switch (m.t) {
-      case 'lobby': this.claim = undefined; showClientLobby(m); break;
-      case 'state': this.claim = undefined; applyState(m); break;
+      case 'lobby': showClientLobby(m); break;
+      case 'state': applyState(m); break;
       case 'claim': showClaim(m); break;
       case 'reject': this.stop(); NET.role = 'solo'; showMessage('Can\'t join', esc(m.reason)); break;
       case 'ack': { const r = this.acks.get(m.rid); if (r) { this.acks.delete(m.rid); r(m.r || {}); } break; }
@@ -2159,9 +2267,51 @@ function showGameOver() {
   const w = P(G.winner);
   const rows = G.players.slice().sort((a, b) => vp(b) - vp(a)).map(p => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)"><span style="color:${p.color};font-weight:700">${esc(p.name)}${p.bot ? ` <small style="color:var(--dim)">(${p.autoBot ? 'bot covering' : p.diff})</small>` : ''}</span><span>${vp(p)} points${p.devs.some(d => d.type === 'vp') ? ` <small style="color:var(--dim)">incl. ${p.devs.filter(d => d.type === 'vp').length} hidden</small>` : ''}</span></div>`).join('');
   const again = NET.role === 'host' ? 'Back to lobby' : NET.role === 'solo' ? 'Play again' : '';
-  openModal(`<h3>${w.id === ME ? 'You win!' : esc(w.name) + ' wins'}</h3><p>${w.id === ME ? 'The isles are yours.' : 'Better luck on the next tide.'} Game lasted ${G.stats.turns} turns.${NET.role === 'client' ? ' The host can start another game from the lobby.' : ''}</p>${rows}<div class="row">${again ? `<button class="btn pri" id="again">${again}</button>` : ''}<button class="btn" id="look">Look at the board</button></div>`, 'over');
+  const line = w.id === ME ? 'The isles are yours.' : me() ? 'Better luck on the next tide.' : 'Thanks for watching.';
+  openModal(`<h3>${w.id === ME ? 'You win!' : esc(w.name) + ' wins'}</h3><p>${line} Game lasted ${G.stats.turns} turns.${NET.role === 'client' ? ' The host can start another game from the lobby.' : ''}</p>${rows}${statsHTML()}<div class="row">${again ? `<button class="btn pri" id="again">${again}</button>` : ''}<button class="btn" id="look">Look at the board</button></div>`, 'over');
   if (again) $('again').onclick = () => { closeModal(); if (NET.role === 'host') backToLobby(); else soloSetup(); };
   $('look').onclick = closeModal;
+}
+// how often each number came up, against what fair dice would average over the same number of rolls
+function diceChartHTML(rolls) {
+  const total = rolls.reduce((t, k) => t + k, 0);
+  if (!total) return '';
+  const exp = n => total * pips(n) / 36, top = Math.max(1, ...rolls.slice(2), exp(7));
+  const pct = x => (x / top * 100).toFixed(1) + '%';
+  const most = [...Array(11).keys()].map(i => i + 2).reduce((b, n) => rolls[n] > rolls[b] ? n : b, 7);
+  const cols = [...Array(11).keys()].map(i => {
+    const n = i + 2, k = rolls[n], e = exp(n);
+    return `<div class="dc-col${n === 7 ? ' seven' : ''}" title="${n}: rolled ${k} time${k === 1 ? '' : 's'}, fair dice average ${e.toFixed(1)}">
+      <span class="dc-k">${k}</span><div class="dc-area"><div class="dc-bar" style="height:${pct(k)}"></div><i class="dc-exp" style="bottom:${pct(e)}"></i></div><span class="dc-n">${n}</span></div>`;
+  }).join('');
+  return `<div class="lbl">Dice · ${total} roll${total === 1 ? '' : 's'}</div>
+    <div class="dc" role="img" aria-label="Dice rolls: ${[...Array(11).keys()].map(i => `${i + 2} came up ${rolls[i + 2]} times`).join(', ')}">${cols}</div>
+    <p class="note" style="margin:6px 0 0">Bars count each number rolled; the dashed line is what fair dice average over ${total} rolls. ${rolls[most] ? `Most rolled: <b>${most}</b> (${rolls[most]}×).` : ''}</p>`;
+}
+// one row per stat, one column per player; the best (highest) value in a row is picked out
+function statsHTML() {
+  const s = stats(), ps = G.players;
+  const row = (label, vals, title = '', best = true) => {
+    const top = Math.max(...vals);
+    return `<tr${title ? ` title="${title}"` : ''}><th scope="row">${label}</th>${vals.map(v => `<td class="${best && top > 0 && v === top ? 'top' : ''}">${v}</td>`).join('')}</tr>`;
+  };
+  const got = ps.map(p => sum(s.p[p.id].got));
+  const mix = ps.map(p => { const g = s.p[p.id].got, n = sum(g); return n ? `<span class="mix" aria-hidden="true">${RES.filter(r => g[r]).map(r => `<i style="width:${(g[r] / n * 100).toFixed(1)}%;background:${RC[r]}" title="${RN[r]} ${g[r]}"></i>`).join('')}</span>` : ''; });
+  const gotTitle = ps.map(p => `${p.name}: ${resList(s.p[p.id].got) || 'nothing'}`).join(' · ');
+  return `${diceChartHTML(s.rolls)}
+    <div class="lbl">Game stats</div>
+    <div class="stWrap"><table class="stt"><thead><tr><th scope="col"><span class="sr">Stat</span></th>${ps.map(p => `<th scope="col" style="color:${p.color}" title="${esc(p.name)}">${esc(p.name)}</th>`).join('')}</tr></thead><tbody>
+      <tr title="${esc(gotTitle)}"><th scope="row">Cards from dice${G.sea ? ' and gold' : ''}</th>${got.map((v, i) => `<td class="${v && v === Math.max(...got) ? 'top' : ''}">${v}${mix[i]}</td>`).join('')}</tr>
+      ${row('Kept from them by the robber', ps.map(p => s.p[p.id].blocked), 'Cards the robber stopped their tiles paying out', false)}
+      ${row('Cards they stole', ps.map(p => s.p[p.id].stole))}
+      ${row('Cards stolen from them', ps.map(p => s.p[p.id].robbed), '', false)}
+      ${row('Discarded on a 7', ps.map(p => s.p[p.id].discarded), '', false)}
+      ${row('Trades with players', ps.map(p => s.p[p.id].trades))}
+      ${row('Trades with the bank', ps.map(p => s.p[p.id].bank), 'Including trades at ports')}
+      ${row('Development cards bought', ps.map(p => s.p[p.id].devs))}
+      ${row('Knights played', ps.map(p => p.knights))}
+      ${row(G.sea ? 'Longest trade route' : 'Longest road', ps.map(p => p.roadLen))}
+    </tbody></table></div>`;
 }
 
 // =====================================================================  menus
@@ -2272,17 +2422,19 @@ function joinScreen(code) {
       <label for="jName">Your name</label><input type="text" id="jName" maxlength="16" autocomplete="nickname" value="${esc(savedName())}">
     </div>
     <p class="note" id="jMsg" style="min-height:1.4em"></p>
-    <div class="row"><button class="btn pri" id="jGo">Join</button><button class="btn" id="jBack">Back</button></div>`, 'join');
+    <div class="row"><button class="btn pri" id="jGo">Join</button><button class="btn" id="jWatch" title="See the game without taking a seat">Just watch</button><button class="btn" id="jBack">Back</button></div>
+    <p class="note" style="margin:0">If every seat is taken, you watch until one opens up.</p>`, 'join');
   (code ? $('jName') : $('jCode')).focus();
-  const go = async () => {
+  const go = async (watch = false) => {
     const c = $('jCode').value.toUpperCase().replace(/[^A-Z]/g, ''), n = cleanName($('jName').value);
     if (c.length !== 4) { $('jMsg').textContent = 'Room codes are 4 letters.'; return; }
     if (!n) { $('jMsg').textContent = 'Pick a name so the others know who you are.'; return; }
-    saveName(n); $('jMsg').textContent = 'Connecting…'; $('jGo').disabled = true;
+    saveName(n); $('jMsg').textContent = 'Connecting…'; $('jGo').disabled = $('jWatch').disabled = true;
     if (!(await ensurePeer())) return;
-    Client.start(c, n);
+    Client.start(c, n, watch);
   };
-  $('jGo').onclick = go;
+  $('jGo').onclick = () => go(false);
+  $('jWatch').onclick = () => go(true);
   modalEl().querySelectorAll('input').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') go(); });
   $('jBack').onclick = () => { if (NET.role === 'client') Client.stop(); NET.role = 'solo'; backToMenu(); };
 }
@@ -2296,13 +2448,24 @@ function seatRowsReadOnly(seats, mine) {
     return `<div class="seat"><div class="sw" style="background:${s.kind === 'open' || s.kind === 'closed' ? 'var(--line)' : s.color}"></div><div>${label}</div><div></div></div>`;
   }).join('');
 }
+// who's watching, as a line for the lobby screens
+function watchersHTML(names, label = 'Watching') {
+  return names.length ? `<p class="note" id="watchList" style="margin:4px 0 8px">${label}: ${names.map(n => `<b>${esc(n)}</b>`).join(', ')}</p>` : '';
+}
 function showClientLobby(m) {
   abortLocal(); Client.curReq = null; pending = null; setPrompt(null);
-  openModal(`<h3>Room ${esc(m.room)}</h3><p>You're in! Waiting for the host to start the game.</p>${seatRowsReadOnly(m.seats, m.you)}
+  const watching = m.you < 0, open = (m.seats || []).some(s => s.kind === 'open');
+  const intro = !watching ? 'You\'re in! Waiting for the host to start the game.'
+    : open ? 'You\'re watching. Take a seat if you\'d like to play, or keep watching when the host starts the game.'
+    : 'Every seat is taken, so you\'re watching. If a seat opens up you can take it.';
+  const seatBtn = watching ? (open ? '<button class="btn pri" id="takeSeat">Take a seat</button>' : '') : '<button class="btn" id="justWatch">Just watch</button>';
+  openModal(`<h3>Room ${esc(m.room)}</h3><p>${intro}</p>${seatRowsReadOnly(m.seats, m.you)}${watchersHTML(Client.watchers)}
     ${MAPS[m.map] ? `<p class="note">${MAPS[m.map].sea ? '<b>Seafarers</b> · ' : ''}Board: <b>${MAPS[m.map].name}</b>. ${mapDesc(m.map)}</p>${mapPreviewHTML('cPrev')}` : ''}
     ${m.rules ? `<p class="note">First to <b>${cleanRules(m.rules).win}</b> points wins · hand limit: <b>${limitLabel(cleanRules(m.rules).limit)}</b> · trade offers expire after <b>${cleanRules(m.rules).offer}s</b></p>` : ''}
-    <p class="note" id="jMsg"></p><div class="row"><button class="btn" id="leave">Leave room</button></div>`, 'clientLobby');
+    <p class="note" id="jMsg"></p><div class="row">${seatBtn}<button class="btn" id="leave">Leave room</button></div>`, 'clientLobby');
   $('leave').onclick = backToMenu;
+  if ($('takeSeat')) $('takeSeat').onclick = () => { Client.setWatch(false); Client.send({ t: 'seat', watch: false }); };
+  if ($('justWatch')) $('justWatch').onclick = () => { Client.setWatch(true); Client.send({ t: 'seat', watch: true }); };
   // the lobby is redrawn on every update from the host, so keep showing the same sample until the board changes
   if (MAPS[m.map]) {
     const same = Client.preview && Client.preview.map === m.map ? Client.preview : undefined;
@@ -2313,8 +2476,9 @@ function showClientLobby(m) {
 function showClaim(m) {
   openModal(`<h3>Rejoin room ${esc(m.room)}</h3><p>This game is already under way. Which player are you?</p>
     <div class="row">${m.seats.map(s => `<button class="btn" data-claim="${s.id}" style="border-color:${s.color}">${esc(s.name)}</button>`).join('')}</div>
-    <div class="row"><button class="btn" id="leave">Leave</button></div>`, 'claim');
-  modalEl().querySelectorAll('[data-claim]').forEach(b => b.onclick = () => { Client.claim = +b.dataset.claim; Client.send({ t: 'hello', v: GAME_VERSION, b: BUILD, cid: Client.cid(), name: Client.name, claim: Client.claim }); });
+    <div class="row"><button class="btn" id="watchIt">Just watch</button><button class="btn" id="leave">Leave</button></div>`, 'claim');
+  modalEl().querySelectorAll('[data-claim]').forEach(b => b.onclick = () => { Client.claim = +b.dataset.claim; Client.setWatch(false); Client.hello(); });
+  $('watchIt').onclick = () => { Client.claim = undefined; Client.setWatch(true); Client.hello(); };
   $('leave').onclick = backToMenu;
 }
 function openHostLobby() {
@@ -2325,7 +2489,7 @@ function openHostLobby() {
     <p class="note">Friends need the same Tidewater file as you: ${esc(versionLabel(GAME_VERSION, BUILD))}. Anyone with a different copy is told to update.</p>
     ${fileNote}
     <div class="lbl">Your name</div><input type="text" id="hostName" maxlength="16" value="${esc(LOBBY.seats[0].name)}">
-    <div class="lbl">Seats</div><div id="seatList"></div>
+    <div class="lbl">Seats</div><div id="seatList"></div><div id="watchSeats"></div>
     <div class="setupGrid"><label for="hSpeed">Bot speed</label><select id="hSpeed">${['slow', 'normal', 'fast'].map(x => `<option value="${x}" ${x === LOBBY.speed ? 'selected' : ''}>${x[0].toUpperCase() + x.slice(1)}</option>`).join('')}</select>
       ${rulesFields('h', cleanRules(LOBBY))}
       ${boardFields('hGame', 'hMap', LOBBY.map)}</div>
@@ -2371,6 +2535,8 @@ function refreshLobby() {
     refreshLobby();
   });
   modalEl().querySelectorAll('[data-kick]').forEach(b => b.onclick = () => Host.kick(+b.dataset.kick));
+  $('watchSeats').innerHTML = watcherRows();
+  modalEl().querySelectorAll('[data-unwatch]').forEach(b => b.onclick = () => Host.kickWatcher(b.dataset.unwatch));
   const n = LOBBY.seats.filter(s => ['host', 'player', 'bot'].includes(s.kind)).length;
   const waitingOn = LOBBY.seats.filter(s => s.kind === 'open').length;
   $('startMp').disabled = n < 2;
@@ -2378,6 +2544,11 @@ function refreshLobby() {
     : n < 2 ? 'Waiting for at least one friend to join (or add a bot).'
     : waitingOn ? `Ready when you are. Open seats nobody has taken are left empty when the game starts.` : 'Ready when you are.';
   Host.broadcastSoon();
+}
+// the host's list of people watching, each with a button to remove them
+function watcherRows() {
+  if (!Host.watchers.size) return '';
+  return `<div class="lbl">Watching</div>` + [...Host.watchers].map(([cid, w]) => `<div class="seat"><div class="sw" style="background:var(--line)"></div><div><span class="dot ${Host.connFor(cid) ? '' : 'off'}"></span>${esc(w.name)} <span class="note">watching</span></div><button class="btn" data-unwatch="${esc(cid)}">Remove</button></div>`).join('');
 }
 function codeDialog() {
   openModal(`<h3>Load a save code</h3><p>Paste a save code from a hosted game. You become the host, and your friends can rejoin with the same room link.</p>
@@ -2401,11 +2572,12 @@ function gameMenu() {
   if (NET.role === 'host') {
     openModal(`<h3>Room ${esc(Host.room || '…')}</h3><p>Anyone who drops out can rejoin with this link.</p>
       <div class="share"><code>${esc(shareLink(Host.room))}</code><button class="btn" id="copyLink">Copy link</button></div>
-      <div class="lbl">Players</div>${players}
+      <div class="lbl">Players</div>${players}${watcherRows()}
       <div id="saveBox"></div>
       <div class="row"><button class="btn pri" id="gClose">Back to game</button><button class="btn" id="gSave">Save code</button><button class="btn" id="gLobby">End game</button></div>`, 'gameMenu');
     $('copyLink').onclick = e => copyText(shareLink(Host.room), e.target);
     modalEl().querySelectorAll('[data-bot]').forEach(b => b.onclick = () => { Host.handToBot(+b.dataset.bot); gameMenu(); });
+    modalEl().querySelectorAll('[data-unwatch]').forEach(b => b.onclick = () => { Host.kickWatcher(b.dataset.unwatch); gameMenu(); });
     $('gSave').onclick = () => {
       const code = encodeSave({ v: 1, room: Host.room, lobby: LOBBY, me: ME, at: Date.now(), g: { ...G, logLines: G.logLines.slice(-30) } });
       $('saveBox').innerHTML = `<div class="lbl">Save code</div><textarea rows="4" readonly id="saveCode"></textarea><p class="note">Keep this somewhere safe. To continue later, choose <b>Load a save code</b> from the main menu. The game also saves itself in this browser after every move.</p>`;
@@ -2416,8 +2588,8 @@ function gameMenu() {
       else { e.target.dataset.sure = '1'; e.target.textContent = 'Click again to end the game'; }
     };
   } else {
-    openModal(`<h3>Room ${esc(Client.room)}</h3><p>${Client.connected ? 'Connected to the host.' : 'Not connected to the host right now. Still trying…'}</p>
-      <div class="lbl">Players</div>${players}
+    openModal(`<h3>Room ${esc(Client.room)}</h3><p>${Client.connected ? 'Connected to the host.' : 'Not connected to the host right now. Still trying…'}${me() ? '' : ' You\'re watching this game.'}</p>
+      <div class="lbl">Players</div>${players}${watchersHTML(Client.watchers)}
       <div class="row"><button class="btn pri" id="gClose">Back to game</button><button class="btn" id="gLeave">Leave game</button></div>`, 'gameMenu');
     $('gLeave').onclick = backToMenu;
   }
@@ -2490,6 +2662,193 @@ function fxFrame(now) {
   if (!G || G.gid !== FX.gid || HEADLESS) { FX.list = []; return; }
   try { drawBoard(); } catch (e) { FX.list = []; throw e; }   // never let a drawing fault keep a loop spinning
   fxKick();
+}
+
+// =====================================================================  sound
+// Short sounds made on the spot with the Web Audio API, so there are no files to load. Like the board effects they
+// follow the synced state, so every screen hears the same game. Never headless, never for the board behind the menu.
+// The speaker button picks a set of sounds, or none (remembered in this browser). No audio starts until someone
+// has clicked or tapped the page, as browsers require.
+const SOUND_KEY = 'tidewater_sound';
+const SOUND_STYLES = [
+  { id: 'table', name: 'Tabletop', note: 'Wooden pieces, cards and soft mallets' },
+  { id: 'chimes', name: 'Chimes', note: 'Bright electronic tones' },
+  { id: 'off', name: 'Off', note: 'No sound' },
+];
+const SOUND_DEFAULT = 'table';
+const cleanStyle = v => v === 'on' ? SOUND_DEFAULT : SOUND_STYLES.some(x => x.id === v) ? v : SOUND_DEFAULT;   // 'on' was saved before there was a choice
+const SFX = {
+  ctx: null, out: null, style: SOUND_DEFAULT, heard: [],
+  get on() { return this.style !== 'off'; },
+  load() { try { this.style = cleanStyle(localStorage.getItem(SOUND_KEY)); } catch (e) { } },
+  set(style) {
+    this.style = cleanStyle(style);
+    try { localStorage.setItem(SOUND_KEY, this.style); } catch (e) { }
+    renderSoundBtn();
+    if (this.on) this.play('award');   // a sample, so you hear what you picked
+  },
+  audio() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try { this.ctx = new AC(); this.out = this.ctx.createGain(); this.out.gain.value = 0.55; this.out.connect(this.ctx.destination); } catch (e) { this.ctx = null; return null; }
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => { });
+    return this.ctx;
+  },
+  // a click or key press lets a waiting audio context start
+  wake() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => { }); },
+  // true when the sound was wanted (it may still be silent if the page hasn't been touched yet)
+  play(name) {
+    const set = SOUND_SETS[this.style];
+    if (!set || !set[name] || HEADLESS || (G && G.preview)) return false;
+    this.heard.push(name); if (this.heard.length > 60) this.heard.shift();
+    const ua = navigator.userActivation;
+    if (!this.ctx && ua && !ua.hasBeenActive) return true;
+    const ac = this.audio();
+    if (ac) try { set[name](ac, ac.currentTime + 0.01, this.out); } catch (e) { console.warn('Tidewater sound:', e); }
+    return true;
+  },
+};
+// building blocks: a tone that fades out (optionally sliding in pitch), and a burst of filtered noise (optionally sweeping)
+function sfxTone(ac, out, t, { f, f2 = 0, dur = 0.2, type = 'sine', vol = 0.3, attack = 0.006 }) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.03);
+}
+const NOISE = new WeakMap();   // one second of white noise per audio context
+function sfxNoise(ac, out, t, { dur = 0.05, f = 2000, f2 = 0, q = 1, type = 'bandpass', vol = 0.3, attack = 0 }) {
+  let buf = NOISE.get(ac);
+  if (!buf) { buf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; NOISE.set(ac, buf); }
+  const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = buf; fl.type = type; fl.frequency.setValueAtTime(f, t); fl.Q.value = q;
+  if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  if (attack) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); } else g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(fl); fl.connect(g); g.connect(out); s.start(t, Math.random() * 0.8); s.stop(t + dur + 0.03);
+}
+const sfxNotes = (ac, out, t, fs, gap, o) => fs.forEach((f, i) => sfxTone(ac, out, t + i * gap, { ...o, f, dur: i === fs.length - 1 ? (o.last ?? o.dur) : o.dur }));
+// a struck wooden bar: a quick knock of overtone over a warm note that dies away, nothing held
+function sfxMallet(ac, out, t, f, vol = 0.28, dur = 0.55) {
+  sfxTone(ac, out, t, { f, dur, vol, attack: 0.003 });
+  sfxTone(ac, out, t, { f: f * 4, dur: dur * 0.16, vol: vol * 0.3, attack: 0.002 });
+  sfxNoise(ac, out, t, { dur: 0.015, f: f * 3, q: 2, vol: vol * 0.5 });
+}
+const sfxMallets = (ac, out, t, fs, gap, vol, last = 0.8) => fs.forEach((f, i) => sfxMallet(ac, out, t + i * gap, f, vol, i === fs.length - 1 ? last : 0.45));
+const sfxThud = (ac, out, t, f = 150, vol = 0.5) => { sfxTone(ac, out, t, { f, f2: f / 2, dur: 0.16, vol, attack: 0.002 }); sfxNoise(ac, out, t, { dur: 0.06, f: 600, type: 'lowpass', vol: vol * 0.9 }); };
+const sfxKnock = (ac, out, t, f = 560, vol = 0.3) => { sfxTone(ac, out, t, { f, f2: f * 0.8, dur: 0.06, vol, attack: 0.001 }); sfxNoise(ac, out, t, { dur: 0.025, f: f * 3.5, q: 4, vol: vol * 0.8 }); };
+const sfxSwish = (ac, out, t, vol = 0.22, dur = 0.13) => sfxNoise(ac, out, t, { dur, f: 1400, f2: 5200, q: 1.2, vol, attack: dur * 0.35 });
+// Tabletop, the default: things you'd hear around a real board game
+const TABLE_SOUNDS = {
+  // Dice shaken in the hand, then bouncing to a stop on the table as the animation settles. Built from noise only,
+  // since real dice have no note to them, and tuned against recordings of real dice: the shaking ticks sit at 2-5 kHz
+  // about every 75 ms; each landing has a low table thump (~170 Hz) under a wooden knock, with bounces ~100 ms apart.
+  dice(ac, t, out) {
+    const R = Math.random, tick = (at, vol) => sfxNoise(ac, out, at, { dur: 0.012 + R() * 0.01, f: 2400 + R() * 2200, q: 1.3, vol });
+    let at = t;
+    for (let i = 0; i < 9; i++) { tick(at, 0.4 + R() * 0.2); if (R() < 0.4) tick(at + 0.012 + R() * 0.01, 0.22); at += 0.06 + R() * 0.03; }
+    const land = t + ROLL_MS / 1000 - 0.2;
+    for (const [dt, k] of [[0, 1], [0.1, 0.65], [0.19, 0.42], [0.245, 0.25], [0.29, 0.14]]) {   // each bounce softer and sooner
+      const b = land + dt;
+      sfxTone(ac, out, b, { f: 175, f2: 150, dur: 0.06, vol: 0.22 * k, attack: 0.001 });    // the table top ringing for a moment
+      sfxNoise(ac, out, b, { dur: 0.06, f: 260, q: 0.7, type: 'lowpass', vol: 0.55 * k });  // the table taking the weight
+      sfxNoise(ac, out, b, { dur: 0.05, f: 550, q: 0.9, vol: 0.9 * k });                    // the body of the knock
+      sfxNoise(ac, out, b, { dur: 0.03, f: 1300, q: 1, vol: 0.5 * k });
+      sfxNoise(ac, out, b, { dur: 0.012, f: 2600, q: 0.9, vol: 0.25 * k });                 // a corner's edge
+      if (dt) tick(b + 0.02 + R() * 0.02, 0.1 * k);                                         // the two dice touching as they settle
+    }
+  },
+  build(ac, t, out) { sfxThud(ac, out, t, 150, 0.55); sfxKnock(ac, out, t + 0.005, 620, 0.14); },
+  city(ac, t, out) { sfxThud(ac, out, t, 140, 0.55); sfxThud(ac, out, t + 0.11, 120, 0.55); sfxKnock(ac, out, t + 0.12, 480, 0.18); },
+  road(ac, t, out) { sfxKnock(ac, out, t, 640, 0.3); },
+  ship(ac, t, out) {   // a bow wave: water rushing in and draining away
+    sfxNoise(ac, out, t, { dur: 0.25, f: 300, f2: 1300, type: 'lowpass', q: 0.8, vol: 0.4, attack: 0.08 });
+    sfxNoise(ac, out, t + 0.18, { dur: 0.4, f: 1300, f2: 300, type: 'lowpass', q: 0.8, vol: 0.3 });
+    sfxThud(ac, out, t + 0.05, 110, 0.25);
+  },
+  robber(ac, t, out) {   // two low drum beats
+    sfxTone(ac, out, t, { f: 110, f2: 55, dur: 0.32, vol: 0.6, attack: 0.002 }); sfxNoise(ac, out, t, { dur: 0.1, f: 350, type: 'lowpass', vol: 0.4 });
+    sfxTone(ac, out, t + 0.24, { f: 95, f2: 45, dur: 0.45, vol: 0.6, attack: 0.002 }); sfxNoise(ac, out, t + 0.24, { dur: 0.12, f: 300, type: 'lowpass', vol: 0.4 });
+  },
+  cards(ac, t, out) { sfxSwish(ac, out, t); sfxSwish(ac, out, t + 0.07, 0.16, 0.1); },
+  turn(ac, t, out) { sfxMallets(ac, out, t, [392, 523], 0.13, 0.26); },
+  offer(ac, t, out) { sfxKnock(ac, out, t, 520, 0.35); sfxKnock(ac, out, t + 0.17, 520, 0.35); },   // knock knock
+  alert(ac, t, out) { sfxMallets(ac, out, t, [330, 262], 0.16, 0.3, 0.6); },
+  award(ac, t, out) { sfxMallets(ac, out, t, [523, 659, 784, 1046], 0.08, 0.22, 1); },
+  dev(ac, t, out) { sfxSwish(ac, out, t, 0.2, 0.1); sfxMallets(ac, out, t + 0.08, [659, 880], 0.07, 0.18); },
+  robbed(ac, t, out) { sfxSwish(ac, out, t, 0.2); sfxMallets(ac, out, t + 0.06, [392, 311], 0.16, 0.26, 0.7); },
+  win(ac, t, out) { sfxMallets(ac, out, t, [262, 330, 392, 523, 659], 0.09, 0.22, 0.5); for (const f of [523, 659, 784]) sfxMallet(ac, out, t + 0.5, f, 0.17, 1.4); },
+  lose(ac, t, out) { sfxMallets(ac, out, t, [392, 370, 349, 330], 0.28, 0.2, 1); },
+};
+// Chimes: bright electronic tones
+const CHIME_SOUNDS = {
+  dice(ac, t, out) {
+    let at = t;
+    for (let i = 0; i < 7; i++) { sfxNoise(ac, out, at, { dur: 0.035, f: 2200 + Math.random() * 1800, q: 5, vol: 0.5 }); at += 0.05 + i * 0.016; }
+    const land = t + ROLL_MS / 1000 - 0.14;
+    for (const [dt, f] of [[0, 260], [0.08, 300]]) { sfxNoise(ac, out, land + dt, { dur: 0.06, f: 900, q: 1.5, vol: 0.6 }); sfxTone(ac, out, land + dt, { f, f2: f * 0.6, dur: 0.08, type: 'triangle', vol: 0.35 }); }
+  },
+  build(ac, t, out) { sfxTone(ac, out, t, { f: 210, f2: 110, dur: 0.14, type: 'triangle', vol: 0.55 }); sfxNoise(ac, out, t, { dur: 0.05, f: 1400, q: 1, vol: 0.4 }); },
+  city(ac, t, out) { CHIME_SOUNDS.build(ac, t, out); CHIME_SOUNDS.build(ac, t + 0.1, out); sfxNotes(ac, out, t + 0.18, [784, 1046], 0.07, { dur: 0.16, last: 0.4, vol: 0.14 }); },
+  road(ac, t, out) { sfxTone(ac, out, t, { f: 340, f2: 200, dur: 0.08, type: 'triangle', vol: 0.4 }); sfxNoise(ac, out, t, { dur: 0.035, f: 2400, q: 2, vol: 0.3 }); },
+  ship(ac, t, out) { sfxNoise(ac, out, t, { dur: 0.4, f: 700, q: 0.7, type: 'lowpass', vol: 0.35 }); sfxTone(ac, out, t + 0.02, { f: 520, f2: 300, dur: 0.3, vol: 0.14 }); },
+  robber(ac, t, out) { sfxTone(ac, out, t, { f: 196, dur: 0.24, type: 'triangle', vol: 0.4 }); sfxTone(ac, out, t + 0.2, { f: 139, dur: 0.5, type: 'triangle', vol: 0.4 }); sfxNoise(ac, out, t, { dur: 0.12, f: 300, type: 'lowpass', vol: 0.4 }); },
+  cards(ac, t, out) { for (const dt of [0, 0.07]) sfxNoise(ac, out, t + dt, { dur: 0.08, f: 3200, q: 0.8, type: 'highpass', vol: 0.18 }); sfxTone(ac, out, t + 0.04, { f: 1320, dur: 0.12, vol: 0.06 }); },
+  turn(ac, t, out) { sfxNotes(ac, out, t, [659, 880], 0.12, { dur: 0.3, last: 0.6, vol: 0.22 }); },
+  offer(ac, t, out) { sfxNotes(ac, out, t, [1046, 1046], 0.16, { dur: 0.12, last: 0.22, vol: 0.2 }); },
+  alert(ac, t, out) { sfxNotes(ac, out, t, [587, 494], 0.18, { dur: 0.2, last: 0.4, type: 'triangle', vol: 0.3 }); },
+  award(ac, t, out) { sfxNotes(ac, out, t, [523, 659, 784, 1046], 0.09, { dur: 0.16, last: 0.6, type: 'triangle', vol: 0.26 }); },
+  dev(ac, t, out) { sfxNotes(ac, out, t, [1318, 1568, 2093], 0.07, { dur: 0.14, last: 0.35, vol: 0.13 }); },
+  robbed(ac, t, out) { sfxNotes(ac, out, t, [392, 330, 262], 0.13, { dur: 0.18, last: 0.4, type: 'triangle', vol: 0.3 }); CHIME_SOUNDS.cards(ac, t + 0.05, out); },
+  win(ac, t, out) { sfxNotes(ac, out, t, [523, 659, 784], 0.12, { dur: 0.16, type: 'triangle', vol: 0.28 }); for (const f of [523, 784, 1046]) sfxTone(ac, out, t + 0.4, { f, dur: 1.1, type: 'triangle', vol: 0.18 }); },
+  lose(ac, t, out) { sfxNotes(ac, out, t, [392, 370, 349, 330], 0.26, { dur: 0.26, last: 0.9, type: 'triangle', vol: 0.24 }); },
+};
+const SOUND_SETS = { table: TABLE_SOUNDS, chimes: CHIME_SOUNDS };
+const SPEAKER_ICON = on => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor"/>${on
+  ? '<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+  : '<path d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg>`;
+function renderSoundBtn() {
+  const b = $('soundBtn'); if (!b) return;
+  const cur = SOUND_STYLES.find(x => x.id === SFX.style);
+  b.innerHTML = SPEAKER_ICON(SFX.on); b.classList.toggle('muted', !SFX.on);
+  b.title = `Sound: ${cur.name} (click to change)`;
+  const m = $('soundMenu'); if (!m) return;
+  m.innerHTML = `<div class="smTitle">Sound</div>` + SOUND_STYLES.map(x => `<button role="menuitemradio" aria-checked="${x.id === SFX.style}" data-style="${x.id}"><b>${x.name}${x.id === SOUND_DEFAULT ? ' <small>(default)</small>' : ''}</b><span>${x.note}</span></button>`).join('');
+  m.querySelectorAll('[data-style]').forEach(el => el.onclick = () => { SFX.set(el.dataset.style); $('soundMenu').querySelector(`[data-style="${SFX.style}"]`).focus(); });
+}
+// the speaker button opens a small menu of sound sets; it stays open so they can be compared, and closes on a click elsewhere or Escape
+function soundMenu(open) {
+  const m = $('soundMenu'), b = $('soundBtn');
+  open = open ?? m.hidden;
+  m.hidden = !open; b.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open) { renderSoundBtn(); m.querySelector('[aria-checked="true"]').focus(); }
+}
+// what the board changes sound like: one of each kind per update, so Road Building or a busy turn doesn't pile up
+function sfxBoard(changes) {
+  const names = new Set();
+  for (const c of changes) {
+    if (c.kind === 'vertex') names.add(G.verts[c.i].city ? 'city' : 'build');
+    else if (c.kind === 'edge') names.add(G.edges[c.i].ship ? 'ship' : 'road');
+    else if (c.kind === 'robber' || c.kind === 'pirate') names.add('robber');
+  }
+  for (const n of names) SFX.play(n);
+}
+// your turn starting, and cards arriving in your hand
+// A game that turns up part-way through (a refresh, a rejoin, a resumed save) is taken as it stands: no chime for a
+// turn or an ending that was already under way. Returns true for that first look.
+let sfxSeen = { gid: null, turn: '', hand: '', n: 0 };
+function sfxState() {
+  const mine = me(), late = sfxSeen.gid !== G.gid && (G.over || G.phase !== 'setup' || !!(G.setup && G.setup.k));
+  sfxSeen.gid = G.gid;
+  const tk = `${G.gid}:${G.phase}:${G.cur}`;
+  if (G.phase === 'setup' && !G.setup) { /* the first player isn't drawn yet */ }
+  else if (tk !== sfxSeen.turn) { sfxSeen.turn = tk; if (!late && mine && G.cur === ME && !mine.bot && !G.over) SFX.play('turn'); }
+  const hk = `${G.gid}:${ME}`, n = mine ? sum(mine.res) : 0;
+  if (hk === sfxSeen.hand && n > sfxSeen.n) SFX.play('cards');
+  sfxSeen.hand = hk; sfxSeen.n = n;
+  return late;
 }
 
 // =====================================================================  rendering
@@ -2883,7 +3242,7 @@ function devBanner(fx, p) {
       const n = Math.min(total, MAX);
       art = Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2 + 0.6;
         return resCard(r, 'gather', `--fx:${(Math.cos(a) * 190).toFixed(0)}px;--fy:${(Math.sin(a) * 120).toFixed(0)}px;--r:${((i - n / 2) * 4).toFixed(0)}deg;--o:${((i - (n - 1) / 2) * 4).toFixed(0)}px;animation-delay:${(0.2 + i * 0.12).toFixed(2)}s`); }).join('');
-      sub = total ? `${you ? 'You collect' : esc(p.name) + ' collects'} ${total} ${RN[r]}${lost ? '' : !you ? ' · you had none' : ''}` : `Nobody had any ${RN[r]}`;
+      sub = total ? `${you ? 'You collect' : esc(p.name) + ' collects'} ${total} ${RN[r]}${lost || you || !me() ? '' : ' · you had none'}` : `Nobody had any ${RN[r]}`;
     }
   } else if (fx.type === 'plenty') {
     const got = RES.flatMap(r => Array((fx.got || {})[r] || 0).fill(r));
@@ -2909,7 +3268,7 @@ function nextAward() {
     el.classList.remove('on'); void el.offsetWidth;
     el.classList.add('dev', 'dev-' + a.fx.type);
     el.innerHTML = devBanner(a.fx, p);
-    el.classList.add('on');
+    el.classList.add('on'); SFX.play('dev');
     awardTimer = setTimeout(nextAward, AWARD_MS);
     return;
   }
@@ -2918,7 +3277,7 @@ function nextAward() {
     el.classList.remove('on'); void el.offsetWidth;
     const card = a.r ? `<div class="aw-card" style="background:${RC[a.r]}">${cardSvg(CARD_ICON[a.r])}<span>${RN[a.r]}</span></div>` : `<div class="aw-card back">?</div>`;
     el.innerHTML = `<div class="aw-icon">${card}<div class="aw-thief">${ROBBED_ICON}</div></div><div class="aw-title">Robbed!</div><div class="aw-sub">${esc(p.name)} stole ${a.r ? 'your ' + RN[a.r] : 'a card'}</div>`;
-    el.classList.add('on');
+    el.classList.add('on'); SFX.play('robbed');
     awardTimer = setTimeout(nextAward, AWARD_MS);
     return;
   }
@@ -2927,7 +3286,7 @@ function nextAward() {
   el.style.setProperty('--aw', p.color);
   el.classList.remove('on'); void el.offsetWidth;   // restart the animations
   el.innerHTML = `<div class="aw-who">${you ? 'You take' : esc(p.name) + ' takes'}</div><div class="aw-title">${title}</div><div class="aw-sub">${sub}</div>`;
-  el.classList.add('on');
+  el.classList.add('on'); SFX.play('award');
   awardTimer = setTimeout(nextAward, AWARD_MS);
 }
 // a score that just went up gets a little bump; the panel is rebuilt often, so the animation resumes where it was
@@ -2940,6 +3299,9 @@ function vpBump(p, shown, now = performance.now()) {
   const t = now - (vpSeen.at[p.id] ?? -1e9);
   return t < VP_BUMP_MS ? ` bump" style="animation-delay:-${Math.round(t)}ms` : '';
 }
+// once a game is won, its results stay one click away after the results screen is closed
+const resultsBtn = () => G.over && G.winner >= 0 && !G.preview
+  ? `<button class="act primary" id="resultsBtn" style="grid-column:1/-1" onclick="showGameOver()"><span class="t">See the results</span><span class="c" style="font-size:12px">Scores, dice and stats</span></button>` : '';
 function render() {
   if (NET.role === 'host') Host.broadcastSoon();
   if (HEADLESS || !G) return;
@@ -2961,31 +3323,41 @@ function render() {
   $('status').innerHTML = st; $('status').classList.toggle('on', !!st);
   // the rules in play, always on screen
   const lim = handLimit();
-  $('rules').innerHTML = `${G.sea ? '<span><b>Seafarers</b></span>' : ''}<span>First to <b>${winPts()}</b> points</span><span>Discard above <b>${lim}</b> cards on a 7</span><span>Offers expire in <b>${offerSecs()}s</b></span>`;
+  const wn = G.preview ? [] : watcherNames();
+  $('rules').innerHTML = `${G.sea ? '<span><b>Seafarers</b></span>' : ''}<span>First to <b>${winPts()}</b> points</span><span>Discard above <b>${lim}</b> cards on a 7</span><span>Offers expire in <b>${offerSecs()}s</b></span>`
+    + (wn.length ? `<span id="watchCount" title="Watching: ${esc(wn.join(', '))}"><b>${wn.length}</b> watching</span>` : '');
   // dice
   const [a, b] = G.dice;
   const rollKey = G.gid + ':' + G.rollSeq;
   if (rollKey !== lastRoll) {
     const fresh = !lastRoll.startsWith(G.gid + ':'); lastRoll = rollKey;
-    if (!fresh && G.rollSeq) { animateDice(a, b); fxRoll(a + b); } else { stopDiceAnim(); showDice(a, b); }
+    if (!fresh && G.rollSeq) { animateDice(a, b); fxRoll(a + b); SFX.play('dice'); } else { stopDiceAnim(); showDice(a, b); }
   } else if (!diceAnim) showDice(a, b);
   renderLog();
-  fxScan();
+  sfxBoard(fxScan());
+  const late = sfxState();
   drawBoard();
   checkAwards();
-  if (G.over && G.winner >= 0 && overShown !== G.gid) { overShown = G.gid; setTimeout(showGameOver, 700); }
+  if (G.over && G.winner >= 0 && overShown !== G.gid) {
+    overShown = G.gid; setTimeout(showGameOver, 700);
+    if (!late) SFX.play(G.winner === ME ? 'win' : me() ? 'lose' : 'award');
+  }
   const mine = me();
   // the dice roll when clicked on your turn, just like the Roll dice button
   const canRoll = !!mine && G.cur === ME && G.phase === 'main' && !G.over && G.turnOpen && !G.busy && !G.rolled;
   $('dice').classList.toggle('ready', canRoll); $('dice').title = canRoll ? 'Click to roll' : '';
-  if (!mine) return;
+  if (!mine) {   // watching: nothing to do but look
+    renderTray();
+    $('actions').innerHTML = resultsBtn() + `<div class="watchNote"><b>You're watching.</b> Everyone's cards stay hidden until the game ends.</div>`;
+    return;
+  }
   renderTray();
   const myTurn = G.cur === ME && G.phase === 'main' && !G.over && G.turnOpen, free = myTurn && !G.busy;
   const ex = (k, label, ok, cost, extra = '') => `<button class="act" onclick="H.${k}()" ${ok ? '' : 'disabled'}><span class="t">${label}</span><span class="c">${cost ? costPips(cost) : ''}${extra}</span></button>`;
   const rollBtn = `<button class="act primary${free && !G.rolled ? ` ready" style="animation-delay:-${Math.round(performance.now() % 1800)}ms` : ''}" onclick="H.roll()" ${free && !G.rolled ? '' : 'disabled'}><span class="t">Roll dice</span><span class="c" style="font-size:12px">${myTurn && !G.rolled ? 'Start your turn' : ''}</span></button>`;
   const endBtn = `<button class="act ${G.rolled && myTurn ? 'primary' : ''}" onclick="H.end()" ${free && G.rolled ? '' : 'disabled'}><span class="t">End turn</span><span class="c" style="font-size:12px">${G.cur !== ME && !G.over && G.phase === 'main' && !G.preview ? 'Waiting for ' + esc(P(G.cur).name) : ''}</span></button>`;
   const can = free && G.rolled;
-  $('actions').innerHTML = rollBtn + endBtn +
+  $('actions').innerHTML = resultsBtn() + rollBtn + endBtn +
     ex('road', `Road <small style="color:var(--dim)">${mine.roadsLeft}</small>`, can && canAfford(mine, COST.road) && legalRoads(mine).length, COST.road) +
     ex('settlement', `Settlement <small style="color:var(--dim)">${mine.settLeft}</small>`, can && canAfford(mine, COST.settlement) && legalSettlements(mine).length, COST.settlement) +
     ex('city', `City <small style="color:var(--dim)">${mine.cityLeft}</small>`, can && canAfford(mine, COST.city) && legalCities(mine).length, COST.city) +
@@ -3029,8 +3401,9 @@ function fanPos(i, n, room, w = 58, maxStep = w * 0.8) {   // a big hand squeeze
 }
 let trayPrev = { key: '', res: null }, traySig = '';
 function renderTray() {
-  const mine = G && !HEADLESS && me();
-  if (!mine) { traySig = ''; $('hand').innerHTML = ''; $('devs').innerHTML = ''; $('handCount').textContent = ''; return; }
+  const mine = G && !HEADLESS && me(), watching = !!G && !HEADLESS && !mine;
+  $('tray').classList.toggle('watching', watching);
+  if (!mine) { traySig = ''; $('hand').innerHTML = watching ? '<span class="empty">You\'re watching this game</span>' : ''; $('devs').innerHTML = ''; $('handCount').textContent = ''; return; }
   const n = sum(mine.res), lim = handLimit(), hc = $('handCount');
   hc.textContent = `· ${n} / ${lim}`; hc.classList.toggle('over', n > lim);
   hc.title = n > lim ? `Over the hand limit: you'll discard ${Math.floor(n / 2)} if a 7 is rolled` : '';
@@ -3192,6 +3565,12 @@ function boot() {
   $('promptCancel').onclick = () => { if (pending && pending.cancellable) resolvePick(null); };
   addEventListener('keydown', e => { if (e.key === 'Escape' && pending && pending.cancellable) resolvePick(null); });
   $('newGameBtn').onclick = () => { if (modalBg().classList.contains('on')) return; gameMenu(); };
+  SFX.load(); renderSoundBtn();
+  $('soundBtn').onclick = e => { e.stopPropagation(); soundMenu(); };
+  $('soundMenu').onclick = e => e.stopPropagation();   // picking redraws the menu, so its own clicks never count as 'elsewhere'
+  addEventListener('click', () => { if (!$('soundMenu').hidden) soundMenu(false); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('soundMenu').hidden) { soundMenu(false); $('soundBtn').focus(); } });
+  for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => SFX.wake(), true);
   addEventListener('beforeunload', e => { if (NET.role === 'host' && Host.inGame && G && !G.over && !window.__tideNoUnloadPrompt) { e.preventDefault(); e.returnValue = ''; } });
   setInterval(() => { if (pending) { pulse += 0.35; drawBoard(); } }, 60);
   try { document.fonts.ready.then(() => drawBoard()); } catch (e) { }   // numbers drawn before the fonts arrived get redrawn in them
@@ -3204,7 +3583,7 @@ function boot() {
   if (join) {
     // a refresh mid-game reconnects straight away; a fresh visit asks for a name first
     const name = cleanName(ss.get('tw_name')) || savedName();
-    if (ss.get('tw_join') === join && name) ensurePeer().then(ok => { if (ok) { openModal(`<h3>Rejoining room ${esc(join)}</h3><p class="note" id="jMsg">Connecting…</p><div class="row"><button class="btn" id="leave">Leave</button></div>`, 'join'); $('leave').onclick = backToMenu; Client.start(join, name); } });
+    if (ss.get('tw_join') === join && name) ensurePeer().then(ok => { if (ok) { openModal(`<h3>Rejoining room ${esc(join)}</h3><p class="note" id="jMsg">Connecting…</p><div class="row"><button class="btn" id="leave">Leave</button></div>`, 'join'); $('leave').onclick = backToMenu; Client.start(join, name, ss.get('tw_watch') === '1'); } });
     else joinScreen(join);
   } else if (hosting) {
     // the host refreshed: pick the game (or lobby) straight back up

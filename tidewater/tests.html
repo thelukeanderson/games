@@ -187,7 +187,7 @@ function fakePeer() {
 // this screen hosts room TEST; the seats after the host's are 'open', 'closed' or 'bot-<difficulty>'
 function hostRoom(kinds = ['open', 'open', 'open']) {
   fresh(); W.closeModal(); autoAnswer();
-  const H = T.Host; H.conns.clear(); H.reqs.clear(); H.inGame = false; H.room = 'TEST'; H.attempts = 0;
+  const H = T.Host; H.conns.clear(); H.reqs.clear(); H.watchers.clear(); H.inGame = false; H.room = 'TEST'; H.attempts = 0;
   setVar('LOBBY', { seats: [{ kind: 'host', name: 'Hana' }, ...kinds.map(k => k.startsWith('bot') ? { kind: 'bot', diff: k.slice(4) } : { kind: k })], speed: 'instant', map: 'classic', win: 10, limit: 7 });
   W.eval("NET.role = 'host'");
   return H;
@@ -1535,13 +1535,6 @@ describe('Hosting', () => {
       eq(join('', 'Nobody').sent.length, 0, 'no id, no seat');
     } finally { closeRoom(); }
   });
-  test('a full room turns newcomers away', () => {
-    try {
-      hostRoom(['open', 'closed', 'bot-normal']); join('c1', 'Zed'); const late = join('c2', 'Yui');
-      eq(late.sent.at(-1).t, 'reject'); assert(late.sent.at(-1).reason.includes('full'));
-      deepEq(lobby().seats.map(s => s.kind), ['host', 'player', 'closed', 'bot']); assert(!T.Host.conns.has('c2'));
-    } finally { closeRoom(); }
-  });
   test('a friend with a different copy of the game is turned away and told whose copy is out of date', () => {
     try {
       hostRoom();
@@ -1652,7 +1645,7 @@ describe('Hosting', () => {
     try {
       const H = hostRoom(['open', 'bot-normal']), c = join('c1', 'Zed'); W.startHostedGame();
       await until(() => H.reqs.has(1), 3000, 'the friend\'s turn to place');
-      eq(join('c9', 'Stranger').sent.at(-1).t, 'reject', 'no room while everyone is connected');
+      eq(join('c9', 'Stranger').sent.at(-1).you, -1, 'no seat while everyone is connected, so they watch');
       c.open = false; H.onClose(c);
       const phone = join('c2', 'Zed again');
       deepEq(phone.sent.at(-1), { t: 'claim', room: 'TEST', seats: [{ id: 1, name: 'Zed', color: P(1).color }] }, 'offered the seats nobody is sitting in');
@@ -1661,7 +1654,7 @@ describe('Hosting', () => {
       join('c2', 'Zed again', { claim: 1 }, phone);
       eq(P(1).cid, 'c2'); eq(lobby().seats[1].cid, 'c2'); assert(P(1).online); eq(P(1).name, 'Zed', 'the seat keeps its name'); assert(logHas('reconnected'));
       const st = phone.of('state').at(-1); eq(st.you, 1); eq(st.req.id, H.reqs.get(1).id, 'the open question comes with it');
-      const late = join('c3', 'Stranger', { claim: 1 }); eq(late.sent.at(-1).t, 'reject'); eq(P(1).cid, 'c2', 'a taken seat cannot be claimed');
+      const late = join('c3', 'Stranger', { claim: 1 }); eq(late.sent.at(-1).you, -1, 'they watch instead'); eq(P(1).cid, 'c2', 'a taken seat cannot be claimed');
     } finally { closeRoom(); }
   });
   test('a saved game resumes where it stopped, with friends marked as away', async () => {
@@ -2562,6 +2555,13 @@ function checkFinished(map) {
     eq(g.edges.filter(E => E.owner === p.id && E.ship).length, 15 - p.shipsLeft, 'ship pieces match the board');
     assert(mine.length >= 2, 'everyone placed 2 settlements in setup');
   }
+  // the stats add up: one roll a turn (a knight can win before the roll), every theft has a victim, every trade two sides
+  const s = g.stats, rolls = s.rolls.reduce((t, k) => t + k, 0), tot = k => s.p.reduce((t, x) => t + x[k], 0);
+  assert(rolls === s.turns || rolls === s.turns - 1, `${map}: ${rolls} rolls in ${s.turns} turns`);
+  eq(s.rolls[0] + s.rolls[1], 0, 'nothing below 2');
+  eq(s.p.length, g.players.length); eq(tot('stole'), tot('robbed'), 'cards stolen = cards lost to thieves'); eq(tot('trades') % 2, 0, 'trades have two sides');
+  eq(tot('devs'), 25 - g.deck.length, 'development cards bought');
+  assert(s.p.every(x => sum(x.got) >= 0 && x.blocked >= 0 && x.discarded >= 0), 'no negative counts');
 }
 describe('Board effects', () => {
   const FX = () => W.eval('FX'), motion = () => !W.eval('reducedMotion()');
@@ -2876,6 +2876,370 @@ describe('Phones', () => {
     } finally { t.done(); }
   }));
 });
+
+// ---------------------------------------------------------------- game stats
+describe('Game stats', () => {
+  const st = i => G().stats.p[i];
+  test('every roll is counted by its number', async () => {
+    fresh(); autoAnswer(); mainTurn(0, false);
+    deepEq(G().stats.rolls, Array(13).fill(0), 'a new game starts with none');
+    await withRandom(diceFor(8), () => W.rollDice(P(0)));
+    G().rolled = false; await withRandom(diceFor(8), () => W.rollDice(P(0)));
+    G().rolled = false; await withRandom(diceFor(7), () => W.rollDice(P(0)));
+    eq(G().stats.rolls[8], 2); eq(G().stats.rolls[7], 1); eq(G().stats.rolls.reduce((t, k) => t + k, 0), 3);
+  });
+  test('cards from dice count what the bank actually paid, and the robber\'s blocks are counted too', () => {
+    fresh(); const { hi, h } = soloNumberHex(), v = h.verts[0];
+    W.placeSettlement(P(0), v); W.produce(h.num);
+    eq(st(0).got[h.res], 1); eq(sum(st(0).got), 1);
+    W.placeCity(P(0), v); W.produce(h.num); eq(st(0).got[h.res], 3, 'a city counts 2');
+    G().bank[h.res] = 1; W.produce(h.num); eq(st(0).got[h.res], 4, 'only what the bank could pay');
+    G().robber = hi; W.produce(h.num); eq(st(0).got[h.res], 4, 'a blocked tile pays nothing'); eq(st(0).blocked, 2, 'so the city\'s 2 cards are counted as kept by the robber');
+    eq(sum(st(1).got) + st(1).blocked, 0, 'other players are untouched');
+  });
+  test('gold fields count as cards from dice, and a robbed gold field as blocked', async () => {
+    const g = seaGame(); autoAnswer({ plenty: a => hand({ ore: a.k }) });
+    const gi = g.hexes.findIndex(x => x.ter === 'gold'), gold = g.hexes[gi];
+    g.hexes.forEach(x => { if (x !== gold && x.num === gold.num) x.num = gold.num === 3 ? 4 : 3; });
+    W.placeSettlement(P(0), gold.verts[0]);
+    await W.payGold(gold.num); eq(st(0).got.ore, 1);
+    g.robber = gi; await W.payGold(gold.num); eq(st(0).got.ore, 1); eq(st(0).blocked, 1);
+  });
+  test('steals, discards, trades, bank trades and development cards are counted', async () => {
+    fresh(); autoAnswer(); mainTurn(0);
+    P(0).res = hand({ wood: 3 }); W.stealFrom(P(1), P(0)); W.stealFrom(P(1), P(0));
+    eq(st(1).stole, 2); eq(st(0).robbed, 2); eq(st(0).stole + st(1).robbed, 0);
+    P(0).res = hand({ wood: 4, ore: 1 }); P(1).res = hand({ ore: 2 });
+    W.doTrade(P(0), P(1), hand({ wood: 1 }), hand({ ore: 1 })); eq(st(0).trades, 1); eq(st(1).trades, 1, 'a trade counts for both sides'); eq(st(2).trades, 0);
+    assert(W.bankTrade(P(0), 'wood', 'brick') === false, 'three wood is not enough at 4:1'); eq(st(0).bank, 0, 'a refused trade is not counted');
+    P(0).res.wood = 4; assert(W.bankTrade(P(0), 'wood', 'brick')); eq(st(0).bank, 1);
+    P(0).res = hand({ sheep: 1, wheat: 1, ore: 1 }); W.buyDev(P(0)); eq(st(0).devs, 1); W.buyDev(P(0)); eq(st(0).devs, 1, 'not when it can\'t be paid for');
+    P(2).res = hand({ brick: 9 }); P(1).res = hand(); P(0).res = hand();
+    const p2 = P(2); p2.bot = true;
+    await W.handleSeven(P(0)); eq(st(2).discarded, 4, 'half of 9, rounded down'); eq(st(0).discarded, 0);
+  });
+  test('stats travel to every screen, and games saved before they existed still work', () => {
+    fresh(); W.stealFrom(P(1), Object.assign(P(0), { res: hand({ ore: 1 }) })); G().stats.rolls[6] = 4;
+    const v = JSON.parse(JSON.stringify(W.viewFor(2)));
+    eq(v.stats.p[1].stole, 1); eq(v.stats.rolls[6], 4, 'they are public, so every view carries them');
+    G().stats = { turns: 7 }; const s = W.stats();
+    eq(s.turns, 7); deepEq(s.rolls, Array(13).fill(0)); eq(s.p.length, 3); deepEq(s.p[0].got, hand()); eq(s.p[2].trades, 0);
+    G().stats.p[1] = { stole: 3 }; eq(W.stats().p[1].stole, 3, 'a count that exists is kept'); eq(W.stats().p[1].robbed, 0, 'and the rest filled in');
+  });
+  const d = () => W.document, $ = id => d().getElementById(id), q = s => d().querySelectorAll('#modal ' + s);
+  const onScreen = () => { const g = fresh({ headless: false }); W.closeModal(); W.resize(); return g; };
+  test('the results screen charts the dice against fair odds and tables the stats', () => {
+    onScreen(); const s = W.stats();
+    s.rolls[8] = 9; s.rolls[7] = 6; s.rolls[2] = 1;
+    s.p[0].got = hand({ wood: 3, ore: 1 }); s.p[1].got = hand({ brick: 6 }); s.p[2].stole = 2; s.p[0].robbed = 2;
+    Object.assign(G(), { over: true, winner: 1 }); W.showGameOver();
+    const cols = q('.dc-col'); eq(cols.length, 11, 'a column for every number from 2 to 12');
+    eq(cols[6].querySelector('.dc-k').textContent, '9'); eq(cols[6].querySelector('.dc-n').textContent, '8');
+    eq(cols[6].querySelector('.dc-bar').style.height, '100%', 'the most-rolled number fills the chart');
+    eq(cols[0].querySelector('.dc-bar').style.height, (1 / 9 * 100).toFixed(1) + '%');
+    eq(cols[5].querySelector('.dc-exp').style.bottom, (16 * 6 / 36 / 9 * 100).toFixed(1) + '%', 'the line for 7 marks a sixth of the 16 rolls');
+    assert(cols[5].classList.contains('seven'));
+    const txt = $('modal').textContent;
+    for (const part of ['Dice · 16 rolls', 'Most rolled: 8 (9×)', 'Cards from dice', 'Cards they stole', 'Cards stolen from them', 'Trades with the bank', 'Longest road']) assert(txt.includes(part), `shows "${part}"`);
+    const heads = [...q('.stt thead th')].slice(1).map(th => th.textContent); deepEq(heads, ['You', 'Bot1', 'Bot2'], 'a column per player');
+    const cells = label => [...[...q('.stt tbody tr')].find(tr => tr.querySelector('th').textContent === label).querySelectorAll('td')];
+    deepEq(cells('Cards from dice').map(td => parseInt(td.textContent, 10)), [4, 6, 0]);
+    deepEq(cells('Cards from dice').map(td => td.classList.contains('top')), [false, true, false], 'the best is picked out');
+    deepEq(cells('Cards they stole').map(td => td.classList.contains('top')), [false, false, true]);
+    assert(!cells('Cards stolen from them').some(td => td.classList.contains('top')), 'losing cards is nothing to boast about');
+    eq(cells('Cards from dice')[0].querySelectorAll('.mix i').length, 2, 'a bar shows the mix of resources');
+    W.closeModal();
+  });
+  test('a game with no rolls shows no chart, and the results stay one click away once closed', () => {
+    onScreen(); W.render(); eq($('resultsBtn'), null, 'nothing to see mid-game');
+    Object.assign(G(), { over: true, winner: 0 }); setVar('overShown', G().gid); W.showGameOver();
+    eq(q('.dc').length, 0, 'no rolls, no chart'); eq(q('.stt').length, 1, 'the table is still there');
+    W.closeModal(); W.render(); assert($('resultsBtn'), 'a button to bring them back');
+    $('resultsBtn').click(); assert($('modalBg').classList.contains('on')); assert($('modal').textContent.includes('Game stats'));
+    W.closeModal();
+  });
+});
+
+// ---------------------------------------------------------------- sound
+describe('Sound', () => {
+  const SFX = () => W.eval('SFX'), heard = () => SFX().heard;
+  const d = () => W.document, $ = id => d().getElementById(id);
+  const onScreen = () => { const g = fresh({ headless: false }); W.closeModal(); W.resize(); W.render(); SFX().heard.length = 0; return g; };
+  const clearBanners = () => W.eval("clearTimeout(awardTimer); awardTimer = 0; awardQ = []; document.getElementById('award').classList.remove('on')");
+  const sound = (on = true) => { SFX().style = on === true ? 'table' : on === false ? 'off' : on; };
+  test('every sound in every set renders without errors and makes a noise', async () => {
+    const sets = W.eval('SOUND_SETS'), all = ['dice', 'build', 'city', 'road', 'ship', 'robber', 'cards', 'turn', 'offer', 'alert', 'award', 'dev', 'robbed', 'win', 'lose'];
+    deepEq(Object.keys(sets), ['table', 'chimes']);
+    for (const [id, set] of Object.entries(sets)) {
+      deepEq(Object.keys(set).sort(), [...all].sort(), `${id} has every sound`);
+      for (const n of all) {
+        const ac = new W.OfflineAudioContext(1, 44100 * 2, 44100);
+        set[n](ac, 0, ac.destination);
+        const data = (await ac.startRendering()).getChannelData(0);
+        let peak = 0; for (let i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i]));
+        assert(peak > 0.02, `${id} ${n} is audible (peak ${peak.toFixed(3)})`); assert(peak <= 1.5, `${id} ${n} is not far too loud (peak ${peak.toFixed(3)})`);
+      }
+    }
+    assert(sets.table.turn !== sets.chimes.turn, 'the sets really differ');
+  });
+  test('the dice, new pieces, the robber, your turn and new cards are heard', () => {
+    sound(); const g = onScreen(), v = W.legalSettlements(P(1), true)[0];
+    W.placeSettlement(P(1), v); W.render(); deepEq(heard(), ['build']);
+    W.placeCity(P(1), v); W.render(); eq(heard().at(-1), 'city');
+    W.placeRoad(P(1), g.verts[v].edges[0]); W.render(); eq(heard().at(-1), 'road');
+    W.render(); eq(heard().length, 3, 'nothing new, nothing heard');
+    g.robber = g.hexes.findIndex((h, i) => i !== g.robber); W.render(); eq(heard().at(-1), 'robber');
+    g.rollSeq++; g.dice = [3, 4]; W.render(); eq(heard().at(-1), 'dice');
+    Object.assign(g, { phase: 'main', cur: 1 }); W.render(); assert(!heard().includes('turn'), 'not for someone else\'s turn');
+    g.cur = 0; W.render(); eq(heard().at(-1), 'turn');
+    P(0).res.wood += 2; W.render(); eq(heard().at(-1), 'cards');
+    P(0).res.wood -= 1; heard().length = 0; W.render(); eq(heard().length, 0, 'spending cards is silent');
+  });
+  test('a game that turns up part-way through is quiet about the turn and the ending already under way', async () => {
+    sound(); let g = onScreen();
+    const fresh2 = () => { const old = g; g = fresh({ headless: false }); return old; };
+    fresh2(); Object.assign(g, { phase: 'main', cur: 0, turn: 5 }); heard().length = 0; W.render();
+    eq(heard().length, 0, 'a refresh in the middle of your turn: no chime'); g.cur = 1; W.render(); g.cur = 0; W.render(); deepEq(heard(), ['turn'], 'the next turn chimes as usual');
+    fresh2(); Object.assign(g, { over: true, winner: 0, phase: 'main' }); setVar('overShown', null); heard().length = 0; W.render();
+    eq(heard().length, 0, 'rejoining a finished game: no fanfare');
+    fresh2(); g.setup = { order: [0, 1, 2, 2, 1, 0], k: 0, start: 0 }; heard().length = 0; W.render(); deepEq(heard(), ['turn'], 'a game seen from its start still chimes');
+    await wait(750); W.closeModal();
+  });
+  test('a settlement and two roads placed at once make one sound of each kind', () => {
+    sound(); const g = onScreen(), v = W.legalSettlements(P(1), true)[0];
+    W.placeSettlement(P(1), v); W.placeRoad(P(1), g.verts[v].edges[0]); W.placeRoad(P(1), g.verts[v].edges[1]); W.render();
+    deepEq([...heard()].sort(), ['build', 'road']);
+  });
+  test('silent when muted, headless or on the board behind the menu', () => {
+    sound(); onScreen();
+    sound(false); assert(!SFX().play('dice')); sound(true);
+    T.setHeadless(true); assert(!SFX().play('dice')); T.setHeadless(false);
+    G().preview = true; assert(!SFX().play('dice')); G().preview = false;
+    assert(!SFX().play('no-such-sound')); eq(heard().length, 0);
+    assert(SFX().play('dice')); deepEq(heard(), ['dice']);
+  });
+  test('the speaker button opens a menu of sound sets: Tabletop by default, Chimes, or off; the choice is remembered', () => {
+    const ls = W.localStorage, b = () => $('soundBtn'), m = () => $('soundMenu'), opt = id => m().querySelector(`[data-style="${id}"]`);
+    try {
+      ls.removeItem('tidewater_sound'); SFX().load(); eq(SFX().style, 'table', 'Tabletop is the default'); onScreen();
+      assert(m().hidden); b().click(); assert(!m().hidden, 'opens'); eq(b().getAttribute('aria-expanded'), 'true');
+      deepEq([...m().querySelectorAll('[data-style]')].map(x => x.dataset.style), ['table', 'chimes', 'off']);
+      eq(opt('table').getAttribute('aria-checked'), 'true'); assert(opt('table').textContent.includes('(default)'));
+      heard().length = 0; opt('chimes').click();
+      eq(SFX().style, 'chimes'); eq(ls.getItem('tidewater_sound'), 'chimes'); eq(opt('chimes').getAttribute('aria-checked'), 'true'); eq(opt('table').getAttribute('aria-checked'), 'false');
+      deepEq(heard(), ['award'], 'picking a set plays a sample of it'); assert(!m().hidden, 'stays open to compare');
+      opt('off').click(); eq(SFX().on, false); eq(ls.getItem('tidewater_sound'), 'off'); assert(b().classList.contains('muted')); assert(!SFX().play('dice'), 'off is silent');
+      SFX().style = 'table'; SFX().load(); eq(SFX().style, 'off', 'read back from this browser');
+      d().body.click(); assert(m().hidden, 'a click elsewhere closes it'); eq(b().getAttribute('aria-expanded'), 'false');
+      b().click(); W.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Escape' })); assert(m().hidden, 'so does Escape');
+      ls.setItem('tidewater_sound', 'on'); SFX().load(); eq(SFX().style, 'table', 'a saved "on" from before there was a choice means the default');
+      ls.setItem('tidewater_sound', 'kazoo'); SFX().load(); eq(SFX().style, 'table', 'junk means the default');
+      sound('chimes'); heard().length = 0; assert(SFX().play('dice')); deepEq(heard(), ['dice'], 'the chimes set plays too');
+    } finally { ls.removeItem('tidewater_sound'); SFX().load(); W.renderSoundBtn(); W.soundMenu(false); }
+  });
+  test('a trade offer and a discard call for attention', async () => {
+    sound(); onScreen();
+    const offer = W.localAsk('confirm', { title: 'Ada offers a trade', text: 'x', yes: 'Accept', no: 'Decline', sound: 'offer' });
+    eq(heard().at(-1), 'offer'); $('mNo').click(); eq(await offer, false);
+    const disc = W.localAsk('discard', { k: 1 }); eq(heard().at(-1), 'alert'); W.abortLocal(); W.closeModal(); await Promise.race([disc, wait(50)]);
+    heard().length = 0; const plain = W.localAsk('confirm', { title: 't', text: 'x', yes: 'Yes', no: 'No' }); eq(heard().length, 0, 'other questions are quiet'); $('mNo').click(); await plain;
+    // the offer asks people with the sound attached, so it reaches friends' screens too
+    fresh(); mainTurn(0); P(0).res = hand({ wood: 1 }); P(1).bot = false; let args = null;
+    T.setAuto((kind, a) => { if (kind === 'confirm') args = a; return false; });
+    await W.offerTrade(P(0), hand({ wood: 1 }), hand({ ore: 1 })); eq(args && args.sound, 'offer');
+  });
+  test('banners and the end of the game have their own sounds', async () => {
+    sound(); let g = onScreen(); clearBanners();
+    g.longest = 1; P(1).roadLen = 5; W.render(); eq(heard().at(-1), 'award'); clearBanners();
+    P(0).res = hand({ wood: 1 }); W.stealFrom(P(1), P(0)); W.render(); eq(heard().at(-1), 'robbed'); clearBanners();
+    W.devPlayedFx(P(2), 'knight'); W.render(); eq(heard().at(-1), 'dev'); clearBanners();
+    Object.assign(g, { over: true, winner: 0 }); W.render(); eq(heard().at(-1), 'win');
+    g = onScreen(); Object.assign(g, { over: true, winner: 1 }); W.render(); eq(heard().at(-1), 'lose');
+    await wait(750); W.closeModal(); clearBanners();
+  });
+});
+
+// ---------------------------------------------------------------- watching
+describe('Watching', () => {
+  const Hs = () => T.Host;
+  test('someone who comes to watch gets no seat, but sees the lobby and who else is there', () => {
+    try {
+      hostRoom(); const w = join('w1', 'Ann', { watch: true });
+      deepEq(lobby().seats.map(s => s.kind), ['host', 'open', 'open', 'open'], 'no seat taken'); assert(Hs().watchers.has('w1'));
+      const m = w.of('lobby').at(-1); eq(m.you, -1); deepEq(m.watchers, ['Ann']); eq(m.seats.length, 4);
+      const z = join('c1', 'Zed'); eq(z.of('lobby').at(-1).you, 1); deepEq(z.of('lobby').at(-1).watchers, ['Ann'], 'players hear who is watching');
+    } finally { closeRoom(); }
+  });
+  test('a full room lets newcomers watch instead, up to a limit', () => {
+    try {
+      hostRoom(['open', 'closed', 'bot-normal']); join('c1', 'Zed'); const late = join('c2', 'Yui');
+      const m = late.sent.at(-1); eq(m.t, 'lobby'); eq(m.you, -1, 'watching');
+      deepEq(lobby().seats.map(s => s.kind), ['host', 'player', 'closed', 'bot']); assert(Hs().conns.has('c2')); assert(Hs().watchers.has('c2'));
+      const MAX = W.eval('WATCH_MAX');
+      for (let i = Hs().watchers.size; i < MAX; i++) eq(join('x' + i, 'Fan' + i).sent.at(-1).t, 'lobby');
+      const over = join('too-many', 'Lou').sent.at(-1); eq(over.t, 'reject'); assert(over.reason.includes('full'), over.reason);
+      eq(Hs().watchers.size, MAX); eq(join('c2', 'Yui').sent.at(-1).t, 'lobby', 'someone already watching can come back');
+    } finally { closeRoom(); }
+  });
+  test('in the lobby, a watcher can take an open seat and a player can give theirs up', () => {
+    try {
+      const H = hostRoom(['open', 'closed', 'closed']), a = join('c1', 'Zed'), w = join('w1', 'Ann');
+      eq(w.of('lobby').at(-1).you, -1, 'the room was full');
+      H.onMsg(w, { t: 'seat', watch: false }); assert(H.watchers.has('w1'), 'no open seat to take');
+      H.onMsg(a, { t: 'seat', watch: true });
+      deepEq(lobby().seats.map(s => s.kind), ['host', 'open', 'closed', 'closed']); assert(H.watchers.has('c1')); eq(a.of('lobby').at(-1).you, -1);
+      H.onMsg(w, { t: 'seat', watch: false });
+      deepEq(lobby().seats.map(s => s.kind + ':' + (s.name || '')), ['host:Hana', 'player:Ann', 'closed:', 'closed:']); assert(!H.watchers.has('w1')); eq(w.of('lobby').at(-1).you, 1);
+      const stranger = fakeConn(); H.onMsg(stranger, { t: 'seat', watch: false }); eq(stranger.sent.length, 0, 'nobody who hasn\'t said hello');
+      H.onMsg(a, { t: 'seat', watch: false }); eq(lobby().seats[1].cid, 'w1', 'no seat left, so Zed keeps watching');
+    } finally { closeRoom(); }
+  });
+  test('watchers see the game with every hand and secret hidden, and can\'t act', async () => {
+    try {
+      const H = hostRoom(['open', 'bot-normal']), c = join('c1', 'Zed'), w = join('w1', 'Ann', { watch: true });
+      W.startHostedGame();
+      await until(() => H.reqs.has(1), 3000, 'the friend\'s turn to place');
+      P(0).res = hand({ ore: 3 }); P(1).devs.push({ type: 'vp', bought: 0 }); W.log('Public news.', { to: [0], html: 'A secret.' }); P(1).res = hand({ wood: 1 });
+      W.stealFrom(P(0), P(1)); H.flush();
+      const s = w.of('state').at(-1);
+      eq(s.you, -1); eq(s.req, null, 'never asked anything'); deepEq(s.watchers, ['Ann']);
+      for (const p of s.g.players) deepEq(p.res, hand(), `${p.name}'s hand is hidden`);
+      eq(s.g.players[0].resCount, 4, 'only how many cards'); eq(s.g.players[1].devs[0].type, 'hidden');
+      assert(s.g.logLines.includes('Public news.') && !s.g.logLines.some(l => l.includes('secret')), 'private log lines stay private');
+      eq(s.g.stolen.r, null, 'which card was stolen is private');
+      deepEq(c.of('state').at(-1).watchers, ['Ann'], 'players hear who is watching');
+      const before = JSON.stringify(G().verts), req = H.reqs.get(1);
+      H.onMsg(w, { t: 'act', a: 'roll', rid: 1 }); H.onMsg(w, { t: 'res', id: req.id, v: req.args.legal[0] });
+      eq(w.of('ack').length, 0, 'actions are ignored'); eq(JSON.stringify(G().verts), before); assert(H.reqs.get(1) === req, 'and answers too');
+    } finally { closeRoom(); }
+  });
+  test('joining a game under way: watch when every seat is taken, or watch rather than claim a seat', async () => {
+    try {
+      const H = hostRoom(['open', 'bot-normal']), c = join('c1', 'Zed'); W.startHostedGame();
+      await until(() => H.reqs.has(1), 3000, 'the friend\'s turn to place');
+      const fan = join('c9', 'Stranger'); eq(fan.sent.at(-1).t, 'state'); eq(fan.sent.at(-1).you, -1); assert(logHas('Stranger is watching'));
+      const n = G().logLines.length; join('c9', 'Stranger', {}, fan); eq(G().logLines.length, n, 'coming back is not news');
+      c.open = false; H.onClose(c);
+      const phone = join('c2', 'Zed again', { watch: true }); eq(phone.sent.at(-1).t, 'state', 'no seat-claim screen for a watcher'); eq(phone.sent.at(-1).you, -1);
+      join('c2', 'Zed again', { claim: 1 }, phone); eq(P(1).cid, 'c2', 'a watcher can still claim the empty seat'); assert(!H.watchers.has('c2')); eq(phone.sent.at(-1).you, 1);
+    } finally { closeRoom(); }
+  });
+  test('a player can\'t give up their seat to watch when the watch list is full', () => {
+    try {
+      const H = hostRoom(['open', 'closed', 'closed']), a = join('c1', 'Zed'), MAX = W.eval('WATCH_MAX');
+      for (let i = 0; i < MAX; i++) join('x' + i, 'Fan' + i, { watch: true });
+      H.onMsg(a, { t: 'seat', watch: true });
+      eq(lobby().seats[1].cid, 'c1', 'still seated'); assert(!H.watchers.has('c1')); eq(a.of('lobby').at(-1).you, 1, 'and still hearing from the host');
+      join('c1', 'Zed', { watch: true }, a); eq(lobby().seats[1].cid, 'c1', 'the same when they come back asking to watch');
+    } finally { closeRoom(); }
+  });
+  test('a seated player who comes back asking only to watch gives up the seat', () => {
+    try {
+      const H = hostRoom(), a = join('c1', 'Zed');
+      const back = join('c1', 'Zed', { watch: true });
+      eq(lobby().seats[1].kind, 'open'); assert(H.watchers.has('c1')); eq(back.of('lobby').at(-1).you, -1);
+    } finally { closeRoom(); }
+  });
+  test('a watcher is announced once a game, however often their link drops', async () => {
+    try {
+      const H = hostRoom(['open', 'bot-normal']), c = join('c1', 'Zed'); W.startHostedGame();
+      await until(() => H.reqs.has(1), 3000, 'the friend\'s turn to place');
+      const count = () => G().logLines.filter(e => typeof e === 'string' && e.includes('Ann is watching')).length;
+      let w = join('w1', 'Ann', { watch: true }); eq(count(), 1);
+      for (let k = 0; k < 3; k++) { w.open = false; H.onClose(w); w = join('w1', 'Ann', { watch: true }); }
+      eq(count(), 1, 'reconnecting is not news'); assert(H.watchers.has('w1'));
+    } finally { closeRoom(); }
+  });
+  test('a full watch list mid-game: told plainly when a seat is still free', async () => {
+    try {
+      const H = hostRoom(['open', 'bot-normal']), c = join('c1', 'Zed'); W.startHostedGame();
+      await until(() => H.reqs.has(1), 3000, 'the friend\'s turn to place');
+      for (let i = 0; i < W.eval('WATCH_MAX'); i++) join('x' + i, 'Fan' + i, { watch: true });
+      const full = join('y1', 'Lou', { watch: true }).sent.at(-1); eq(full.t, 'reject'); assert(full.reason.includes('every seat is taken'), full.reason);
+      c.open = false; H.onClose(c);
+      const free = join('y2', 'Kit', { watch: true }).sent.at(-1); eq(free.t, 'reject'); assert(free.reason.includes('a seat is free') && !free.reason.includes('every seat'), free.reason);
+      eq(join('y3', 'Max').sent.at(-1).t, 'claim', 'without asking to watch, they are offered the seat');
+    } finally { closeRoom(); }
+  });
+  test('watchers who leave are dropped, and the host can remove one', async () => {
+    try {
+      const H = hostRoom(), w = join('w1', 'Ann', { watch: true }), v = join('w2', 'Bo', { watch: true });
+      w.open = false; H.onClose(w); assert(!H.watchers.has('w1'), 'gone when the link drops'); deepEq(v.of('lobby').at(-1).watchers, ['Bo']);
+      W.refreshLobby(); W.openHostLobby();
+      const row = W.document.querySelector('[data-unwatch="w2"]'); assert(row, 'the host sees a Remove button');
+      row.click(); assert(!H.watchers.has('w2')); eq(v.sent.at(-1).t, 'reject'); assert(!H.conns.has('w2'));
+      H.kickWatcher('nobody'); H.kick(1);
+    } finally { closeRoom(); W.closeModal(); }
+  });
+  test('the watching count shows for everyone, and the host can remove a watcher mid-game', async () => {
+    const d = W.document;
+    try {
+      T.setHeadless(false);
+      const H = hostRoom(['bot-normal', 'closed', 'closed']); T.setHeadless(false); join('w1', 'Ann', { watch: true }); join('w2', 'Bo', { watch: true });
+      W.startHostedGame(); W.render();
+      eq(d.getElementById('watchCount').textContent, '2 watching'); assert(d.getElementById('watchCount').title.includes('Ann, Bo'));
+      W.gameMenu(); assert(d.getElementById('modal').textContent.includes('Ann')); d.querySelector('[data-unwatch="w1"]').click();
+      assert(!H.watchers.has('w1')); eq(d.getElementById('watchCount').textContent, '1 watching');
+      H.kickWatcher('w2'); assert(!d.getElementById('watchCount'), 'nobody left watching');
+    } finally { closeRoom(); W.closeModal(); T.setHeadless(true); }
+  });
+  // the watcher's own screen
+  const asClient = () => { const C = T.Client, conn = fakeConn(); W.eval("NET.role = 'client'"); Object.assign(C, { conn, connected: true, curReq: null, stopped: false, name: 'Ann', room: 'ABCD' }); return conn; };
+  const leave = () => { const C = T.Client; C.stop(); Object.assign(C, { conn: null, connected: false, curReq: null, claim: undefined }); W.closeModal(); fresh(); };
+  test('a watcher\'s screen: no hand, no actions, nothing to answer', () => {
+    const d = W.document, $ = id => d.getElementById(id);
+    fresh(); P(0).res = hand({ ore: 3 }); mainTurn(1);
+    const g = JSON.parse(JSON.stringify(W.viewFor(-1)));
+    T.setHeadless(false); const conn = asClient();
+    try {
+      T.Client.onMsg({ t: 'state', ...VER(), room: 'ABCD', you: -1, g, req: null, watchers: ['Ann', 'Bo'] });
+      eq(T.ME, -1); eq(T.me, null);
+      assert(!T.Client.watch, 'put here because the room was full, not by choice, so a reconnect still asks for a free seat'); eq(W.sessionStorage.getItem('tw_watch'), null);
+      assert($('actions').textContent.includes('You\'re watching')); eq($('actions').querySelectorAll('button').length, 0, 'no buttons to press');
+      assert($('tray').classList.contains('watching')); assert($('hand').textContent.includes('watching')); eq($('devs').innerHTML, '');
+      eq($('watchCount').textContent, '2 watching'); deepEq(T.Client.watchers, ['Ann', 'Bo']);
+      assert(!$('dice').classList.contains('ready'));
+      W.gameMenu(); assert($('modal').textContent.includes('You\'re watching this game')); W.closeModal();
+      const over = { ...g, over: true, winner: 1 }; setVar('overShown', g.gid);   // no results popping up later on their own
+      T.Client.onMsg({ t: 'state', ...VER(), room: 'ABCD', you: -1, g: over, req: null, watchers: [] });
+      W.showGameOver(); assert($('modal').textContent.includes('Thanks for watching')); W.closeModal();
+      assert($('resultsBtn'), 'the results stay a click away for watchers too');
+      T.Client.setWatch(true); eq(W.sessionStorage.getItem('tw_watch'), '1', 'choosing to watch is remembered, so a refresh comes back watching');
+      T.Client.onMsg({ t: 'state', ...VER(), room: 'ABCD', you: 1, g, req: null });
+      assert(!T.Client.watch, 'given a seat, they play'); eq(W.sessionStorage.getItem('tw_watch'), null); assert(!$('tray').classList.contains('watching'));
+      eq(conn.sent.length, 0);
+    } finally { leave(); T.setHeadless(true); }
+  });
+  test('the lobby for a watcher: take an open seat, or give yours up to watch', () => {
+    const conn = asClient(), d = W.document, $ = id => d.getElementById(id);
+    const seats = open => [{ kind: 'host', name: 'Hana', color: '#f00', online: true }, { kind: open ? 'open' : 'bot', name: open ? '' : 'Ada', diff: 'hard', color: '#0f0', online: true }];
+    try {
+      T.Client.onMsg({ t: 'lobby', ...VER(), room: 'ABCD', you: -1, map: 'classic', seats: seats(true), watchers: ['Ann'] });
+      assert($('modal').textContent.includes('You\'re watching')); assert($('watchList').textContent.includes('Ann'));
+      T.Client.setWatch(true); $('takeSeat').click(); deepEq(conn.sent.at(-1), { t: 'seat', watch: false }); assert(!T.Client.watch, 'taking a seat ends the choice to watch');
+      T.Client.onMsg({ t: 'lobby', ...VER(), room: 'ABCD', you: -1, map: 'classic', seats: seats(false), watchers: ['Ann'] });
+      assert($('modal').textContent.includes('Every seat is taken')); eq($('takeSeat'), null);
+      T.Client.onMsg({ t: 'lobby', ...VER(), room: 'ABCD', you: 1, map: 'classic', seats: seats(false), watchers: [] });
+      eq($('watchList'), null); $('justWatch').click(); deepEq(conn.sent.at(-1), { t: 'seat', watch: true }); assert(T.Client.watch, 'remembered for a reconnect');
+    } finally { leave(); }
+  });
+  test('the join and seat-claim screens offer to just watch', async () => {
+    const made = fakePeer(), d = W.document, $ = id => d.getElementById(id);
+    try {
+      fresh(); W.joinScreen('ABCD'); $('jName').value = 'Ann'; $('jWatch').click();
+      await until(() => made.length, 2000, 'dialling the room');
+      made[0].open = true; made[0].emit('open'); const conn = made[0].conns[0]; conn.open = true; conn.h.open();
+      deepEq(conn.sent.at(-1), { t: 'hello', ...VER(), cid: T.Client.cid(), name: 'Ann', watch: true });
+      T.Client.onMsg({ t: 'claim', room: 'ABCD', seats: [{ id: 2, name: 'Zed', color: '#0f0' }] });
+      T.Client.setWatch(false); $('watchIt').click();
+      deepEq(conn.sent.at(-1), { t: 'hello', ...VER(), cid: T.Client.cid(), name: 'Ann', watch: true });
+      T.Client.onMsg({ t: 'claim', room: 'ABCD', seats: [{ id: 2, name: 'Zed', color: '#0f0' }] });
+      d.querySelector('[data-claim="2"]').click();
+      deepEq(conn.sent.at(-1), { t: 'hello', ...VER(), cid: T.Client.cid(), name: 'Ann', claim: 2 }, 'claiming a seat stops watching');
+    } finally { T.Client.stop(); W.eval("NET.role = 'solo'"); delete W.Peer; W.closeModal(); T.Client.claim = undefined; fresh(); }
+  });
+});
+
 describe('Full games', () => {
   for (const map of Object.keys(W_MAPS())) test(`${map}: four bots play a game to the end`, async () => {
     for (let k = 0; k < 2; k++) {
