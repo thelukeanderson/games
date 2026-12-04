@@ -1,0 +1,218 @@
+// New art for the campaign version: collectibles, mechanics, bosses and the world map.
+'use strict';
+// one of Dag's lost knitted mittens, the hidden collectible (three per level), centred on (0,0)
+function drawMitten(g,t){
+  g.save();g.rotate(Math.sin(t)*0.18);
+  g.beginPath();g.moveTo(-3.6,4.6);g.lineTo(-3.8,-1.6);g.bezierCurveTo(-4,-6.4,3.4,-6.8,3.6,-1.8);g.lineTo(3.4,4.6);g.closePath();
+  fs(g,grad(g,0,-6,0,5,['#ff6a5a','#d8323c','#9a1828']));
+  g.beginPath();g.moveTo(-3.7,0.4);g.bezierCurveTo(-7,-0.4,-7.2,-4,-5,-4.2);g.bezierCurveTo(-4,-4.2,-3.8,-2.6,-3.8,-1.6);fs(g,'#e8443c');
+  rrect(g,-4.2,3,8,2.8,0.8);fs(g,'#f4efe2');
+  g.fillStyle='#f4efe2';for(const [x,y] of [[-1.6,-2.4],[1.6,-2.4],[0,-0.4],[-1.6,1.4],[1.6,1.4]]){poly(g,[[x,y-0.9],[x+0.8,y],[x,y+0.9],[x-0.8,y]]);g.fill()}
+  ell(g,-1.8,-4.2,1.4,0.7,-0.4);g.fillStyle='rgba(255,255,255,.45)';g.fill();
+  g.restore();
+}
+// little stars circling a dazed head, centred on (0,0)
+function dazeStars(g,t,r=8){for(let i=0;i<3;i++){const a=t+i*TAU/3,x=Math.cos(a)*r,y=Math.sin(a)*r*0.35;
+  g.save();g.translate(x,y);g.rotate(t*2);poly(g,range5().map(([px,py])=>[px*2.2,py*2.2]));fs(g,'#ffe45a',OUT,0.35);g.restore()}}
+function range5(){const p=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?0.45:1;p.push([Math.cos(a)*r,Math.sin(a)*r])}return p}
+function eyeAngry(g,x,y,r,col='#ffe45a',dazed=false,t=0){
+  ell(g,x,y,r,r*1.1);fs(g,col,OUT,0.4);
+  if(dazed){g.beginPath();for(let a=0;a<4*Math.PI;a+=0.3){const rr=a/(4*Math.PI)*r*0.85;g.lineTo(x+Math.cos(a+t)*rr,y+Math.sin(a+t)*rr)}g.strokeStyle=OUT;g.lineWidth=0.4;g.stroke()}
+  else{ell(g,x+r*0.3,y,r*0.45,r*0.6);g.fillStyle=OUT;g.fill();ell(g,x+r*0.45,y-r*0.3,r*0.18,r*0.2);g.fillStyle='#fff';g.fill()}
+}
+
+/* ---------- World 1: Bramblebug, a giant beetle wrapped in thorny brambles ---------- */
+// mood: 0 walking, 1 charging (red-eyed), 2 dazed
+function drawBramblebug(g,k,mood){
+  g.save();g.scale(2.6,2.6);
+  const st=Math.sin(k*0.3);
+  for(const [x,p] of [[-4,0],[0,1],[4,0]]){g.save();g.translate(x,-3);g.rotate((p?st:-st)*(mood===1?0.6:0.35));
+    g.beginPath();g.moveTo(0,0);g.lineTo(0.8,3);g.lineTo(2,3);g.strokeStyle=OUT;g.lineWidth=0.9;g.stroke();g.restore()}
+  g.beginPath();g.moveTo(-7,-2.6);g.bezierCurveTo(-7,-10,-2,-12.4,1,-12.2);g.bezierCurveTo(5,-12,7.4,-8,7,-3.4);g.quadraticCurveTo(0,-1.2,-7,-2.6);g.closePath();
+  fs(g,rgrad(g,-1.5,-10,11,['#ffb8c8','#d04a78','#6a1838']),OUT,0.4);
+  ell(g,-2.4,-10,2,0.9,-0.5);g.fillStyle='rgba(255,255,255,.5)';g.fill();
+  // brambles across the shell
+  g.strokeStyle='#2f6a2a';g.lineWidth=0.7;
+  g.beginPath();g.moveTo(-6.6,-4);g.bezierCurveTo(-4,-9,0,-5,2,-10);g.bezierCurveTo(3.5,-12,6,-8,6.6,-5);g.stroke();
+  g.strokeStyle='#4e9a36';g.lineWidth=0.35;g.stroke();
+  for(const [x,y,a] of [[-5.4,-6,-0.8],[-2.6,-7.4,0.4],[0.6,-7.6,-0.6],[2.4,-10.4,0.2],[4.8,-9.6,0.9],[6.2,-6.4,1.4]]){
+    g.save();g.translate(x,y);g.rotate(a);poly(g,[[-0.5,0],[0,-1.8],[0.5,0]]);fs(g,'#f4f0d0',OUT,0.25);g.restore()}
+  ell(g,-1,-9.4,1.2,1.2);fs(g,'#ff5a8a',OUT,0.3);ell(g,-1,-9.4,0.45,0.45);g.fillStyle='#ffe45a';g.fill();
+  // head and horn
+  ell(g,6.4,-4,2.8,2.6);fs(g,'#2a1a40',OUT,0.35);
+  poly(g,[[7.6,-6],[10.6,-9.4],[8.6,-5.2]]);fs(g,'#e8dcc8',OUT,0.3);
+  eyeAngry(g,7.1,-4.4,1.1,mood===1?'#ff4a3a':'#ffe45a',mood===2,k*0.2);
+  g.beginPath();g.moveTo(5.6,-6);g.lineTo(8,-5.2);g.strokeStyle=OUT;g.lineWidth=0.5;g.stroke();
+  if(mood===1){g.fillStyle='rgba(255,255,255,.7)';for(let i=0;i<3;i++){ell(g,-8.4-i*1.6,-2.4-((k*0.5+i)%3)*0.8,0.8+i*0.25,0.7+i*0.2);g.fill()}}
+  g.restore();
+  if(mood===2){g.save();g.translate(18,-24);dazeStars(g,k*0.12,9);g.restore()}
+}
+
+/* ---------- World 2: Glimmer Mole, a miner mole with a crystal lamp ---------- */
+// pose: 0 idle, 1 throwing; rise 0..1 is how far out of the ground it is
+function drawMole(g,k,pose,dazed){
+  const bob=Math.sin(k*0.15)*0.6;
+  g.save();g.translate(0,bob);
+  // body
+  ell(g,0,-12,13,12);fs(g,rgrad(g,-4,-18,18,['#9a7a6a','#6a4a3e','#3e2a24']),OUT,0.6);
+  ell(g,2,-8,8,7);fs(g,'#c8a890');
+  // claws
+  const arm=(x,up,far)=>{g.save();g.translate(x,-10);g.rotate(up?-2.2:0.5);
+    rrect(g,-2.2,0,4.4,8,2);fs(g,far?'#5a3e34':'#7a5a4a');
+    for(const dx of [-1.6,0,1.6]){poly(g,[[dx-0.8,7.4],[dx,11],[dx+0.8,7.4]]);fs(g,'#f4eee0',OUT,0.3)}g.restore()};
+  arm(-10,false,true);arm(10,pose===1,false);
+  // face
+  ell(g,8,-14,4,3.2);fs(g,'#c8a890',OUT,0.4);
+  ell(g,11.8,-14.4,2,1.7);fs(g,'#ff8aa8',OUT,0.4);
+  for(const s of [-1,1]){g.beginPath();g.moveTo(10,-13+s*0.6);g.lineTo(15,-13+s*2.2);g.strokeStyle='#3e2a24';g.lineWidth=0.3;g.stroke()}
+  if(dazed){g.save();g.translate(4,-20);dazeStars(g,k*0.12,8);g.restore();g.strokeStyle=OUT;g.lineWidth=0.5;
+    for(const x of [4,7.4]){g.beginPath();g.moveTo(x-1,-18);g.lineTo(x+1,-16);g.moveTo(x+1,-18);g.lineTo(x-1,-16);g.stroke()}}
+  else for(const x of [4.2,7.4]){ell(g,x,-17,0.9,0.6);g.fillStyle=OUT;g.fill()}
+  // miner's helmet with a glowing crystal
+  g.beginPath();g.moveTo(-9,-20);g.bezierCurveTo(-9,-30,9,-30,9,-20);g.closePath();fs(g,grad(g,0,-28,0,-20,['#ffd860','#c08a10']),OUT,0.5);
+  rrect(g,-10.5,-21,21,2.4,1);fs(g,'#a8700c',OUT,0.4);
+  const glow=0.55+Math.sin(k*0.2)*0.2;
+  g.fillStyle=rgrad(g,4,-26,10,[`rgba(94,240,208,${glow})`,'rgba(94,240,208,0)']);g.fillRect(-6,-36,20,20);
+  poly(g,[[2,-24],[4,-30],[6,-24],[4,-22]]);fs(g,grad(g,2,-30,6,-22,['#e0fff8','#5ef0d0','#2a9a8a']),OUT,0.4);
+  g.restore();
+}
+function drawMound(g,k){
+  const b=Math.sin(k)*0.8;
+  g.beginPath();g.moveTo(-14,0);g.quadraticCurveTo(-8,-7-b,0,-8+b);g.quadraticCurveTo(8,-7-b,14,0);g.closePath();
+  fs(g,grad(g,0,-8,0,0,['#8a9ad8','#4a5aa0','#262e60']),OUT,0.5);
+  g.fillStyle='#262e60';for(const [x,y] of [[-6,-3],[3,-5],[7,-2]]){ell(g,x,y+b*0.3,1.2,0.9);g.fill()}
+  g.fillStyle='rgba(200,210,255,.8)';for(let i=0;i<3;i++){const a=k+i*2.1;ell(g,Math.cos(a)*9,-4-Math.abs(Math.sin(a))*6,0.9,0.9);g.fill()}
+}
+function drawShard(g,rot){g.save();g.rotate(rot);poly(g,[[-1.6,0],[0,-4.4],[1.6,0],[0,4.4]]);fs(g,grad(g,-2,-4,2,4,['#e0fff8','#5ef0d0','#2a8a9a']),OUT,0.4);g.restore()}
+
+/* ---------- World 3: Dusk Hawk ---------- */
+// pose: 0..3 flapping, 4 swooping (wings swept back), 5 landed
+function drawHawk(g,k,pose,dazed){
+  g.save();g.translate(0,-14);
+  const wingUp=pose<4?Math.sin(pose*TAU/4):0;
+  const wing=(far)=>{g.save();g.translate(-2,-4);
+    if(pose===4)g.rotate(far?2.6:2.8);else if(pose===5)g.rotate(far?2.2:2.4);else g.rotate(-0.4-wingUp*0.9+(far?-0.2:0));
+    g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(8,-10,18,-8);g.lineTo(15,-5);g.lineTo(17,-3);g.lineTo(13,-1);g.lineTo(14,1.5);g.quadraticCurveTo(6,2,0,3);g.closePath();
+    fs(g,grad(g,0,-8,0,3,far?['#6a3a6a','#3a1838']:['#b06aa0','#6a2a5a']),OUT,0.5);g.restore()};
+  wing(true);
+  // tail
+  poly(g,[[-10,1],[-19,4],[-18,7],[-9,5]]);fs(g,'#6a2a5a',OUT,0.5);
+  // body
+  ell(g,0,0,11,7.5,pose===4?0.35:0);fs(g,rgrad(g,-2,-4,13,['#ffb880','#d0607a','#5a2458']),OUT,0.6);
+  ell(g,3,3,6,3.5,pose===4?0.35:0);fs(g,'#ffe0b8');
+  wing(false);
+  // head
+  ell(g,10,-5,5.5,5);fs(g,'#f4e0c8',OUT,0.5);
+  poly(g,[[14,-6],[19.5,-3.5],[15.5,-1.5]]);fs(g,'#ffc040',OUT,0.4);
+  g.beginPath();g.moveTo(8.6,-8.6);g.lineTo(13.4,-7.4);g.strokeStyle=OUT;g.lineWidth=0.7;g.stroke();
+  eyeAngry(g,12,-6,1.3,'#ffe45a',dazed,k*0.2);
+  // talons
+  if(pose===5||pose===4){for(const x of [-2,3]){g.beginPath();g.moveTo(x,6);g.lineTo(x,13);g.strokeStyle='#ffc040';g.lineWidth=1.2;g.stroke();
+    for(const a of [-0.6,0,0.6]){g.beginPath();g.moveTo(x,13);g.lineTo(x+Math.sin(a)*2.4+1,13+Math.cos(a)*1.2);g.strokeStyle=OUT;g.lineWidth=0.6;g.stroke()}}}
+  g.restore();
+  if(dazed){g.save();g.translate(10,-28);dazeStars(g,k*0.12,8);g.restore()}
+}
+function drawEgg(g,cracked){ell(g,0,-4,3.2,4.2);fs(g,grad(g,0,-8,0,0,['#fff8e8','#e8d0b0']),OUT,0.45);
+  g.fillStyle='#b07a60';for(const [x,y] of [[-1,-5],[1.2,-3],[0,-6.6],[-1.4,-2.4]]){ell(g,x,y,0.45,0.4);g.fill()}
+  if(cracked){g.beginPath();g.moveTo(-3,-4);g.lineTo(-1.5,-5);g.lineTo(0,-3.6);g.lineTo(1.4,-5);g.lineTo(3,-4);g.strokeStyle=OUT;g.lineWidth=0.4;g.stroke()}}
+
+/* ---------- Worlds 4 and 5: the trolls ---------- */
+const TROLL={skin:'#7a9a62',skinD:'#4a6a3e',skinL:'#a8c88a',hair:'#3e5a2a',moss:'#6ab04a',cloth:'#7a5a3a',clothD:'#4a3420',nose:'#8aaa6a',tusk:'#f4eedc',eye:'#ffe45a'};
+const KING={skin:'#8ab0d0',skinD:'#4a6a90',skinL:'#c8e0f4',hair:'#f4fbff',moss:'#d8ecff',cloth:'#5a3a7a',clothD:'#2e1a48',nose:'#9ac0e0',tusk:'#ffffff',eye:'#ff6a4a'};
+// pose: 'walk' (t = stride), 'raise' (arms up holding something), 'pound' (crouched after landing), 'dazed'
+function drawTroll(g,pose,t,k,pal,king){
+  g.lineJoin=g.lineCap='round';
+  const sw=pose==='walk'?Math.sin(t):0,crouch=pose==='pound'?5:0,bob=pose==='walk'?-Math.abs(Math.cos(t))*1.2:0;
+  const leg=(x,a,far)=>{g.save();g.translate(x,-14+bob+crouch);g.rotate(a);
+    rrect(g,-4,-1,8,13-crouch*0.6,3);fs(g,far?pal.skinD:pal.skin,OUT,0.6);
+    ell(g,1.5,11.6-crouch*0.6,6,2.6);fs(g,far?pal.skinD:pal.skin,OUT,0.6);g.restore()};
+  leg(5,-sw*0.4,1);
+  // big belly body
+  g.save();g.translate(0,bob+crouch);
+  ell(g,0,-28,17,17);fs(g,rgrad(g,-4,-36,24,[pal.skinL,pal.skin,pal.skinD]),OUT,0.7);
+  // loincloth / fur
+  g.beginPath();g.moveTo(-16,-20);g.quadraticCurveTo(0,-14,16,-20);g.lineTo(15,-12);g.lineTo(9,-9);g.lineTo(4,-12);g.lineTo(-2,-8);g.lineTo(-8,-12);g.lineTo(-14,-10);g.closePath();
+  fs(g,grad(g,0,-20,0,-8,[pal.cloth,pal.clothD]),OUT,0.6);
+  if(king){g.beginPath();g.moveTo(-17,-40);g.quadraticCurveTo(-22,-20,-18,-6);g.lineTo(-12,-8);g.quadraticCurveTo(-15,-24,-11,-40);g.closePath();fs(g,grad(g,0,-40,0,-6,['#9a5ac8','#5a2a8a']),OUT,0.6);
+    g.fillStyle='#fff';for(let y=-38;y<-8;y+=5){ell(g,-16.6+(y+38)*0.05,y,1.6,1.3);g.fill()}}
+  g.restore();
+  leg(-5,sw*0.4,0);
+  // arms
+  const arm=(x,a,far)=>{g.save();g.translate(x,-36+bob+crouch);g.rotate(a);
+    rrect(g,-3.6,-1,7.2,20,3.5);fs(g,far?pal.skinD:pal.skin,OUT,0.6);
+    ell(g,0,19,5,4.4);fs(g,far?pal.skinD:pal.skinL,OUT,0.6);g.restore()};
+  const up=pose==='raise';
+  arm(-14,up?2.7:0.25+sw*0.4,1);
+  // head
+  g.save();g.translate(4,-46+bob+crouch*1.2);
+  ell(g,0,0,12,11);fs(g,rgrad(g,-3,-5,15,[pal.skinL,pal.skin,pal.skinD]),OUT,0.6);
+  // hair and moss
+  g.beginPath();g.moveTo(-12,-1);g.bezierCurveTo(-14,-14,8,-17,12,-6);g.quadraticCurveTo(4,-9,-2,-7);g.quadraticCurveTo(-8,-6,-12,-1);g.closePath();fs(g,pal.hair,OUT,0.5);
+  g.fillStyle=pal.moss;for(const [x,y,r] of [[-6,-9,2.2],[1,-11,2.6],[7,-9,2]]){ell(g,x,y,r,r*0.7);g.fill()}
+  // brow, eyes, nose, mouth, tusks
+  g.beginPath();g.moveTo(-1,-4);g.lineTo(9,-3);g.strokeStyle=pal.skinD;g.lineWidth=2;g.stroke();
+  if(pose==='dazed')eyeAngry(g,5.6,-0.6,2,pal.eye,true,k*0.2);else{eyeAngry(g,5.6,-0.6,2,pal.eye);eyeAngry(g,0.6,-0.4,1.7,pal.eye)}
+  ell(g,11,3,4.6,3.6);fs(g,pal.nose,OUT,0.5);ell(g,12,2,1.4,1);g.fillStyle='rgba(255,255,255,.35)';g.fill();
+  g.beginPath();g.moveTo(1,7);g.quadraticCurveTo(6,9.5,11,7.6);g.strokeStyle=OUT;g.lineWidth=0.8;g.stroke();
+  for(const x of [3,9]){poly(g,[[x-1.1,7.6],[x,4.6],[x+1.1,7.6]]);fs(g,pal.tusk,OUT,0.35)}
+  if(king){ // icy beard and a crown
+    g.beginPath();g.moveTo(-6,5);g.quadraticCurveTo(0,20,6,14);g.quadraticCurveTo(10,18,12,9);g.quadraticCurveTo(4,12,-6,5);g.closePath();fs(g,grad(g,0,5,0,20,['#ffffff','#c8e4ff']),OUT,0.5);
+    poly(g,[[-9,-12],[-8,-20],[-4,-15],[0,-22],[4,-15],[8,-20],[9,-12]]);fs(g,grad(g,0,-22,0,-12,['#fff6b0','#ffcc2a','#c07a10']),OUT,0.5);
+    for(const [x,c] of [[-4,'#ff4a6a'],[0,'#5ef0d0'],[4,'#ff4a6a']]){ell(g,x,-14.4,1.1,1.1);fs(g,c,OUT,0.3)}}
+  g.restore();
+  arm(14,up?-2.7:-0.25-sw*0.4,0);
+  if(pose==='dazed'){g.save();g.translate(4,-62);dazeStars(g,k*0.12,11);g.restore()}
+}
+function drawLog(g,rot){g.save();g.translate(0,-6);g.rotate(rot);
+  rrect(g,-12,-5.6,24,11.2,5.6);fs(g,grad(g,0,-6,0,6,['#a87848','#7a4a2a','#4a2a14']),OUT,0.6);
+  g.strokeStyle='rgba(40,20,8,.55)';g.lineWidth=0.5;for(const y of [-2.4,0.6,3.2]){g.beginPath();g.moveTo(-8,y);g.lineTo(6,y+0.4);g.stroke()}
+  ell(g,10,0,2.6,5.4);fs(g,'#e8c890',OUT,0.5);g.beginPath();for(let a=0;a<3*Math.PI;a+=0.3){const r=a/(3*Math.PI)*2.2;g.lineTo(10+Math.cos(a)*r*0.5,Math.sin(a)*r)}g.strokeStyle='#a87848';g.lineWidth=0.35;g.stroke();
+  g.fillStyle='#6ab04a';ell(g,-4,-5.2,2.6,1.2);g.fill();
+  g.restore()}
+function drawWave(g,k,col){const h=6+Math.sin(k)*1.5;
+  g.beginPath();g.moveTo(-8,0);g.quadraticCurveTo(-4,-h,0,-h*1.15);g.quadraticCurveTo(4,-h,8,0);g.closePath();
+  fs(g,grad(g,0,-h,0,0,['rgba(255,255,255,.95)',col]),OUT,0.45)}
+function drawSnowball(g,rot){g.save();g.translate(0,-5);g.rotate(rot);ell(g,0,0,5,5);fs(g,rgrad(g,-1.5,-1.5,6,['#ffffff','#e0f0ff','#9ab8d8']),OUT,0.5);
+  g.fillStyle='#b8d0e8';for(const [x,y] of [[-1.6,1.4],[1.8,-0.8],[0.4,2.6]]){ell(g,x,y,0.8,0.6);g.fill()}g.restore()}
+function drawIcicle(g,cave){
+  poly(g,[[-4,0],[4,0],[0.6,14],[-0.6,14]]);
+  fs(g,cave?grad(g,-4,0,4,0,['#3e2e6a','#8a74d0','#3e2e6a']):grad(g,-4,0,4,0,['#9fd0f0','#ffffff','#7ab4e0']),OUT,0.45);
+  poly(g,[[-1.4,1],[0,1],[-0.2,10]]);g.fillStyle='rgba(255,255,255,.55)';g.fill()}
+function drawPlatform(g,th){
+  rrect(g,0,0,48,8,2.5);fs(g,grad(g,0,0,0,8,[th.sLight,th.stone,th.sDark]),OUT,0.6);
+  g.fillStyle='rgba(255,255,255,.4)';g.fillRect(2,1,44,0.8);
+  g.fillStyle=th.sDark;for(const x of [8,24,40]){ell(g,x,4,1.1,1.1);g.fill()}}
+
+function moreSprites(sprite,range){
+  sprite('mitten',[-8,-8,8,8],range(8,i=>g=>drawMitten(g,i*TAU/8)));
+  // bosses (facing right, feet at the anchor)
+  const BB=[-36,-44,36,2];
+  sprite('bramble_walk',BB,range(6,i=>g=>drawBramblebug(g,i*(TAU/0.3)/6,0)));
+  sprite('bramble_charge',BB,range(6,i=>g=>drawBramblebug(g,i*(TAU/0.3)/6,1)));
+  sprite('bramble_dazed',BB,range(8,i=>g=>drawBramblebug(g,i*(TAU/0.12)/8,2)));
+  const MB=[-24,-40,24,2];
+  sprite('mole_idle',MB,range(6,i=>g=>drawMole(g,i*(TAU/0.15)/6,0,false)));
+  sprite('mole_throw',MB,[g=>drawMole(g,0,1,false)]);
+  sprite('mole_dazed',MB,range(8,i=>g=>drawMole(g,i*(TAU/0.12)/8,0,true)));
+  sprite('mound',[-16,-12,16,2],range(6,i=>g=>drawMound(g,i*TAU/6)));
+  sprite('shard',[-6,-6,6,6],range(6,i=>g=>drawShard(g,i*TAU/12)));
+  const HB=[-32,-38,32,4];
+  sprite('hawk_fly',HB,range(4,i=>g=>drawHawk(g,0,i,false)));
+  sprite('hawk_swoop',HB,[g=>drawHawk(g,0,4,false)]);
+  sprite('hawk_landed',HB,range(8,i=>g=>drawHawk(g,i*(TAU/0.12)/8,5,true)));
+  sprite('egg',[-5,-10,5,1],[g=>drawEgg(g,false)]);
+  for(const [name,pal,king] of [['troll',TROLL,false],['king',KING,true]]){
+    const B=[-34,-76,34,2];
+    sprite(name+'_walk',B,range(8,i=>g=>drawTroll(g,'walk',i*TAU/8,0,pal,king)));
+    sprite(name+'_raise',B,[g=>drawTroll(g,'raise',0,0,pal,king)]);
+    sprite(name+'_pound',B,[g=>drawTroll(g,'pound',0,0,pal,king)]);
+    sprite(name+'_dazed',B,range(8,i=>g=>drawTroll(g,'dazed',0,i*(TAU/0.12)/8,pal,king)));
+  }
+  sprite('log',[-14,-14,14,2],range(8,i=>g=>drawLog(g,i*TAU/8)));
+  sprite('wave_night',[-10,-10,10,2],range(4,i=>g=>drawWave(g,i*TAU/4,'#5ec08a')));
+  sprite('wave_snow',[-10,-10,10,2],range(4,i=>g=>drawWave(g,i*TAU/4,'#9fd0f0')));
+  sprite('snowball',[-7,-12,7,2],range(6,i=>g=>drawSnowball(g,i*TAU/6)));
+  sprite('icicle_cave',[-5,-1,5,15],[g=>drawIcicle(g,true)]);
+  sprite('icicle_snow',[-5,-1,5,15],[g=>drawIcicle(g,false)]);
+  for(const [name,th] of Object.entries(THEMES))sprite('platform_'+name,[-1,-1,49,9],[g=>drawPlatform(g,th)]);
+}

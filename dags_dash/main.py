@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Dag's Dash: a little Norwegian man, five worlds, one long run home.
+
+    python3 main.py                 play (in a window)
+    python3 main.py --fullscreen    play full screen (F toggles it while playing)
+    python3 main.py --scale 2       draw at 2 pixels per game unit: lighter, for a Raspberry Pi
+    python3 main.py --level 3-2     jump straight into a level (for testing; nothing is saved)
+
+Keys: arrows / WASD move, Z or Space jumps, X or Shift runs and throws leaves, Enter pauses,
+M mutes, F fullscreen, F3 shows frames per second. A USB gamepad works too: D-pad, A and B.
+Needs Python 3.9+ and pygame 2 (pip install pygame, or apt install python3-pygame).
+"""
+import argparse
+import sys
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Dag's Dash")
+    ap.add_argument('--fullscreen', action='store_true', default=None)
+    ap.add_argument('--windowed', dest='fullscreen', action='store_false')
+    ap.add_argument('--scale', type=int, choices=(1, 2, 3, 4))
+    ap.add_argument('--level', help='start a level directly, e.g. 1-1 or 2-B')
+    args = ap.parse_args(argv)
+
+    from game import campaign, saves, scenes, settings
+    from game.engine import Game
+
+    s = settings.load()
+    game = Game(s, args.scale, args.fullscreen)
+    if args.level:
+        if args.level not in campaign.ORDER:
+            print('No such level:', args.level)
+            return 2
+        # a throwaway save, so trying a level never touches the real ones
+        game.slot_i = None
+        game.slot = saves.new_slot()
+        game.slot['at'] = args.level
+        game.run(scenes.CardScene(game, args.level, length=40))
+    else:
+        game.run(scenes.TitleScene(game))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

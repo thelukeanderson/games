@@ -1,0 +1,117 @@
+"""Keyboard and gamepad input, turned into actions."""
+import unittest
+
+import pygame
+
+from tests import helpers  # noqa: F401
+from game.controls import REPEAT_DELAY, REPEAT_EVERY, Controls
+
+PAD = {'A': 1, 'B': 2, 'START': 9, 'SELECT': 8}
+
+
+def key(k, down=True):
+    return pygame.event.Event(pygame.KEYDOWN if down else pygame.KEYUP, key=k, mod=0)
+
+
+def button(b, down=True):
+    return pygame.event.Event(pygame.JOYBUTTONDOWN if down else pygame.JOYBUTTONUP, button=b, joy=0, instance_id=0)
+
+
+def frame(c, *events):
+    for e in events:
+        c.handle(e)
+    c.begin_frame()
+    pressed = set(c.pressed)
+    c.end_frame()
+    return pressed
+
+
+class Keyboard(unittest.TestCase):
+    def test_keys_map_to_actions(self):
+        c = Controls(dict(PAD))
+        for k, action in ((pygame.K_LEFT, 'LEFT'), (pygame.K_d, 'RIGHT'), (pygame.K_z, 'A'), (pygame.K_SPACE, 'A'),
+                          (pygame.K_x, 'B'), (pygame.K_RETURN, 'START'), (pygame.K_ESCAPE, 'BACK')):
+            self.assertEqual(frame(c, key(k)), {action})
+            self.assertTrue(c.held(action))
+            frame(c, key(k, False))
+            self.assertFalse(c.held(action))
+
+    def test_a_press_counts_once_while_held(self):
+        c = Controls(dict(PAD))
+        self.assertEqual(frame(c, key(pygame.K_z)), {'A'})
+        self.assertEqual(frame(c), set())
+        self.assertTrue(c.held('A'))
+
+    def test_two_keys_for_one_action_release_together(self):
+        c = Controls(dict(PAD))
+        frame(c, key(pygame.K_z), key(pygame.K_SPACE))
+        frame(c, key(pygame.K_z, False))
+        self.assertTrue(c.held('A'), 'Space is still down')
+
+    def test_menus_repeat_a_held_direction(self):
+        c = Controls(dict(PAD))
+        frame(c, key(pygame.K_DOWN))
+        hits = 0
+        for _ in range(REPEAT_DELAY + REPEAT_EVERY * 3):
+            c.begin_frame()
+            hits += c.nav('DOWN')
+            c.end_frame()
+        self.assertEqual(hits, 3)
+
+    def test_losing_focus_releases_everything(self):
+        c = Controls(dict(PAD))
+        frame(c, key(pygame.K_RIGHT), button(1))
+        c.release_all()
+        self.assertFalse(c.held('RIGHT') or c.held('A'))
+
+
+class Gamepad(unittest.TestCase):
+    def test_buttons_follow_the_pad_settings(self):
+        c = Controls(dict(PAD))
+        self.assertEqual(frame(c, button(1)), {'A'})
+        self.assertEqual(frame(c, button(2)), {'B'})
+        self.assertEqual(frame(c, button(9)), {'START'})
+        self.assertEqual(frame(c, button(5)), set())
+
+    def test_select_also_pauses(self):
+        c = Controls(dict(PAD))
+        self.assertEqual(frame(c, button(8)), {'START'})
+
+    def test_the_d_pad_works_as_a_hat(self):
+        c = Controls(dict(PAD))
+        self.assertEqual(frame(c, pygame.event.Event(pygame.JOYHATMOTION, hat=0, value=(1, 1), joy=0, instance_id=0)), {'RIGHT', 'UP'})
+        frame(c, pygame.event.Event(pygame.JOYHATMOTION, hat=0, value=(0, 0), joy=0, instance_id=0))
+        self.assertFalse(c.held('RIGHT'))
+
+    def test_the_d_pad_works_as_axes(self):
+        c = Controls(dict(PAD))
+        self.assertEqual(frame(c, pygame.event.Event(pygame.JOYAXISMOTION, axis=0, value=-1.0, joy=0, instance_id=0)), {'LEFT'})
+        self.assertEqual(frame(c, pygame.event.Event(pygame.JOYAXISMOTION, axis=1, value=0.99, joy=0, instance_id=0)), {'DOWN'})
+        frame(c, pygame.event.Event(pygame.JOYAXISMOTION, axis=0, value=0.0, joy=0, instance_id=0))
+        self.assertFalse(c.held('LEFT'))
+        self.assertTrue(c.held('DOWN'))
+
+    def test_down_a_and_b_together_pause_on_a_pad_without_start(self):
+        c = Controls({'A': 1, 'B': 2, 'START': None, 'SELECT': None})
+        frame(c, pygame.event.Event(pygame.JOYHATMOTION, hat=0, value=(0, -1), joy=0, instance_id=0), button(1))
+        self.assertEqual(frame(c, button(2)), {'START'})
+
+    def test_the_controller_screen_can_capture_a_raw_button(self):
+        c = Controls(dict(PAD))
+        c.capture = True
+        self.assertEqual(frame(c, button(7)), set())
+        self.assertEqual(c.captured, 7)
+
+    def test_world_input_comes_from_actions(self):
+        c = Controls(dict(PAD))
+        c.handle(key(pygame.K_RIGHT))
+        c.handle(button(1))
+        c.handle(key(pygame.K_x))
+        c.begin_frame()
+        i = c.for_world()
+        self.assertTrue(i.right and i.jump and i.jump_pressed and i.run and i.run_pressed)
+        self.assertFalse(i.left)
+
+
+if __name__ == '__main__':
+    unittest.main()

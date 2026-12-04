@@ -1,0 +1,171 @@
+"""Bosses: they wait for Dag, shut him in, cycle through their patterns, and can be beaten."""
+import unittest
+
+from tests.helpers import T, inp, run, world
+from game import bosses, campaign, level as level_mod
+
+BOSS_LEVELS = [w.boss for w in campaign.WORLDS]
+
+
+def enter_arena(lid):
+    w = world(level_mod.load(lid))
+    P = w.P
+    P.x = w.L.arena * T + 140
+    P.y = 13 * T - P.h
+    w.step(inp())
+    return w
+
+
+def drop_on_boss(w):
+    b, P = w.boss, w.P
+    P.x = b.x + b.w / 2 - P.w / 2
+    P.y = b.y - P.h - 1
+    P.vy = 3
+    P.on = False
+
+
+def fight(lid, frames=30000):
+    """Play the fight with an invincible Dag who stomps the boss whenever it is open to it."""
+    w = enter_arena(lid)
+    for n in range(frames):
+        w.P.inv = 999
+        if w.boss.stompable() and w.state == 'play':
+            drop_on_boss(w)
+        w.step(inp())
+        if w.result:
+            return w, n
+    return w, frames
+
+
+class Bosses(unittest.TestCase):
+    def test_every_world_ends_with_its_boss(self):
+        kinds = [level_mod.load(lid).boss for lid in BOSS_LEVELS]
+        self.assertEqual(kinds, ['bramblebug', 'mole', 'hawk', 'troll', 'king'])
+        for lid in BOSS_LEVELS:
+            w = world(level_mod.load(lid))
+            self.assertIsInstance(w.boss, bosses.Boss, lid)
+
+    def test_a_boss_waits_until_the_camera_stops_at_its_arena(self):
+        for lid in BOSS_LEVELS:
+            w = world(level_mod.load(lid))
+            run(w, 30)
+            self.assertEqual(w.boss.state, 'wait', lid)
+            w = enter_arena(lid)
+            w.step(inp())
+            self.assertTrue(w.arena_locked(), lid)
+            self.assertEqual(w.boss.state, 'intro', lid)
+
+    def test_entering_the_arena_shuts_the_gate_and_names_the_boss(self):
+        w = enter_arena('1-B')
+        w.step(inp())
+        self.assertTrue(all(w.rows[y][w.L.arena - 1] == 'S' for y in range(13)))
+        self.assertIn(('banner', 'BRAMBLEBUG'), w.events)
+
+    def test_the_camera_stops_at_the_arena(self):
+        w = enter_arena('2-B')
+        w.P.x = (w.L.len - 3) * T
+        run(w, 5)
+        self.assertEqual(w.cam, w.L.arena * T)
+
+    def test_every_boss_pattern_opens_up_for_a_stomp(self):
+        for lid in BOSS_LEVELS:
+            w = enter_arena(lid)
+            seen = False
+            for _ in range(1500):
+                w.P.inv = 999
+                w.step(inp())
+                if w.boss.stompable():
+                    seen = True
+                    break
+            self.assertTrue(seen, f'{lid}: the boss never became stompable')
+
+    def test_a_stomp_does_two_damage_and_the_boss_shrugs_off_hits_for_a_moment(self):
+        w = enter_arena('1-B')
+        b = w.boss
+        b.state, b.t = 'dazed', 100
+        drop_on_boss(w)
+        w.step(inp())
+        self.assertEqual(b.hp, b.hp_max - 2)
+        self.assertGreater(b.inv, 0)
+        self.assertLess(w.P.vy, 0, 'Dag bounces off')
+        self.assertFalse(b.stompable())
+
+    def test_a_leaf_does_one_damage(self):
+        w = enter_arena('4-B')
+        b = w.boss
+        b.state, b.t = 'dazed', 200
+        w.set_size(2)
+        w.P.x = b.x - 40
+        w.P.face = 1
+        w.step(inp(run=True, run_pressed=True))
+        for _ in range(60):
+            w.P.inv = 999
+            w.step(inp())
+            if b.hp < b.hp_max:
+                break
+        self.assertEqual(b.hp, b.hp_max - 1)
+
+    def test_bumping_into_a_boss_that_is_not_dazed_hurts(self):
+        w = enter_arena('4-B')
+        b = w.boss
+        b.state, b.t = 'walk', 100
+        w.set_size(1)
+        P = w.P
+        P.x, P.y = b.x - 4, 13 * T - P.h
+        w.step(inp(right=True))
+        self.assertEqual(P.size, 0)
+
+    def test_every_boss_can_be_beaten(self):
+        for lid in BOSS_LEVELS:
+            w, n = fight(lid)
+            self.assertEqual(w.result, 'cleared', f'{lid}: not beaten after {n} frames (hp {w.boss.hp})')
+            self.assertEqual(w.boss.state, 'defeated')
+
+    def test_beating_a_boss_is_worth_a_bonus(self):
+        w, _ = fight('3-B')
+        self.assertGreaterEqual(w.level_score, 5000)
+
+    def test_the_mole_cannot_be_touched_while_underground(self):
+        w = enter_arena('2-B')
+        b = w.boss
+        b.state, b.t, b.shown = 'under', 100, False
+        w.set_size(1)
+        w.P.x, w.P.y = b.x, b.y + b.h - w.P.h
+        w.step(inp())
+        self.assertEqual(w.P.size, 1)
+
+    def test_a_hurt_bramblebug_shakes_snails_down_when_it_hits_the_wall(self):
+        w = enter_arena('1-B')
+        b = w.boss
+        b.hp = 4
+        b.state, b.face, b.vx = 'charge', 1, 3
+        before = len(w.enemies)
+        for _ in range(200):
+            w.P.inv = 999
+            w.step(inp())
+            if b.state == 'dazed':
+                break
+        self.assertEqual(b.state, 'dazed')
+        self.assertEqual(len(w.enemies), before + 1)
+
+    def test_the_troll_king_gets_furious_at_half_health(self):
+        w = enter_arena('5-B')
+        b = w.boss
+        b.state, b.t = 'walk', 5
+        b.hp = b.hp_max // 2
+        w.step(inp())
+        self.assertTrue(b.angry)
+        self.assertIn(('banner', 'THE KING IS FURIOUS!'), w.events)
+
+    def test_boss_projectiles_hurt_dag(self):
+        w = enter_arena('3-B')
+        w.set_size(1)
+        P = w.P
+        egg = bosses.Projectile('egg', P.x, P.y - 12, 8, 10, grav=0.2)
+        w.hazards.append(egg)
+        run(w, 20)
+        self.assertEqual(P.size, 0)
+
+
+if __name__ == '__main__':
+    unittest.main()

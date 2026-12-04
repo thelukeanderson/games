@@ -1,0 +1,737 @@
+"""One level being played: Dag, the tiles, enemies, items and effects, advanced one frame at a
+time at 60 frames a second. All the movement numbers come from the browser version, so the
+game feels the same.
+
+World knows nothing about windows, sound or drawing: it records what happened in `events`
+(sounds to play, the screen to shake) for the scene to act on, which keeps it easy to test.
+"""
+import math
+import random
+
+from . import campaign
+from .consts import H, ROWS, SOLID, T, W
+
+TAU = math.pi * 2
+
+
+def sign(v):
+    return (v > 0) - (v < 0)
+
+
+class Body:
+    """Anything with a box: x, y is the top-left corner, in game units."""
+
+    def __init__(self, x, y, w, h, **kw):
+        self.x, self.y, self.w, self.h = x, y, w, h
+        self.vx = self.vy = 0.0
+        self.on = False
+        self.dead = False
+        self.__dict__.update(kw)
+
+    def overlaps(self, o):
+        return self.x < o.x + o.w and self.x + self.w > o.x and self.y < o.y + o.h and self.y + self.h > o.y
+
+
+class Input:
+    """What the player is doing this frame: held buttons, and which were pressed just now."""
+
+    def __init__(self):
+        self.left = self.right = self.up = self.down = self.jump = self.run = False
+        self.jump_pressed = self.run_pressed = False
+
+
+class World:
+    def __init__(self, level, run=None, from_checkpoint=False, mittens_known=(), mittens_taken=()):
+        self.L = level
+        self.rows = [list(r) for r in level.rows]
+        self.run = run if run is not None else {'lives': 3, 'gems': 0, 'score': 0, 'size': 0}
+        self.events = []
+        self.frame = 0
+        self.state = 'play'     # play | dying | flag | won (boss beaten) ; then result is set
+        self.result = None      # 'died' or 'cleared' once the level is over
+        self.time = level.time
+        self.checkpoint = from_checkpoint
+        self.combo = 0
+        self.bumps = {}
+        self.multi = {}
+        self.items = []
+        self.leaves = []
+        self.parts = []
+        self.hazards = []       # boss attacks and falling things that hurt
+        self.shake = 0
+        self.mittens_known = set(mittens_known)
+        self.mittens_found = set()
+        self.flag_y = 2 * T + 2
+        self.flag_phase = 0
+        self.flag_t = 0
+        self.die_t = 0
+        self.won_t = 0
+        self.level_score = 0    # points scored in this attempt, for the level's best
+        self.rand = random.Random(level.id)
+        sx = level.checkpoint if from_checkpoint else level.start
+        self.P = self.new_player(sx, self.run['size'])
+        self.cam = max(0.0, sx * T - 100)
+        self.enemies = []
+        self.platforms = []
+        self.mittens = []
+        self.boss = None
+        mi = 0
+        for kind, x, y in level.ents:
+            if kind == 'mitten':
+                m = Body(x * T + 3, y * T + 2, 10, 12, idx=mi, t=x * 7)
+                if mi in mittens_taken:     # found before a death earlier in this visit
+                    m.dead = True
+                    self.mittens_found.add(mi)
+                self.mittens.append(m)
+                mi += 1
+            elif kind in ('beetle', 'snail', 'spiky'):
+                if from_checkpoint and x <= level.checkpoint + 10:
+                    continue
+                self.enemies.append(Body(x * T + 1, (y + 1) * T - 14, 14, 14, type=kind, vx=-0.5, state='walk',
+                                         active=False, t=0, grace=0, chain=0))
+            elif kind in ('platform_h', 'platform_v'):
+                self.platforms.append(Body(x * T, y * T, 48, 8, axis='x' if kind == 'platform_h' else 'y',
+                                           ox=x * T, oy=y * T, phase=x * 0.7, dx=0.0, dy=0.0))
+            elif kind == 'icicle':
+                self.hazards.append(Body(x * T + 4, y * T, 8, 14, kind='icicle', state='hang', t=0))
+            elif kind == 'boss':
+                from . import bosses
+                self.boss = bosses.make(level.boss, x * T, (y + 1) * T)
+        self.riding = None
+        self.gate = False
+
+    # ---------- helpers ----------
+    def new_player(self, tx, size):
+        h = 21 if size else 14
+        return Body(tx * T + 2, 13 * T - h, 12, h, face=1, size=size, inv=0, anim=0.0, skid=False, freeze=0,
+                    hidden=False)
+
+    def sfx(self, name):
+        self.events.append(('sfx', name))
+
+    def solid_at(self, tx, ty):
+        if ty < 0 or ty >= ROWS:
+            return False
+        if tx < 0 or tx >= self.L.len:
+            return True
+        return self.rows[ty][tx] in SOLID
+
+    def collide_x(self, e):
+        t0, t1 = int(e.y // T), int((e.y + e.h - 1) // T)
+        if e.vx > 0:
+            c = int((e.x + e.w - 0.01) // T)
+            for r in range(t0, t1 + 1):
+                if self.solid_at(c, r):
+                    e.x = c * T - e.w
+                    return 1
+        elif e.vx < 0:
+            c = int(e.x // T)
+            for r in range(t0, t1 + 1):
+                if self.solid_at(c, r):
+                    e.x = (c + 1) * T
+                    return -1
+        return 0
+
+    def collide_y(self, e):
+        """Stops e against tiles above or below; returns the tile (tx, ty) its head hit, if any."""
+        left, right = int(e.x // T), int((e.x + e.w - 0.01) // T)
+        e.on = False
+        if e.vy > 0:
+            rr = int((e.y + e.h - 0.01) // T)
+            for c in range(left, right + 1):
+                if self.solid_at(c, rr):
+                    e.y = rr * T - e.h
+                    e.vy = 0
+                    e.on = True
+                    return None
+        elif e.vy < 0:
+            rr = int(e.y // T)
+            hits = [c for c in range(left, right + 1) if self.solid_at(c, rr)]
+            if hits:
+                e.y = (rr + 1) * T
+                e.vy = 0
+                cc = int((e.x + e.w / 2) // T)
+                return (cc if cc in hits else hits[0], rr)
+        return None
+
+    def add_score(self, n, x=None, y=None):
+        self.run['score'] += n
+        self.level_score += n
+        if x is not None:
+            self.parts.append(Body(x, y, 0, 0, k='txt', vy=-0.6, t=45, text=str(n)))
+
+    def add_gem(self):
+        self.run['gems'] += 1
+        self.sfx('coin')
+        self.add_score(200)
+        if self.run['gems'] >= 100:
+            self.run['gems'] -= 100
+            self.run['lives'] += 1
+            self.sfx('oneup')
+
+    def set_size(self, n):
+        p = self.P
+        if n > 0 and p.size == 0:
+            p.y -= 7
+            p.h = 21
+        if n == 0 and p.size > 0:
+            p.y += 7
+            p.h = 14
+        p.size = n
+        self.run['size'] = n
+
+    # ---------- blocks ----------
+    def bump_tile(self, tx, ty):
+        rows = self.rows
+        c = rows[ty][tx]
+        key = (tx, ty)
+        if c == '?':
+            rows[ty][tx] = 'U'
+            self.coin_pop(tx, ty)
+        elif c == 'M':
+            self.coin_pop(tx, ty)
+            self.multi[key] = self.multi.get(key, 0) + 1
+            if self.multi[key] >= 6:
+                rows[ty][tx] = 'U'
+        elif c == 'P':
+            rows[ty][tx] = 'U'
+            self.items.append(Body(tx * T + 1, ty * T + 1, 14, 14, type='berry' if self.P.size == 0 else 'flower', rise=16))
+            self.sfx('appear')
+        elif c == 'B':
+            if self.P.size > 0:
+                rows[ty][tx] = ' '
+                self.sfx('break')
+                self.add_score(50)
+                for dx, dy, vx, vy in ((0, 0, -1.2, -5), (8, 0, 1.2, -5), (0, 8, -1, -3.5), (8, 8, 1, -3.5)):
+                    self.parts.append(Body(tx * T + dx, ty * T + dy, 0, 0, k='debris', vx=vx, vy=vy, t=90))
+            else:
+                self.sfx('bump')
+        else:
+            self.sfx('bump')
+            return
+        if rows[ty][tx] != ' ':
+            self.bumps[key] = 8
+        for e in self.enemies:
+            if e.active and e.state != 'flip' and e.x + e.w > tx * T and e.x < tx * T + T and abs(e.y + e.h - ty * T) < 4:
+                self.flip_kill(e)
+        for it in self.items:
+            if it.rise <= 0 and it.x + it.w > tx * T and it.x < tx * T + T and abs(it.y + it.h - ty * T) < 4:
+                it.vy = -4
+                it.vx = -1 if it.x + it.w / 2 < tx * T + 8 else 1
+        if ty > 0 and rows[ty - 1][tx] == 'C':
+            rows[ty - 1][tx] = ' '
+            self.coin_pop(tx, ty - 1)
+
+    def coin_pop(self, tx, ty):
+        self.parts.append(Body(tx * T + 4, ty * T - 8, 0, 0, k='gem', vy=-5, t=28))
+        self.add_gem()
+
+    # ---------- harm ----------
+    def flip_kill(self, e, pts=200):
+        e.state = 'flip'
+        e.vy = -3.5
+        e.vx = -1 if e.x < self.P.x else 1
+        self.sfx('kick')
+        self.add_score(pts, e.x, e.y)
+
+    def hurt(self):
+        p = self.P
+        if p.inv > 0 or self.state != 'play':
+            return
+        if p.size > 0:
+            self.set_size(0)
+            p.inv = 120
+            self.sfx('hurt')
+        else:
+            self.kill(False)
+
+    def kill(self, pit):
+        p = self.P
+        self.state = 'dying'
+        self.run['size'] = 0
+        p.size = 0
+        p.vx = 0
+        p.vy = 0 if pit else -6.5
+        p.freeze = 999 if pit else 30
+        self.die_t = 110 if pit else 170
+        self.sfx('die')
+
+    def bounce(self, inp):
+        self.P.vy = -6.4 if inp.jump else -4
+        pts = (100, 200, 400, 500, 800, 1000, 2000, 4000, 8000)[min(self.combo, 8)]
+        self.combo += 1
+        return pts
+
+    # ---------- Dag ----------
+    def on_ice(self, e):
+        ty = int((e.y + e.h) // T)
+        if ty < 0 or ty >= ROWS:
+            return False
+        left, right = int(e.x // T), int((e.x + e.w - 0.01) // T)
+        row = self.rows[ty]
+        return (0 <= left < self.L.len and row[left] == 'I') or (0 <= right < self.L.len and row[right] == 'I')
+
+    def gust(self):
+        """The wind's push this frame: it blows in gusts, calm, then stronger, then calm."""
+        if not self.L.wind:
+            return 0.0
+        return self.L.wind * max(0.0, math.sin(self.frame * TAU / 300))
+
+    def update_player(self, inp):
+        p = self.P
+        run = inp.run
+        mx = 2.7 if run else 1.6
+        slip = p.on and self.on_ice(p)
+        acc = (0.04 if slip else 0.11 if run else 0.08) if p.on else 0.07
+        d = (1 if inp.right else 0) - (1 if inp.left else 0)
+        p.skid = False
+        if d:
+            if p.vx * d < 0:
+                p.vx += d * ((0.06 if slip else 0.22) if p.on else 0.12)
+                p.skid = p.on
+            elif abs(p.vx) < mx:
+                p.vx += d * acc
+            if abs(p.vx) > mx:
+                p.vx -= sign(p.vx) * 0.05
+            if p.on or not p.skid:
+                p.face = d
+        else:
+            f = (0.012 if slip else 0.09) if p.on else 0.02
+            p.vx = 0 if abs(p.vx) <= f else p.vx - sign(p.vx) * f
+        if inp.jump_pressed and p.on:
+            p.vy = -(5.4 + abs(p.vx) * 0.25)
+            p.on = False
+            self.riding = None
+            self.sfx('jump')
+        p.vy += 0.22 if (inp.jump and p.vy < 0) else 0.6
+        if p.vy > 5.5:
+            p.vy = 5.5
+        if p.size == 2 and inp.run_pressed and len(self.leaves) < 2:
+            self.leaves.append(Body(p.x + p.w if p.face > 0 else p.x - 6, p.y + 6, 6, 6, vx=p.face * 3.5, t=0))
+            self.sfx('leaf')
+        # ride a moving platform
+        if self.riding:
+            p.x += self.riding.dx
+            p.y += self.riding.dy
+        old_vx = p.vx
+        p.vx += self.gust()
+        p.x += p.vx
+        if self.collide_x(p):
+            old_vx = 0
+        p.vx = old_vx
+        if p.x < self.cam:
+            p.x = self.cam
+            if p.vx < 0:
+                p.vx = 0
+        bottom_before = p.y + p.h
+        p.y += p.vy
+        hit = self.collide_y(p)
+        if hit:
+            self.bump_tile(*hit)
+        self.land_on_platforms(p, bottom_before)
+        if p.on:
+            self.combo = 0
+        # gems
+        for ty in range(int(p.y // T), int((p.y + p.h - 1) // T) + 1):
+            for tx in range(int(p.x // T), int((p.x + p.w - 1) // T) + 1):
+                if 0 <= ty < ROWS and 0 <= tx < self.L.len and self.rows[ty][tx] == 'C':
+                    self.rows[ty][tx] = ' '
+                    self.add_gem()
+        for m in self.mittens:
+            if not m.dead and p.overlaps(m):
+                m.dead = True
+                self.mittens_found.add(m.idx)
+                self.sfx('mitten')
+                self.add_score(1000, m.x, m.y)
+                self.parts.append(Body(m.x + 5, m.y + 6, 0, 0, k='sparkle', t=24))
+        if p.inv > 0:
+            p.inv -= 1
+        p.anim += abs(p.vx) * 0.12
+        if p.y > H + 8:
+            self.kill(True)
+            return
+        if not self.checkpoint and self.L.checkpoint and p.x > self.L.checkpoint * T:
+            self.checkpoint = True
+        if self.L.flag and p.x + p.w >= self.L.flag * T + 7 and self.state == 'play':
+            self.start_flag()
+
+    def land_on_platforms(self, p, bottom_before):
+        self.riding = None
+        if p.vy < 0:
+            return
+        for pl in self.platforms:
+            if p.x + p.w > pl.x and p.x < pl.x + pl.w and bottom_before <= pl.y + 1 and p.y + p.h >= pl.y:
+                p.y = pl.y - p.h
+                p.vy = 0
+                p.on = True
+                self.riding = pl
+                return
+
+    def update_platforms(self):
+        for pl in self.platforms:
+            k = math.sin(self.frame * TAU / 240 + pl.phase) * 40
+            nx, ny = (pl.ox + k, pl.oy) if pl.axis == 'x' else (pl.ox, pl.oy + k)
+            pl.dx, pl.dy = nx - pl.x, ny - pl.y
+            pl.x, pl.y = nx, ny
+
+    # ---------- everything else ----------
+    def update_enemies(self, inp):
+        P = self.P
+        for e in self.enemies:
+            if not e.active:
+                if e.x < self.cam + W + 24:
+                    e.active = True
+                else:
+                    continue
+            if e.state == 'flip':
+                e.vy += 0.35
+                e.y += e.vy
+                e.x += e.vx
+                if e.y > H + 32:
+                    e.dead = True
+                continue
+            if e.state == 'flat':
+                e.t -= 1
+                if e.t <= 0:
+                    e.dead = True
+                continue
+            e.vy = min(e.vy + 0.4, 5)
+            e.x += e.vx
+            if self.collide_x(e):
+                e.vx = -e.vx
+                if e.state == 'kicked' and self.cam - 16 < e.x < self.cam + W:
+                    self.sfx('bump')
+            e.y += e.vy
+            self.collide_y(e)
+            if e.y > H + 32 or e.x < self.cam - 96:
+                e.dead = True
+            if e.grace > 0:
+                e.grace -= 1
+            if e.state == 'shell':
+                e.t -= 1
+                if e.t <= 0:
+                    e.state = 'walk'
+                    e.vx = -0.5 if e.x > P.x else 0.5
+            if e.state == 'kicked':
+                for o in self.enemies:
+                    if o is not e and o.active and o.state != 'flip' and not o.dead and e.overlaps(o):
+                        self.flip_kill(o, (500, 800, 1000, 2000, 4000)[min(e.chain, 4)])
+                        e.chain += 1
+                if self.boss and self.boss.vulnerable() and e.overlaps(self.boss):
+                    self.boss.hit(self, 1)
+                    e.dead = True
+            if self.state == 'play' and P.overlaps(e):
+                self.touch_enemy(e, inp)
+        en = self.enemies
+        for i, a in enumerate(en):
+            if not a.active or a.state != 'walk':
+                continue
+            for b in en[i + 1:]:
+                if not b.active or b.state not in ('walk', 'shell') or not a.overlaps(b):
+                    continue
+                if a.x < b.x:
+                    a.vx = -abs(a.vx)
+                    if b.state == 'walk':
+                        b.vx = abs(b.vx)
+                else:
+                    a.vx = abs(a.vx)
+                    if b.state == 'walk':
+                        b.vx = -abs(b.vx)
+        self.enemies = [e for e in en if not e.dead]
+
+    def touch_enemy(self, e, inp):
+        P = self.P
+        stomp = P.vy > 0 and (P.y + P.h - e.y) < 10
+        if e.type == 'spiky':
+            self.hurt()
+            return
+        if e.state == 'walk':
+            if stomp:
+                pts = self.bounce(inp)
+                self.sfx('stomp')
+                self.add_score(pts, e.x, e.y)
+                if e.type == 'beetle':
+                    e.state = 'flat'
+                    e.t = 30
+                else:
+                    e.state = 'shell'
+                    e.vx = 0
+                    e.t = 480
+            else:
+                self.hurt()
+        elif e.state == 'shell':
+            e.state = 'kicked'
+            e.chain = 0
+            e.vx = 3.6 if P.x + P.w / 2 < e.x + e.w / 2 else -3.6
+            e.grace = 14
+            self.sfx('kick')
+            self.add_score(400, e.x, e.y)
+            if stomp:
+                P.vy = -4
+            else:
+                P.x = min(P.x, e.x - P.w) if e.vx > 0 else max(P.x, e.x + e.w)
+        elif e.state == 'kicked':
+            if stomp:
+                e.state = 'shell'
+                e.vx = 0
+                e.t = 480
+                self.bounce(inp)
+                self.sfx('stomp')
+            elif e.grace <= 0:
+                self.hurt()
+
+    def update_items(self):
+        P = self.P
+        for it in self.items:
+            if it.rise > 0:
+                it.y -= 0.5
+                it.rise -= 0.5
+                if it.rise <= 0 and it.type == 'berry':
+                    it.vx = 1.1
+                continue
+            if it.type == 'berry':
+                it.vy = min(it.vy + 0.4, 5)
+                it.x += it.vx
+                if self.collide_x(it):
+                    it.vx = -it.vx
+                it.y += it.vy
+                self.collide_y(it)
+                if it.y > H + 16:
+                    it.dead = True
+            if P.overlaps(it):
+                it.dead = True
+                self.sfx('power')
+                self.add_score(1000, it.x, it.y)
+                if it.type == 'berry':
+                    if P.size == 0:
+                        self.set_size(1)
+                else:
+                    self.set_size(2)
+        self.items = [i for i in self.items if not i.dead]
+
+    def update_leaves(self):
+        """Leaves sail forward, swaying as they slowly sink, until they hit a wall or an enemy."""
+        for f in self.leaves:
+            f.t += 1
+            f.vy = 0.2 + math.sin(f.t * 0.3) * 0.5
+            f.x += f.vx
+            if self.collide_x(f):
+                self.leaf_done(f)
+            f.y += f.vy
+            # on the ground it skims along; only a ceiling or wall stops it
+            if not f.dead and self.collide_y(f):
+                self.leaf_done(f)
+            if f.x < self.cam - 16 or f.x > self.cam + W + 16 or f.y > H:
+                f.dead = True
+            for e in self.enemies:
+                if not f.dead and e.active and e.state != 'flip' and f.overlaps(e):
+                    self.flip_kill(e)
+                    self.leaf_done(f)
+            if not f.dead and self.boss and self.boss.vulnerable() and f.overlaps(self.boss):
+                self.boss.hit(self, 1)
+                self.leaf_done(f)
+        self.leaves = [f for f in self.leaves if not f.dead]
+
+    def leaf_done(self, f):
+        f.dead = True
+        self.parts.append(Body(f.x + 3, f.y + 3, 0, 0, k='puff', t=10))
+
+    def update_hazards(self):
+        P = self.P
+        for h in self.hazards:
+            if h.kind == 'icicle':
+                if h.state == 'hang':
+                    if abs(P.x + P.w / 2 - (h.x + h.w / 2)) < 30 and P.y > h.y:
+                        h.state = 'shake'
+                        h.t = 30
+                        self.sfx('crack')
+                elif h.state == 'shake':
+                    h.t -= 1
+                    if h.t <= 0:
+                        h.state = 'fall'
+                elif h.state == 'fall':
+                    h.vy = min(h.vy + 0.35, 6)
+                    h.y += h.vy
+                    if self.solid_at(int((h.x + h.w / 2) // T), int((h.y + h.h) // T)) or h.y > H:
+                        h.dead = True
+                        self.parts.append(Body(h.x + 4, h.y + h.h - 2, 0, 0, k='puff', t=10))
+                        self.sfx('crack')
+                if h.state != 'hang' and self.state == 'play' and P.overlaps(h):
+                    self.hurt()
+            else:
+                h.update(self)
+                if not h.dead and self.state == 'play' and P.overlaps(h):
+                    h.touch(self)
+        self.hazards = [h for h in self.hazards if not h.dead]
+
+    def update_parts(self):
+        for p in self.parts:
+            p.t -= 1
+            if p.k == 'debris':
+                p.vy += 0.3
+                p.x += p.vx
+                p.y += p.vy
+            elif p.k == 'gem':
+                p.vy += 0.4
+                p.y += p.vy
+                if p.t == 0:
+                    self.parts.append(Body(p.x - 2, p.y, 0, 0, k='txt', vy=-0.6, t=35, text='200'))
+            elif p.k == 'txt':
+                p.y += p.vy
+        self.parts = [p for p in self.parts if p.t > 0]
+        for k in list(self.bumps):
+            if self.bumps[k] <= 1:
+                del self.bumps[k]
+            else:
+                self.bumps[k] -= 1
+        for m in self.mittens:
+            m.t += 1
+
+    def max_cam(self):
+        if self.L.boss:
+            return self.L.arena * T
+        return self.L.len * T - W
+
+    def arena_locked(self):
+        return bool(self.L.boss) and self.cam >= self.L.arena * T
+
+    def update_camera(self):
+        target = math.floor(self.P.x - 130)
+        if target > self.cam:
+            self.cam = min(target, self.max_cam())
+        if self.L.boss and not self.gate and self.arena_locked():
+            # a stone wall rises just off the left of the screen, shutting Dag in with the boss
+            self.gate = True
+            for y in range(13):
+                self.rows[y][self.L.arena - 1] = 'S'
+            self.shake = 12
+            self.sfx('thud')
+
+    # ---------- the goal ----------
+    def start_flag(self):
+        P = self.P
+        self.state = 'flag'
+        self.flag_phase = 0
+        P.vx = P.vy = 0
+        P.x = self.L.flag * T + 8 - P.w
+        P.face = 1
+        h = 12 * T - (P.y + P.h)
+        pts = 5000 if h > 150 else 2000 if h > 110 else 800 if h > 70 else 400 if h > 35 else 100
+        self.add_score(pts, P.x + 14, P.y)
+        self.sfx('flag')
+
+    def update_flag(self):
+        P = self.P
+        if self.flag_phase == 0:
+            done = True
+            if P.y + P.h < 12 * T:
+                P.y = min(P.y + 2, 12 * T - P.h)
+                done = False
+            if self.flag_y < 11 * T - 2:
+                self.flag_y += 2
+                done = False
+            if done:
+                self.flag_phase = 1
+                self.flag_t = 24
+        elif self.flag_phase == 1:
+            self.flag_t -= 1
+            if self.flag_t <= 0:
+                self.flag_phase = 2
+                P.face = 1
+        elif self.flag_phase == 2:
+            P.vx = 1.2
+            P.vy = min(P.vy + 0.6, 5)
+            P.x += P.vx
+            self.collide_x(P)
+            P.y += P.vy
+            self.collide_y(P)
+            P.anim += 0.15
+            if P.x + P.w / 2 > self.L.hut * T + 32:
+                P.hidden = True
+                self.flag_phase = 3
+        elif self.flag_phase == 3:
+            if self.time > 0:
+                d = min(self.time, 2)
+                self.time -= d
+                self.add_score(50 * d)
+                if self.frame % 3 == 0:
+                    self.sfx('tick')
+            else:
+                self.flag_phase = 4
+                self.flag_t = 90
+        elif self.flag_phase == 4:
+            self.flag_t -= 1
+            if self.flag_t <= 0:
+                self.result = 'cleared'
+        self.update_parts()
+        self.update_camera()
+
+    def boss_beaten(self):
+        self.state = 'won'
+        self.won_t = 200
+        self.hazards = [h for h in self.hazards if h.kind == 'icicle' and h.state == 'hang']
+        self.add_score(5000, self.boss.x, self.boss.y)
+
+    # ---------- one frame ----------
+    def step(self, inp):
+        self.frame += 1
+        if self.shake > 0:
+            self.shake -= 1
+        if self.state == 'play':
+            if self.frame % 24 == 0:
+                self.time -= 1
+                if self.time <= 0:
+                    self.time = 0
+                    self.kill(False)
+            self.update_platforms()
+            self.update_player(inp)
+            if self.state in ('play', 'dying'):
+                self.update_enemies(inp)
+                self.update_items()
+                self.update_leaves()
+                self.update_hazards()
+                if self.boss:
+                    self.boss.update(self)
+            self.update_parts()
+            self.update_camera()
+        elif self.state == 'dying':
+            P = self.P
+            if P.freeze > 0:
+                P.freeze -= 1
+            else:
+                P.vy += 0.3
+                P.y += P.vy
+            self.update_parts()
+            self.die_t -= 1
+            if self.die_t <= 0:
+                self.result = 'died'
+        elif self.state == 'flag':
+            self.update_flag()
+        elif self.state == 'won':
+            # the boss is beaten: Dag celebrates with a few hops, then the stage is cleared
+            P = self.P
+            self.update_platforms()
+            if self.boss:
+                self.boss.update(self)
+            P.vx *= 0.8
+            P.vy = min(P.vy + 0.6, 5.5)
+            if P.on and self.won_t % 40 == 0 and self.won_t < 160:
+                P.vy = -5
+            P.x += P.vx
+            self.collide_x(P)
+            bottom = P.y + P.h
+            P.y += P.vy
+            self.collide_y(P)
+            self.land_on_platforms(P, bottom)
+            self.update_parts()
+            self.won_t -= 1
+            if self.won_t <= 0:
+                self.result = 'cleared'
+
+    def take_events(self):
+        ev, self.events = self.events, []
+        return ev
+
+    @property
+    def is_boss(self):
+        return campaign.is_boss(self.L.id) if self.L.id else bool(self.L.boss)

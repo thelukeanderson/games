@@ -1,0 +1,82 @@
+"""Level files and the campaign layout."""
+import os
+import unittest
+
+from tests.helpers import flat_level
+from game import campaign, level as level_mod, levelcheck, paths
+
+
+class Campaign(unittest.TestCase):
+    def test_five_worlds_of_four_levels_and_a_boss(self):
+        self.assertEqual(len(campaign.WORLDS), 5)
+        for w in campaign.WORLDS:
+            self.assertEqual(w.levels, [f'{w.num}-{i}' for i in range(1, 5)])
+            self.assertEqual(w.boss, f'{w.num}-B')
+        self.assertEqual(len(campaign.ORDER), 25)
+
+    def test_every_campaign_level_has_a_file_and_no_stray_files_exist(self):
+        files = {f[:-4] for f in os.listdir(paths.LEVELS) if f.endswith('.txt')}
+        self.assertEqual(files, set(campaign.ORDER))
+
+    def test_levels_use_their_worlds_theme_and_are_named_after_their_file(self):
+        for lid in campaign.ORDER:
+            L = level_mod.load(lid)
+            self.assertEqual(L.theme, campaign.world_of(lid).theme, lid)
+            self.assertEqual(L.name, lid)
+            self.assertEqual(bool(L.boss), campaign.is_boss(lid), lid)
+
+    def test_every_level_passes_the_level_checks(self):
+        for lid in campaign.ORDER:
+            self.assertEqual(levelcheck.problems(level_mod.load(lid)), [], lid)
+
+    def test_levels_open_in_order(self):
+        self.assertTrue(campaign.unlocked([], '1-1'))
+        self.assertFalse(campaign.unlocked([], '1-2'))
+        self.assertTrue(campaign.unlocked(['1-1'], '1-2'))
+        self.assertFalse(campaign.unlocked(['1-1', '1-2', '1-3', '1-4'], '2-1'), 'the boss guards the next world')
+        self.assertTrue(campaign.unlocked(['1-B'], '2-1'))
+        self.assertEqual(campaign.next_level('1-4'), '1-B')
+        self.assertIsNone(campaign.next_level('5-B'))
+
+
+class LevelFiles(unittest.TestCase):
+    def test_entities_are_read_from_the_map_and_leave_empty_tiles(self):
+        L = flat_level(rows={12: '...b.s.k.*'})
+        self.assertEqual([(t, x) for t, x, _ in L.ents], [('beetle', 3), ('snail', 5), ('spiky', 7), ('mitten', 9)])
+        self.assertEqual(L.rows[12][3], ' ')
+
+    def test_unknown_characters_and_settings_are_reported(self):
+        with self.assertRaises(level_mod.LevelError):
+            flat_level(rows={5: '...Q'})
+        with self.assertRaises(level_mod.LevelError):
+            flat_level(colour='red')
+
+    def test_a_map_must_have_fifteen_even_rows(self):
+        with self.assertRaises(level_mod.LevelError):
+            level_mod.parse('name = x\ntheme = meadow\nflag = 5\n[map]\n' + 'G' * 10 + '\n', 'x')
+        bad = '\n'.join(['.' * 10] * 14 + ['.' * 9])
+        with self.assertRaises(level_mod.LevelError):
+            level_mod.parse('name = x\ntheme = meadow\nflag = 5\n[map]\n' + bad, 'x')
+
+    def test_the_reachability_check_catches_an_impossible_gap(self):
+        L = level_mod.load('1-1')
+        self.assertTrue(levelcheck.reaches_goal(L))
+        for x in range(30, 40):
+            for y in range(15):
+                L.rows[y][x] = ' '
+        self.assertFalse(levelcheck.reaches_goal(L))
+
+    def test_moving_platforms_count_as_somewhere_to_stand(self):
+        gap = 'G' * 20 + '.' * 14 + 'G' * 26
+        L = flat_level(rows={13: gap, 14: gap})
+        self.assertFalse(levelcheck.reaches_goal(L))
+        L = flat_level(rows={13: gap, 14: gap, 11: '.' * 25 + '='})
+        self.assertTrue(levelcheck.reaches_goal(L))
+
+    def test_the_checker_reports_a_mitten_out_of_reach(self):
+        L = flat_level(rows={2: '.' * 10 + '*', 12: '.' * 11 + '*' + '.' * 5 + '*'})
+        self.assertEqual(levelcheck.problems(L), ['mitten 1 at column 10, row 2 looks out of reach'])
+
+
+if __name__ == '__main__':
+    unittest.main()

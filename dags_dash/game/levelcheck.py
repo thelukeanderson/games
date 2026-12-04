@@ -1,0 +1,118 @@
+"""Sanity checks for level files, used by the tests and tools/check_levels.py.
+
+The reachability check is rough on purpose: can Dag get from the start to the goal by
+hopping between places he can stand? Jumps reach 4 tiles up and clear a 4-5 tile gap (more
+when dropping); moving platforms count as standing room anywhere along their track.
+Ceilings are ignored, so it catches impossible gaps and walls, not every awkward ceiling.
+"""
+from collections import deque
+
+from .consts import ROWS, SOLID
+
+
+def platform_cells(L):
+    """Tiles Dag could stand in while riding each moving platform (they travel about 2.5 tiles each way)."""
+    cells = set()
+    for kind, x, y in L.ents:
+        if kind == 'platform_h':
+            for tx in range(x - 3, x + 6):
+                cells.add((tx, y - 1))
+        elif kind == 'platform_v':
+            for ty in range(y - 3, y + 4):
+                for tx in range(x, x + 3):
+                    cells.add((tx, ty - 1))
+    return cells
+
+
+def standable(L):
+    rows = L.rows
+    extra = platform_cells(L)
+
+    def solid(x, y):
+        if y < 0 or y >= ROWS:
+            return False
+        if x < 0 or x >= L.len:
+            return True
+        return rows[y][x] in SOLID
+
+    def stand(x, y):
+        if not (0 <= x < L.len and 0 <= y < ROWS - 1) or solid(x, y):
+            return False
+        return solid(x, y + 1) or (x, y) in extra
+    return stand
+
+
+def reachable(L, start=None):
+    """Every tile Dag can stand in, starting from the level's start."""
+    stand = standable(L)
+    sx = L.start if start is None else start
+    first = (sx, 12)
+    seen = {first}
+    q = deque([first])
+    while q:
+        x, y = q.popleft()
+        for y2 in range(0, ROWS - 1):
+            rise = y - y2
+            if rise > 4:
+                continue
+            reach = 4 if rise >= 3 else 5 if rise > 0 else 5 + min(2, -rise // 2)
+            for x2 in range(x - reach, x + reach + 1):
+                if (x2, y2) not in seen and stand(x2, y2):
+                    seen.add((x2, y2))
+                    q.append((x2, y2))
+    return seen
+
+
+def goal_column(L):
+    return L.arena + 6 if L.boss else L.flag
+
+
+def reaches_goal(L):
+    goal = goal_column(L)
+    return any(x >= goal for x, _ in reachable(L))
+
+
+def mitten_reachable(L, mx, my, seen=None):
+    seen = reachable(L) if seen is None else seen
+    return any(abs(sx - mx) <= 2 and sy - 4 <= my <= sy + 3 for sx, sy in seen)
+
+
+def problems(L):
+    """Everything wrong with a level, as readable strings (empty if it is fine)."""
+    out = []
+    rows = L.rows
+    sol = lambda x, y: 0 <= y < ROWS and (x < 0 or x >= L.len or rows[y][x] in SOLID)
+    if not (sol(L.start, 13) and not sol(L.start, 12)):
+        out.append('the start is not on open ground')
+    if L.boss:
+        if L.arena + 20 != L.len:
+            out.append('a boss arena should be the last 20 columns (arena = length - 20)')
+        if not any(k == 'boss' for k, _, _ in L.ents):
+            out.append('there is no X to mark where the boss starts')
+        for k, x, _ in L.ents:
+            if k == 'boss' and not L.arena <= x < L.len:
+                out.append('the boss starts outside its arena')
+        if any(not sol(x, 13) for x in range(L.arena, L.len)):
+            out.append('the arena floor has holes')
+    else:
+        if rows[12][L.flag] != 'S':
+            out.append('the flag needs a stone (S) under it on row 12')
+        if not (L.hut > L.flag and L.hut + 4 < L.len):
+            out.append('the hut does not fit after the flag')
+        if not (L.start < L.checkpoint < L.flag):
+            out.append('the checkpoint is not between the start and the flag')
+        elif not (sol(L.checkpoint, 13) and not sol(L.checkpoint, 12)):
+            out.append('the checkpoint is not on open ground')
+        n = sum(1 for k, _, _ in L.ents if k == 'mitten')
+        if n != 3:
+            out.append(f'there are {n} mittens, not 3')
+    for k, x, y in L.ents:
+        if k in ('beetle', 'snail', 'spiky') and not sol(x, y + 1):
+            out.append(f'the {k} at column {x}, row {y} starts over nothing')
+    if not reaches_goal(L):
+        out.append('no route from the start to the ' + ('arena' if L.boss else 'flag'))
+    seen = reachable(L)
+    for i, (x, y) in enumerate(L.mittens()):
+        if not mitten_reachable(L, x, y, seen):
+            out.append(f'mitten {i + 1} at column {x}, row {y} looks out of reach')
+    return out

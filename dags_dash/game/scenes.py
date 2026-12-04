@@ -1,0 +1,737 @@
+"""Every screen of the game: title, save slots, world map, level cards, play, pause,
+options, controller setup, game over and the ending.
+
+Each scene has update() (one 60th of a second) and draw(surface). Menus are driven only
+by the D-pad, A (choose) and B (back), so a two-button pad reaches everything.
+"""
+import math
+
+import pygame
+
+from . import campaign, level as level_mod, saves
+from .consts import H, T, W
+from .world import World
+
+TAU = math.pi * 2
+GOLD = (255, 224, 90)
+DIM = (165, 156, 200)
+SOFT = (216, 208, 240)
+ORANGE = (240, 138, 58)
+RED = (255, 122, 112)
+GREY = (138, 130, 170)
+
+
+class Scene:
+    def __init__(self, game):
+        self.game = game
+        self.t = 0
+
+    @property
+    def c(self):
+        return self.game.controls
+
+    @property
+    def r(self):
+        return self.game.renderer
+
+    def sfx(self, name):
+        self.game.audio.play(name)
+
+    def enter(self):
+        pass
+
+    def resume(self):
+        pass
+
+    def focus_lost(self):
+        pass
+
+    def update(self):
+        self.t += 1
+
+    def draw(self, surf):
+        pass
+
+    # shared drawing
+    def backdrop(self, surf):
+        """The starry purple card behind menus and level cards."""
+        bg = getattr(self.game, '_backdrop', None)
+        R = self.r.R
+        if bg is None:
+            bg = pygame.Surface((W * R, H * R))
+            bg.fill((11, 8, 22))
+            steps = 40
+            for i in range(steps):
+                k = i / steps
+                col = [round(a + (b - a) * k) for a, b in zip((11, 8, 22), (46, 36, 88))]
+                pygame.draw.circle(bg, col, (W * R // 2, H * R // 2), round(220 * R * (1 - k)))
+            self.game._backdrop = bg
+        surf.blit(bg, (0, 0))
+        k = self.game.frame
+        for i in range(30):
+            a = 0.15 + 0.3 * abs(math.sin(k / 50 + i))
+            self.r.dot(surf, (i * 97) % W, (i * 57) % H, 0.6, (255, 255, 255, round(a * 255)))
+
+    def shade(self, surf, alpha=180):
+        s = pygame.Surface(surf.get_size(), pygame.SRCALPHA)
+        s.fill((11, 8, 22, alpha))
+        surf.blit(s, (0, 0))
+
+
+class Menu:
+    """A vertical list of choices. Items are labels, or functions returning a label."""
+
+    def __init__(self, scene, items, sel=0):
+        self.scene = scene
+        self.items = items
+        self.sel = sel
+
+    def label(self, i):
+        it = self.items[i]
+        return it() if callable(it) else it
+
+    def update(self):
+        c = self.scene.c
+        if c.nav('UP'):
+            self.sel = (self.sel - 1) % len(self.items)
+            self.scene.sfx('menu_move')
+        elif c.nav('DOWN'):
+            self.sel = (self.sel + 1) % len(self.items)
+            self.scene.sfx('menu_move')
+        elif c.confirm():
+            self.scene.sfx('menu_ok')
+            return True
+        return False
+
+    def draw(self, surf, y, gap=16, size=10):
+        r = self.scene.r
+        blink = self.scene.game.frame % 60 < 44
+        for i in range(len(self.items)):
+            s = self.label(i)
+            on = i == self.sel
+            r.text(surf, ('›  ' + s + '  ‹') if on and blink else s, W / 2, y + i * gap, GOLD if on else GREY, 'center', size)
+
+
+# ---------------------------------------------------------------- title
+class TitleScene(Scene):
+    def __init__(self, game):
+        super().__init__(game)
+        self.world = World(level_mod.load('1-1'))
+        self.menu = Menu(self, ['PLAY', 'OPTIONS', 'QUIT'])
+
+    def enter(self):
+        self.game.audio.music('meadow')
+
+    def resume(self):
+        self.enter()
+
+    def update(self):
+        super().update()
+        w = self.world
+        w.frame += 1
+        w.cam = (self.t * 0.35) % (w.L.len * T - W - 40)
+        if self.menu.update():
+            choice = self.menu.sel
+            if choice == 0:
+                self.game.push(SlotScene(self.game))
+            elif choice == 1:
+                self.game.push(OptionsScene(self.game))
+            else:
+                self.game.running = False
+
+    def draw(self, surf):
+        w = self.world
+        self.r.draw_world(surf, w, hud=False)
+        self.shade(surf, 150)
+        r = self.r
+        r.text(surf, "DAG'S", W / 2, 24, GOLD, 'center', 18)
+        r.text(surf, 'DASH', W / 2, 40, ORANGE, 'center', 42)
+        r.text(surf, 'A little Norwegian man, five worlds, one long run home.', W / 2, 94, (255, 255, 255), 'center', 8.5)
+        self.menu.draw(surf, 122, 17, 11)
+        pad = self.c.pad_name()
+        hint = 'D-PAD MOVE    A JUMP / CHOOSE    B RUN / BACK' if pad else 'ARROWS MOVE    Z JUMP    X RUN / LEAVES    ENTER PAUSE'
+        r.text(surf, hint, W / 2, 196, SOFT, 'center', 7)
+        r.text(surf, 'F FULLSCREEN    M MUTE' if not pad else 'CONTROLLER: ' + pad[:28].upper(), W / 2, 210, GREY, 'center', 6.5)
+
+
+# ---------------------------------------------------------------- save slots
+class SlotScene(Scene):
+    """Pick one of three save slots. An empty one starts a new game; a used one can be
+    played or deleted."""
+
+    def __init__(self, game):
+        super().__init__(game)
+        self.slots = [saves.load(i) for i in range(saves.SLOTS)]
+        self.sel = 0
+        self.mode = 'pick'      # pick | slot (play / delete) | confirm
+        self.opt = 0
+
+    def update(self):
+        super().update()
+        c = self.c
+        if self.mode == 'pick':
+            if c.nav('UP') or c.nav('DOWN'):
+                self.sel = (self.sel + (-1 if c.nav('UP') else 1)) % saves.SLOTS
+                self.sfx('menu_move')
+            elif c.confirm():
+                self.sfx('menu_ok')
+                if self.slots[self.sel] is None:
+                    self.start(saves.new_slot())
+                else:
+                    self.mode, self.opt = 'slot', 0
+            elif c.back():
+                self.sfx('menu_back')
+                self.game.pop()
+        else:
+            if c.nav('LEFT') or c.nav('RIGHT'):
+                self.opt ^= 1
+                self.sfx('menu_move')
+            elif c.back():
+                self.sfx('menu_back')
+                self.mode = 'pick'
+            elif c.confirm():
+                if self.mode == 'slot':
+                    if self.opt == 0:
+                        self.sfx('menu_ok')
+                        self.start(self.slots[self.sel])
+                    else:
+                        self.mode, self.opt = 'confirm', 0
+                        self.sfx('menu_move')
+                else:
+                    if self.opt == 1:
+                        saves.delete(self.sel)
+                        self.slots[self.sel] = None
+                        self.sfx('break')
+                    self.mode = 'pick'
+
+    def start(self, slot):
+        g = self.game
+        g.slot_i = self.sel
+        g.slot = slot
+        g.save_slot()
+        g.replace(MapScene(g))
+
+    def draw(self, surf):
+        self.backdrop(surf)
+        r = self.r
+        R = r.R
+        r.text(surf, 'CHOOSE A SAVE', W / 2, 16, GOLD, 'center', 14)
+        for i, s in enumerate(self.slots):
+            y = 46 + i * 54
+            on = i == self.sel
+            box = pygame.Rect(r.px(40), r.px(y), r.px(240), r.px(46))
+            pygame.draw.rect(surf, (46, 36, 88) if on else (28, 22, 54), box, border_radius=6 * R)
+            pygame.draw.rect(surf, GOLD if on else (58, 49, 96), box, width=max(1, R), border_radius=6 * R)
+            r.text(surf, f'SAVE {i + 1}', 50, y + 6, GOLD if on else SOFT, size=9)
+            if s is None:
+                r.text(surf, 'NEW GAME', 50, y + 22, (255, 255, 255), size=11)
+            else:
+                w = campaign.world_of(s['at'])
+                done = len(s['cleared'])
+                r.text(surf, f'WORLD {w.num}  {w.name.upper()}', 50, y + 20, (255, 255, 255), size=9)
+                r.text(surf, f'{done}/{len(campaign.ORDER)} CLEARED    LIVES {s["lives"]}', 50, y + 32, DIM, size=7)
+                r.sprite(surf, 'mitten', 0, 238, y + 26)
+                r.text(surf, f'{saves.mitten_count(s)}', 248, y + 20, (255, 255, 255), size=10)
+            if on and self.mode != 'pick':
+                opts = ('PLAY', 'DELETE') if self.mode == 'slot' else ('KEEP IT', 'YES, DELETE')
+                for j, o in enumerate(opts):
+                    sel = j == self.opt
+                    col = (RED if j == 1 else GOLD) if sel else GREY
+                    r.text(surf, ('› ' + o) if sel else o, 182 if j == 0 else 236, y + 6, col, 'center', 7.5)
+        r.text(surf, 'A CHOOSE    B BACK', W / 2, 214, GREY, 'center', 7)
+
+
+# ---------------------------------------------------------------- world map
+def node_pos(level_id):
+    w = campaign.world_of(level_id)
+    order = w.levels + [w.boss]
+    i = order.index(level_id)
+    xs = (44, 104, 164, 222, 284)
+    ys = (170, 148, 174, 150, 160)
+    return (w.num - 1) * W + xs[i], ys[i]
+
+
+class MapScene(Scene):
+    """Walk Dag between levels; A starts the one he stands on."""
+
+    def __init__(self, game, just_cleared=None, first_clear=False):
+        super().__init__(game)
+        slot = game.slot
+        self.at = slot['at']
+        self.x, self.y = node_pos(self.at)
+        self.target = None
+        self.cam = self.cam_for(self.x)
+        self.face = 1
+        self.anim = 0.0
+        self.popped = None
+        self.pop_t = 0
+        if just_cleared and first_clear:
+            nxt = campaign.next_level(just_cleared)
+            if nxt:
+                self.popped, self.pop_t = nxt, 50
+                self.sfx('unlock')
+                self.walk_to(nxt)
+
+    def cam_for(self, x):
+        return max(0, min(5 * W - W, x - W / 2))
+
+    def enter(self):
+        self.game.audio.music('map')
+
+    def resume(self):
+        self.enter()
+
+    def walk_to(self, lid):
+        self.target = lid
+        self.face = 1 if node_pos(lid)[0] > self.x else -1
+
+    def update(self):
+        super().update()
+        c = self.c
+        slot = self.game.slot
+        if self.pop_t:
+            self.pop_t -= 1
+        if self.target:
+            tx, ty = node_pos(self.target)
+            dx, dy = tx - self.x, ty - self.y
+            d = math.hypot(dx, dy)
+            sp = 2.2
+            if d <= sp:
+                self.x, self.y = tx, ty
+                self.at = self.target
+                slot['at'] = self.at
+                self.target = None
+            else:
+                self.x += dx / d * sp
+                self.y += dy / d * sp
+                self.anim += 0.25
+        else:
+            i = campaign.ORDER.index(self.at)
+            if c.held('RIGHT') and i + 1 < len(campaign.ORDER) and campaign.unlocked(slot['cleared'], campaign.ORDER[i + 1]):
+                self.walk_to(campaign.ORDER[i + 1])
+            elif c.held('LEFT') and i > 0:
+                self.walk_to(campaign.ORDER[i - 1])
+            elif c.confirm():
+                self.sfx('menu_ok')
+                self.game.save_slot()
+                self.game.replace(CardScene(self.game, self.at))
+            elif c.back():
+                self.sfx('menu_back')
+                self.game.save_slot()
+                self.game.replace(TitleScene(self.game))
+        want = self.cam_for(self.x)
+        self.cam += (want - self.cam) * 0.12
+
+    def draw(self, surf):
+        r = self.r
+        R = r.R
+        cam = round(self.cam * R) / R
+        k = self.game.frame
+        slot = self.game.slot
+        # one panel of scenery per world
+        for w in campaign.WORLDS:
+            x0 = (w.num - 1) * W - cam
+            if x0 >= W or x0 + W <= 0:
+                continue
+            clip = pygame.Rect(max(0, r.px(x0)), 0, r.px(W), H * R)
+            surf.set_clip(clip)
+            b = self.game.assets.background(w.theme)
+            surf.blit(b['sky'], (r.px(x0), 0))
+            for img, f, y0, period in b['layers']:
+                o = ((cam - (w.num - 1) * W) * f) % period
+                x = x0 - o - period
+                while x < x0 + W:
+                    surf.blit(img, (r.px(x), r.px(y0)))
+                    x += period
+            surf.set_clip(None)
+            r.text(surf, f'WORLD {w.num}', x0 + 10, 40, (255, 255, 255), size=8)
+            r.text(surf, w.name.upper(), x0 + 10, 50, GOLD, size=10)
+        # the path
+        order = campaign.ORDER
+        for a, b in zip(order, order[1:]):
+            (ax, ay), (bx, by) = node_pos(a), node_pos(b)
+            open_ = campaign.unlocked(slot['cleared'], b)
+            n = int(math.hypot(bx - ax, by - ay) / 7)
+            for j in range(1, n):
+                x, y = ax + (bx - ax) * j / n - cam, ay + (by - ay) * j / n
+                if -4 < x < W + 4:
+                    r.dot(surf, x, y + 0.6, 1.8, (28, 16, 48, 200))
+                    r.dot(surf, x, y, 1.4, (244, 239, 226, 255) if open_ else (120, 112, 140, 200))
+        # the stops
+        for lid in order:
+            x, y = node_pos(lid)
+            x -= cam
+            if not -20 < x < W + 20:
+                continue
+            boss = campaign.is_boss(lid)
+            done = lid in slot['cleared']
+            open_ = campaign.unlocked(slot['cleared'], lid)
+            rad = 9 if boss else 6.5
+            if lid == self.popped and self.pop_t:
+                rad *= 1 + math.sin(self.pop_t / 50 * math.pi) * 0.6
+            col = (255, 204, 42) if done else (255, 90, 90) if boss and open_ else (255, 255, 255) if open_ else (110, 104, 130)
+            r.dot(surf, x, y + 1.2, rad + 1.4, (28, 16, 48, 255))
+            r.dot(surf, x, y, rad + 1, (28, 16, 48, 255))
+            r.dot(surf, x, y, rad, col + (255,))
+            r.dot(surf, x - rad * 0.3, y - rad * 0.3, rad * 0.35, (255, 255, 255, 140))
+            if boss and not done:
+                w = campaign.world_of(lid)
+                art = {'1': 'bramble_walk', '2': 'mole_idle', '3': 'hawk_fly', '4': 'troll_walk', '5': 'king_walk'}[lid[0]]
+                img, ax, ay = self.game.assets.sprite(art).get(0, True)
+                small = getattr(self, '_icons', {}).get(art)
+                if small is None:
+                    s = 0.5
+                    small = (pygame.transform.smoothscale(img, (round(img.get_width() * s), round(img.get_height() * s))), ax * s, ay * s)
+                    self.__dict__.setdefault('_icons', {})[art] = small
+                im, sx, sy = small
+                if not open_:
+                    im = im.copy()
+                    im.fill((70, 64, 90, 255), special_flags=pygame.BLEND_RGBA_MULT)
+                surf.blit(im, (r.px(x + 2) - sx, r.px(y - 8 + math.sin(k * 0.05) * 1.5) - sy))
+            elif not boss:
+                r.text(surf, lid, x, y + rad + 2, (255, 255, 255) if open_ else GREY, 'center', 6.5)
+            if not boss and done:
+                found = slot['mittens'].get(lid, [])
+                for j in range(3):
+                    r.dot(surf, x - 5 + j * 5, y - rad - 4, 1.5, (216, 50, 60, 255) if j in found else (60, 50, 80, 200))
+        # Dag
+        moving = self.target is not None
+        base = 'hero_small_walk' if moving else 'hero_small_stand'
+        r.sprite(surf, base, int(self.anim * 2) if moving else int(k / 3.14), self.x - cam, self.y - 3, self.face < 0)
+        # info box
+        lid = self.at
+        R2 = pygame.Rect(r.px(4), r.px(4), r.px(W - 8), r.px(27))
+        panel = pygame.Surface(R2.size, pygame.SRCALPHA)
+        pygame.draw.rect(panel, (14, 8, 32, 150), panel.get_rect(), border_radius=7 * R)
+        surf.blit(panel, R2.topleft)
+        r.text(surf, campaign.title(lid) if not self.target else '…', 12, 8, GOLD, size=11)
+        if lid in slot['cleared']:
+            r.text(surf, 'BEST ' + str(slot['best'].get(lid, 0)).rjust(6, '0'), 12, 21, SOFT, size=6.5)
+        else:
+            r.text(surf, 'BOSS' if campaign.is_boss(lid) else 'NOT CLEARED YET', 12, 21, SOFT, size=6.5)
+        r.text(surf, f'LIVES {slot["lives"]}', 196, 9, (255, 255, 255), size=8)
+        r.sprite(surf, 'mitten', 0, 258, 14)
+        r.text(surf, f'{saves.mitten_count(slot)}/{campaign.MITTENS_PER_LEVEL * 20}', 266, 9, (255, 255, 255), size=8)
+        r.text(surf, 'A PLAY    B SAVE & QUIT', 196, 21, GREY, size=6.5)
+
+
+# ---------------------------------------------------------------- level card
+class CardScene(Scene):
+    def __init__(self, game, level_id, from_checkpoint=False, taken=(), length=130):
+        super().__init__(game)
+        self.level_id = level_id
+        self.from_checkpoint = from_checkpoint
+        self.taken = taken
+        self.length = length
+        self.L = level_mod.load(level_id)
+
+    def enter(self):
+        self.game.audio.music(None)
+
+    def update(self):
+        super().update()
+        if self.t >= self.length or (self.t > 20 and self.c.confirm()):
+            self.game.replace(PlayScene(self.game, self.L, self.from_checkpoint, self.taken))
+
+    def draw(self, surf):
+        self.backdrop(surf)
+        r = self.r
+        boss = campaign.is_boss(self.level_id)
+        w = campaign.world_of(self.level_id)
+        if boss:
+            r.text(surf, 'BOSS', W / 2, 62, RED, 'center', 12)
+            r.text(surf, w.boss_name.upper(), W / 2, 80, (255, 255, 255), 'center', 20)
+        else:
+            r.text(surf, 'WORLD ' + self.L.name, W / 2, 74, (255, 255, 255), 'center', 22)
+        r.text(surf, w.name.upper(), W / 2, 108, DIM, 'center', 10)
+        r.sprite(surf, 'hero_card_walk', int(self.game.frame * 0.15 / TAU * 8 * 2), W / 2 - 14, 165)
+        r.text(surf, '× ' + str(self.game.slot['lives']), W / 2 + 4, 141, ORANGE, 'left', 13)
+
+
+# ---------------------------------------------------------------- playing a level
+class PlayScene(Scene):
+    def __init__(self, game, L, from_checkpoint=False, taken=()):
+        super().__init__(game)
+        slot = game.slot
+        self.L = L
+        self.world = World(L, slot, from_checkpoint, slot['mittens'].get(L.id, []), taken)
+        self.banner = None
+        self.banner_t = 0
+
+    def enter(self):
+        w = campaign.world_of(self.L.id) if self.L.id else None
+        if self.L.boss:
+            self.game.audio.music('final' if self.L.boss == 'king' else 'boss')
+        else:
+            self.game.audio.music(w.theme if w else self.L.theme)
+
+    def resume(self):
+        self.enter()
+
+    def focus_lost(self):
+        if self.world.state == 'play':
+            self.game.push(PauseScene(self.game, self))
+
+    def update(self):
+        super().update()
+        c = self.c
+        w = self.world
+        if (c.was_pressed('START') or c.was_pressed('BACK')) and w.state == 'play':
+            self.sfx('pause')
+            self.game.push(PauseScene(self.game, self))
+            return
+        w.step(c.for_world())
+        for ev in w.take_events():
+            if ev[0] == 'sfx':
+                self.sfx(ev[1])
+                if ev[1] == 'die':
+                    self.game.audio.music(None)
+                elif ev[1] == 'flag':
+                    self.game.audio.music(None)
+            elif ev[0] == 'banner':
+                self.banner, self.banner_t = ev[1], 150
+        if w.state == 'won' and self.game.audio.song is not None:
+            self.game.audio.music(None)
+            self.sfx('clear')
+        if self.banner_t:
+            self.banner_t -= 1
+        self.game.slot['frames'] += 1
+        if w.result == 'died':
+            self.died()
+        elif w.result == 'cleared':
+            self.cleared()
+
+    def died(self):
+        g = self.game
+        slot = g.slot
+        slot['lives'] -= 1
+        if slot['lives'] <= 0:
+            saves.game_over(slot)
+            g.save_slot()
+            g.replace(GameOverScene(g))
+        else:
+            g.save_slot()
+            g.replace(CardScene(g, self.L.id, self.world.checkpoint, sorted(self.world.mittens_found), 110))
+
+    def cleared(self):
+        g = self.game
+        slot = g.slot
+        lid = self.L.id
+        first = saves.record_clear(slot, lid, self.world.level_score, sorted(self.world.mittens_found))
+        slot['at'] = lid
+        g.save_slot()
+        if lid == campaign.ORDER[-1]:
+            g.replace(EndingScene(g))
+        else:
+            g.replace(MapScene(g, lid, first))
+
+    def draw(self, surf):
+        self.r.draw_world(surf, self.world)
+        if self.banner_t:
+            k = min(1, (150 - self.banner_t) / 15, self.banner_t / 15)
+            r = self.r
+            band = pygame.Surface((W * r.R, r.px(34)), pygame.SRCALPHA)
+            band.fill((11, 8, 22, round(170 * k)))
+            surf.blit(band, (0, r.px(92)))
+            r.text(surf, self.banner, W / 2 + (1 - k) * 120, 100, GOLD, 'center', 16)
+        if self.world.state == 'won' and self.world.won_t < 170:
+            self.r.text(surf, 'BOSS DEFEATED!', W / 2, 96, GOLD, 'center', 18)
+
+
+class PauseScene(Scene):
+    def __init__(self, game, play):
+        super().__init__(game)
+        self.play = play
+        self.menu = Menu(self, ['RESUME', 'RESTART LEVEL', 'BACK TO MAP', 'OPTIONS'])
+
+    def enter(self):
+        self.game.audio.music(None)
+
+    def resume(self):
+        pass
+
+    def update(self):
+        super().update()
+        c = self.c
+        if c.was_pressed('START') or c.back():
+            self.sfx('pause')
+            self.game.pop()
+            return
+        if self.menu.update():
+            g = self.game
+            s = self.menu.sel
+            if s == 0:
+                g.pop()
+            elif s == 1:
+                g.replace(CardScene(g, self.play.L.id, length=60))
+            elif s == 2:
+                g.save_slot()
+                g.replace(MapScene(g))
+            else:
+                g.push(OptionsScene(g))
+
+    def draw(self, surf):
+        self.play.draw(surf)
+        self.shade(surf, 180)
+        self.r.text(surf, 'PAUSED', W / 2, 62, (255, 255, 255), 'center', 22)
+        self.menu.draw(surf, 104, 18, 11)
+        self.r.text(surf, 'A CHOOSE    B / START RESUME', W / 2, 200, GREY, 'center', 7)
+
+
+# ---------------------------------------------------------------- options
+class OptionsScene(Scene):
+    def __init__(self, game):
+        super().__init__(game)
+        s = game.settings
+        self.menu = Menu(self, [lambda: f'MUSIC   {"▮" * s["music"]}{"▯" * (10 - s["music"])}',
+                                lambda: f'SOUNDS   {"▮" * s["sfx"]}{"▯" * (10 - s["sfx"])}',
+                                lambda: 'FULLSCREEN   ' + ('ON' if s['fullscreen'] else 'OFF'),
+                                lambda: f'DETAIL   {s["scale"]}×' + ('  (restart to apply)' if s['scale'] != game.scale else ''),
+                                'SET UP CONTROLLER', 'BACK'])
+
+    def update(self):
+        super().update()
+        c = self.c
+        s = self.game.settings
+        sel = self.menu.sel
+        d = 1 if c.nav('RIGHT') else -1 if c.nav('LEFT') else 0
+        if d and sel in (0, 1):
+            k = ('music', 'sfx')[sel]
+            s[k] = max(0, min(10, s[k] + d))
+            self.game.audio.apply_volume()
+            self.sfx('coin' if sel == 1 else 'menu_move')
+        elif d and sel == 3:
+            s['scale'] = max(2, min(4, s['scale'] + d))
+            self.sfx('menu_move')
+        if c.back():
+            self.leave()
+            return
+        if self.menu.update() or (d and sel == 2):
+            if sel == 2:
+                self.game.toggle_fullscreen()
+            elif sel == 4:
+                self.game.push(PadScene(self.game))
+            elif sel == 5:
+                self.leave()
+
+    def leave(self):
+        self.sfx('menu_back')
+        self.game.save_settings()
+        self.game.pop()
+
+    def draw(self, surf):
+        self.backdrop(surf)
+        self.r.text(surf, 'OPTIONS', W / 2, 24, GOLD, 'center', 16)
+        self.menu.draw(surf, 64, 20, 10)
+        self.r.text(surf, 'UP / DOWN CHOOSE    LEFT / RIGHT CHANGE    B BACK', W / 2, 210, GREY, 'center', 6.5)
+
+
+class PadScene(Scene):
+    """Learns which joystick buttons are A, B and START by asking for each in turn."""
+    STEPS = ('A', 'B', 'START')
+
+    def __init__(self, game):
+        super().__init__(game)
+        self.step = 0
+        self.got = {}
+
+    def enter(self):
+        self.c.capture = True
+        self.c.captured = None
+
+    def finish(self, save):
+        self.c.capture = False
+        if save:
+            pad = self.game.settings['pad']
+            pad.update({'A': self.got.get('A'), 'B': self.got.get('B'), 'START': self.got.get('START'), 'SELECT': None})
+            self.game.save_settings()
+            self.sfx('menu_ok')
+        self.game.pop()
+
+    def update(self):
+        super().update()
+        c = self.c
+        if not c.joysticks:
+            if c.back() or c.confirm():
+                self.finish(False)
+            return
+        if c.was_pressed('BACK'):
+            self.finish(False)
+            return
+        b = c.captured
+        if b is not None:
+            c.captured = None
+            name = self.STEPS[self.step]
+            if name == 'START' and b == self.got.get('A'):
+                b = None   # pressing A again means "my pad has no Start button"
+            elif b in self.got.values():
+                return
+            self.got[name] = b
+            self.sfx('menu_move')
+            self.step += 1
+            if self.step == len(self.STEPS):
+                self.finish(True)
+
+    def draw(self, surf):
+        self.backdrop(surf)
+        r = self.r
+        r.text(surf, 'SET UP CONTROLLER', W / 2, 24, GOLD, 'center', 14)
+        if not self.c.joysticks:
+            r.text(surf, 'No controller found.', W / 2, 90, (255, 255, 255), 'center', 11)
+            r.text(surf, 'Plug one in, then come back here.', W / 2, 108, DIM, 'center', 9)
+            return
+        r.text(surf, (self.c.pad_name() or 'CONTROLLER')[:34], W / 2, 50, DIM, 'center', 8)
+        name = self.STEPS[min(self.step, 2)]
+        r.text(surf, f'PRESS  {name}', W / 2, 90, (255, 255, 255), 'center', 20)
+        if name == 'START':
+            r.text(surf, 'No Start button? Press A again.', W / 2, 122, DIM, 'center', 8)
+            r.text(surf, 'You can then pause with DOWN + A + B.', W / 2, 134, DIM, 'center', 8)
+        for i, s in enumerate(self.STEPS):
+            got = self.got.get(s, '—') if s in self.got else '…'
+            r.text(surf, f'{s}: {"none" if got is None else got}', 110 + i * 50, 170, GOLD if i < self.step else GREY, 'center', 8)
+        r.text(surf, 'ESC ON THE KEYBOARD CANCELS', W / 2, 210, GREY, 'center', 6.5)
+
+
+# ---------------------------------------------------------------- game over and the end
+class GameOverScene(Scene):
+    def enter(self):
+        self.game.audio.music(None)
+
+    def update(self):
+        super().update()
+        if self.t > 40 and (self.c.confirm() or self.c.back()):
+            self.game.replace(MapScene(self.game))
+
+    def draw(self, surf):
+        self.backdrop(surf)
+        r = self.r
+        r.text(surf, 'GAME OVER', W / 2, 80, RED, 'center', 24)
+        r.text(surf, 'Your progress is safe. Dag is ready to try again.', W / 2, 120, (255, 255, 255), 'center', 8.5)
+        if self.game.frame % 60 < 40:
+            r.text(surf, 'PRESS A', W / 2, 170, ORANGE, 'center', 9)
+
+
+class EndingScene(Scene):
+    def enter(self):
+        self.game.audio.music('ending')
+
+    def update(self):
+        super().update()
+        if self.t > 120 and self.c.confirm():
+            self.game.replace(TitleScene(self.game))
+
+    def draw(self, surf):
+        self.backdrop(surf)
+        r = self.r
+        slot = self.game.slot
+        r.text(surf, 'DAG MADE IT HOME!', W / 2, 30, GOLD, 'center', 20)
+        r.text(surf, 'The Troll King is beaten and the hut is warm.', W / 2, 60, (255, 255, 255), 'center', 9)
+        r.text(surf, f'SCORE  {slot["score"]}', W / 2, 80, (255, 255, 255), 'center', 10)
+        m = saves.mitten_count(slot)
+        r.text(surf, f'MITTENS FOUND  {m} / {campaign.MITTENS_PER_LEVEL * 20}', W / 2, 96, DIM, 'center', 9)
+        mins = slot['frames'] // 3600
+        r.text(surf, f'TIME PLAYED  {mins // 60}h {mins % 60:02d}m', W / 2, 110, DIM, 'center', 9)
+        hop = abs(math.sin(self.game.frame * 0.08)) * 14
+        r.sprite(surf, 'hero_card_jump' if hop > 2 else 'hero_card_stand', self.game.frame // 6, W / 2, 186 - hop)
+        if self.t > 120 and self.game.frame % 60 < 40:
+            r.text(surf, 'PRESS A', W / 2, 206, ORANGE, 'center', 9)

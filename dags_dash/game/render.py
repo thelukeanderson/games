@@ -1,0 +1,420 @@
+"""Draws a World: background, tiles, goal, characters, effects and the HUD.
+
+Positions are worked out in game units and turned into whole pixels at the last moment, so
+tiles meet without seams at any scale. Nothing here changes the World.
+"""
+import math
+
+import pygame
+import pygame.gfxdraw
+
+from .consts import H, ROWS, T, W
+
+TAU = math.pi * 2
+
+
+def h1(n):
+    x = math.sin(n * 127.1 + 311.7) * 43758.5453
+    return x - math.floor(x)
+
+
+def frame_of(t, n):
+    """Which of n frames shows phase t (radians, one full turn per loop)."""
+    return int(t / TAU * n) % n
+
+
+class Renderer:
+    def __init__(self, assets):
+        self.A = assets
+        self.R = assets.scale
+        R = self.R
+        self.hud = pygame.Surface((round((W - 8) * R), round(27 * R)), pygame.SRCALPHA)
+        pygame.draw.rect(self.hud, (14, 8, 32, 107), self.hud.get_rect(), border_radius=round(7 * R))
+        self.cave_shade = pygame.Surface((W * R, 32 * R), pygame.SRCALPHA)
+        for y in range(32 * R):
+            pygame.draw.line(self.cave_shade, (10, 8, 24, round(255 * (1 - y / (32 * R)))), (0, y), (W * R, y))
+        self.dark = pygame.Surface((W * R, H * R), pygame.SRCALPHA)
+        self._holes = {}
+        self._rot = {}
+        self.ox = self.oy = 0
+        self.life_icon = None
+
+    # ---------- small helpers ----------
+    def px(self, v):
+        return round(v * self.R)
+
+    def sprite(self, surf, name, i, x, y, flip_x=False, flip_y=False, alpha=None):
+        """Draw a sprite frame with its anchor at screen position (x, y) in game units."""
+        img, ax, ay = self.A.sprite(name).get(i, flip_x, flip_y)
+        if alpha is not None:
+            img.set_alpha(alpha)
+        surf.blit(img, (round(x * self.R - ax) + self.ox, round(y * self.R - ay) + self.oy))
+        if alpha is not None:
+            img.set_alpha(None)
+
+    def dot(self, surf, x, y, r, color):
+        pygame.gfxdraw.filled_circle(surf, self.px(x) + self.ox, self.px(y) + self.oy, max(1, self.px(r)), color)
+
+    def ellipse(self, surf, x, y, rx, ry, color):
+        pygame.gfxdraw.filled_ellipse(surf, self.px(x) + self.ox, self.px(y) + self.oy, max(1, self.px(rx)), max(1, self.px(ry)), color)
+
+    def text(self, surf, s, x, y, color=(255, 255, 255), align='left', size=8):
+        img = self.A.text(s, color, size)
+        X = self.px(x)
+        if align == 'center':
+            X -= img.get_width() // 2
+        elif align == 'right':
+            X -= img.get_width()
+        surf.blit(img, (X, self.px(y) - round(size * 0.12 * self.R)))
+
+    def hole(self, r):
+        """A soft round cut-out for the darkness: strongest in the middle, fading out at r."""
+        h = self._holes.get(r)
+        if h is None:
+            n = self.px(r)
+            h = pygame.Surface((2 * n, 2 * n), pygame.SRCALPHA)
+            steps = 24
+            for i in range(steps):
+                k = 1 - i / steps
+                pygame.draw.circle(h, (0, 0, 0, round(255 * min(1, (1 - k) * 1.6))), (n, n), max(1, round(n * k)))
+            h = self._holes[r] = h
+        return h
+
+    # ---------- background ----------
+    def copies(self, cam, span, f, m, fn):
+        o = cam * f
+        n0 = math.floor(o / span)
+        i = -1
+        while i * span - o % span < W + span:
+            fn(i * span - o % span, (n0 + i) % m)
+            i += 1
+
+    def background(self, surf, theme, cam, k, wind=0.0):
+        b = self.A.background(theme)
+        surf.blit(b['sky'], (0, 0))
+        if theme == 'night':
+            for i in range(40):
+                x = (i * 73 - cam * 0.05) % (W + 20) - 10
+                y = 8 + (i * 41) % 120
+                a = 0.4 + 0.6 * abs(math.sin(k / 40 + i * 2))
+                self.dot(surf, x, y, 0.5 if i % 5 else 0.9, (255, 255, 240, round(a * 255)))
+        for i, (img, f, y0, period) in enumerate(b['layers']):
+            if i == b['live_first']:
+                self.live(surf, theme, cam, k, wind)
+            o = (cam * f) % period
+            x = -o
+            while x < W:
+                surf.blit(img, (round(x * self.R), round(y0 * self.R)))
+                x += period
+        if b['live_first'] is None:
+            self.live(surf, theme, cam, k, wind)
+
+    def live(self, surf, theme, cam, k, wind):
+        if theme == 'cave':
+            def drip(x, idx):
+                dt = (k * 0.006 + h1(idx)) % 1
+                if dt < 0.8:
+                    self.ellipse(surf, x + 13, 24 + 26 + h1(idx) * 34 + dt * 120, 0.7, 1.1, (140, 220, 255, 178))
+            self.copies(cam, 56, 0.35, 6, drip)
+            surf.blit(self.cave_shade, (0, 0))
+
+            def glow(x, idx):
+                cx, by = x + 50, H - 30
+                a = 0.25 + math.sin(k * 0.04 + idx) * 0.1
+                img, ax, ay = self.A.sprite('glow_crystal').get(0)
+                img.set_alpha(round(a * 255))
+                surf.blit(img, (self.px(cx) - ax, self.px(by - 10) - ay), pygame.Rect(0, 0, img.get_width(), round(ay + 10 * self.R)))
+                img.set_alpha(None)
+            self.copies(cam, 110, 0.5, 3, glow)
+            for i in range(16):
+                x = (i * 97 - cam * 0.5) % (W + 40) - 20
+                y = 40 + (i * 53) % 140
+                tw = (math.sin(k / 20 + i) + 1) / 2
+                self.dot(surf, x, y, 1.4, (160, 255, 235, round(tw * 0.5 * 255)))
+                self.dot(surf, x, y, 0.6, (220, 255, 250, round(tw * 255)))
+        elif theme == 'dusk':
+            for i in range(3):
+                bx = (k * 0.3 + i * 90 - cam * 0.15) % (W + 40) - 20
+                by = 60 + i * 14 + math.sin(k * 0.05 + i) * 3
+                f = math.sin(k * 0.2 + i) * 2
+                pts = [(bx - 4, by - f), (bx - 2, by - 1), (bx, by), (bx + 2, by - 1), (bx + 4, by - f)]
+                pygame.draw.lines(surf, (58, 24, 56), False, [(self.px(x), self.px(y)) for x, y in pts], max(1, self.px(0.7)))
+        elif theme == 'night':
+            for i in range(10):
+                x = (i * 113 - cam * 0.6 + math.sin(k / 40 + i) * 10) % (W + 20) - 10
+                y = 110 + (i * 37) % 80 + math.cos(k / 30 + i) * 6
+                on = (math.sin(k / 25 + i * 3) + 1) / 2
+                self.sprite(surf, 'glow_firefly', 0, x, y, alpha=round(on * 0.9 * 255))
+        elif theme == 'snow':
+            for i in range(40):
+                x = (i * 67 + math.sin(k / 50 + i) * 12 - cam * 0.5 + k * wind * 1.5) % W
+                y = (i * 29 + k * (0.3 + (i % 3) * 0.15)) % H
+                self.dot(surf, x, y, 0.7 if i % 4 else 1.2, (255, 255, 255, 230))
+
+    # ---------- the world ----------
+    def draw_world(self, surf, w, hud=True):
+        R = self.R
+        cam = round(w.cam * R) / R
+        k = w.frame
+        theme = w.L.theme
+        self.ox = self.oy = 0
+        self.background(surf, theme, cam, k, w.gust() if w.L.wind else 0)
+        if w.shake:
+            amp = min(3, w.shake / 6)
+            self.ox = round(math.sin(k * 2.1) * amp * R)
+            self.oy = round(math.cos(k * 2.7) * amp * R)
+        self.items(surf, w, cam, behind=True)
+        self.tiles(surf, w, cam, k)
+        self.goal(surf, w, cam, k)
+        for pl in w.platforms:
+            if -60 < pl.x - cam < W + 10:
+                self.sprite(surf, 'platform_' + theme, 0, pl.x - cam, pl.y)
+        self.items(surf, w, cam, behind=False)
+        self.mittens(surf, w, cam)
+        self.enemies(surf, w, cam, k)
+        self.hazards(surf, w, cam, k)
+        if w.boss:
+            self.boss(surf, w, cam, k)
+        self.player(surf, w, cam, k)
+        self.fx(surf, w, cam, k)
+        self.ox = self.oy = 0
+        if w.L.dark:
+            self.darkness(surf, w, cam)
+        if hud:
+            self.draw_hud(surf, w, k)
+
+    def tiles(self, surf, w, cam, k):
+        tiles = self.A.tiles(w.L.theme)
+        R = self.R
+        x0 = int(cam // T)
+        x1 = min(w.L.len - 1, x0 + W // T + 1)
+        qf = (0, 0, 1, 2, 1, 0)[(k // 8) % 6]
+        rows = w.rows
+        gems = []
+        for ty in range(ROWS):
+            row = rows[ty]
+            for tx in range(x0, x1 + 1):
+                c = row[tx]
+                if c == ' ':
+                    continue
+                if c == 'C':
+                    gems.append((tx, ty))
+                    continue
+                if c == 'G':
+                    v = (tx * 7 + ty * 13) % 3
+                    above = rows[ty - 1][tx] if ty > 0 else ' '
+                    img = tiles['G' if above in ('G', 'I') else 'Gtop'][v]
+                elif c in '?P':
+                    img = tiles['Q'][qf]
+                elif c == 'M':
+                    img = tiles['B'][0]
+                else:
+                    img = tiles[c][0]
+                b = w.bumps.get((tx, ty))
+                oy = -math.sin((8 - b) / 8 * math.pi) * 5 if b else 0
+                surf.blit(img, (round((tx * T - cam) * R) + self.ox, round((ty * T + oy) * R) + self.oy))
+        for tx, ty in gems:
+            t = k * 0.07 + tx * 0.6
+            self.sprite(surf, 'gem', frame_of(t, 12), tx * T + 8 - cam, ty * T + 8 + math.sin(k * 0.06 + tx) * 0.8)
+
+    def goal(self, surf, w, cam, k):
+        L = w.L
+        if not L.flag:
+            return
+        px = L.flag * T + 8 - cam
+        if -80 < px < W + 80:
+            self.sprite(surf, 'pole', 0, px, 12 * T)
+            self.sprite(surf, 'pennant_' + L.theme, frame_of(k * 0.12, 8), px, w.flag_y)
+        hx = L.hut * T - cam
+        if -90 < hx < W + 90:
+            for i in range(4):
+                t = (k * 0.008 + i / 4) % 1
+                self.ellipse(surf, hx + 48 + math.sin(t * 6 + i) * 3, 13 * T - 74 - t * 34, 2.5 + t * 5, 2.2 + t * 4,
+                             (235, 235, 245, round((1 - t) * 0.5 * 255)))
+            self.sprite(surf, 'hut_' + L.theme, 0, hx, 13 * T)
+
+    def items(self, surf, w, cam, behind):
+        for it in w.items:
+            if (it.rise > 0) != behind:
+                continue
+            if it.type == 'berry':
+                self.sprite(surf, 'berry', 0, it.x + it.w / 2 - cam, it.y + it.h)
+            else:
+                self.sprite(surf, 'flower', w.frame // 3, it.x + it.w / 2 - cam, it.y + it.h)
+
+    def mittens(self, surf, w, cam):
+        for m in w.mittens:
+            if m.dead or not -20 < m.x - cam < W + 20:
+                continue
+            known = m.idx in w.mittens_known
+            self.sprite(surf, 'mitten', m.t // 6, m.x + 5 - cam, m.y + 6 + math.sin(m.t * 0.08) * 1.5,
+                        alpha=110 if known else None)
+
+    def enemies(self, surf, w, cam, k):
+        for e in w.enemies:
+            if not e.active:
+                continue
+            face = e.vx < 0
+            flip = e.state == 'flip'
+            x, y = e.x + e.w / 2 - cam, (e.y if flip else e.y + e.h)
+            if e.type == 'beetle':
+                if e.state == 'flat':
+                    self.sprite(surf, 'beetle_flat', 0, x, y, face)
+                else:
+                    self.sprite(surf, 'beetle_walk', frame_of(k * 0.3, 6), x, y, face, flip)
+            elif e.type == 'snail':
+                if e.state == 'walk':
+                    self.sprite(surf, 'snail_walk', frame_of(k * 0.2, 6), x, y, face, flip)
+                elif e.state == 'shell' and e.t < 100 and (k // 4) % 2:
+                    self.sprite(surf, 'shell_twitch', 0, x, y, False, flip)
+                else:
+                    self.sprite(surf, 'shell', frame_of(e.x * 0.25, 8) if e.state == 'kicked' else 0, x, y, False, flip)
+            else:
+                self.sprite(surf, 'spiky_walk', frame_of(k * 0.3, 6), x, y, face, flip)
+
+    def hazards(self, surf, w, cam, k):
+        theme = w.L.theme
+        for h in w.hazards:
+            x = h.x + h.w / 2 - cam
+            if not -40 < x < W + 40:
+                continue
+            kind = h.kind
+            if kind == 'icicle':
+                jig = math.sin(k * 1.7) * 0.8 if h.state == 'shake' else 0
+                self.sprite(surf, 'icicle_cave' if theme in ('cave', 'night') else 'icicle_snow', 0, x + jig, h.y)
+            elif kind == 'shard':
+                self.sprite(surf, 'shard', h.t // 3, x, h.y + h.h / 2)
+            elif kind == 'log':
+                self.sprite(surf, 'log', frame_of(-h.x / 6, 8), x, h.y + h.h)
+            elif kind == 'snowball':
+                self.sprite(surf, 'snowball', frame_of(h.x / 5, 6), x, h.y + h.h)
+            elif kind.startswith('wave'):
+                self.sprite(surf, kind, h.t // 4, x, h.y + h.h, h.vx < 0)
+            else:
+                self.sprite(surf, kind, 0, x, h.y + h.h)
+
+    def boss(self, surf, w, cam, k):
+        b = w.boss
+        if b.inv > 0 and (k // 3) % 2:
+            return
+        name, i, face, flip, yoff = b.sprite(w)
+        x = b.x + b.w / 2 - cam
+        if flip:
+            self.sprite(surf, name, i, x, b.y, face < 0, True)
+            return
+        if name.startswith('mole') and yoff:
+            # half out of its hole: hide what is still underground
+            surf.set_clip(pygame.Rect(0, 0, W * self.R, self.px(13 * T) + self.oy))
+            self.sprite(surf, name, i, x, b.y + b.h + yoff, face < 0)
+            surf.set_clip(None)
+            return
+        self.sprite(surf, name, i, x + (yoff if name.startswith('bramble') else 0),
+                    b.y + b.h + (yoff if name.startswith('mound') else 0), face < 0)
+
+    def player(self, surf, w, cam, k):
+        P = w.P
+        if P.hidden or (P.inv > 0 and (k // 3) % 2):
+            return
+        if w.state == 'dying' or (not P.on and w.state not in ('flag',)):
+            pose, i = 'jump', k // 6
+        elif P.skid:
+            pose, i = 'skid', 0
+        elif abs(P.vx) > 0.1:
+            pose, i = 'walk', int(P.anim * 2)
+        else:
+            pose, i = ('blink', 0) if k % 220 < 6 else ('stand', int(k / 3.14))
+        base = 'hero_leaf' if P.size == 2 else 'hero_big' if P.size else 'hero_small'
+        flip = w.state == 'dying' and P.freeze < 999
+        self.sprite(surf, f'{base}_{pose}', i, P.x + P.w / 2 - cam, P.y if flip else P.y + P.h, P.face < 0, flip)
+
+    def fx(self, surf, w, cam, k):
+        for f in w.leaves:
+            self.sprite(surf, 'leaf', frame_of(f.t * 0.3, 8), f.x + 3 - cam, f.y + 1.5, f.vx < 0)
+        for p in w.parts:
+            if p.k == 'debris':
+                deg = round(math.degrees(p.t * 0.2 * (1 if p.vx >= 0 else -1)) / 15) * 15 % 360
+                key = (w.L.theme, deg)
+                img = self._rot.get(key)
+                if img is None:
+                    base, _, _ = self.A.sprite('debris_' + w.L.theme).get(0)
+                    img = self._rot[key] = pygame.transform.rotate(base, -deg)
+                surf.blit(img, (self.px(p.x + 3 - cam) - img.get_width() // 2 + self.ox, self.px(p.y + 3) - img.get_height() // 2 + self.oy))
+            elif p.k == 'gem':
+                self.sprite(surf, 'gem', frame_of(k * 0.4, 12), p.x + 4 - cam, p.y + 6)
+            elif p.k == 'puff':
+                r = (12 - p.t) * 0.8 + 2
+                self.dot(surf, p.x - cam, p.y, r, (255, 230, 170, round(p.t / 10 * 0.8 * 255)))
+            elif p.k == 'sparkle':
+                r = (24 - p.t) * 0.9
+                for j in range(6):
+                    a = j * TAU / 6 + p.t * 0.1
+                    self.dot(surf, p.x - cam + math.cos(a) * r, p.y + math.sin(a) * r, 1.2, (255, 240, 200, round(p.t / 24 * 255)))
+            elif p.k == 'txt':
+                self.text(surf, p.text, p.x - cam, p.y, size=8)
+
+    def darkness(self, surf, w, cam):
+        d = self.dark
+        d.fill((6, 4, 20, 228))
+
+        def light(x, y, r):
+            h = self.hole(r)
+            d.blit(h, (self.px(x - r), self.px(y - r)), special_flags=pygame.BLEND_RGBA_SUB)
+        P = w.P
+        if not P.hidden:
+            light(P.x + P.w / 2 - cam, P.y + P.h / 2, 76)
+        x0 = int(cam // T)
+        for ty in range(ROWS):
+            for tx in range(x0, min(w.L.len, x0 + W // T + 2)):
+                if w.rows[ty][tx] == 'C':
+                    light(tx * T + 8 - cam, ty * T + 8, 14)
+        for e in w.enemies:
+            if e.active:
+                light(e.x + e.w / 2 - cam, e.y + e.h / 2, 12)
+        for m in w.mittens:
+            if not m.dead:
+                light(m.x + 5 - cam, m.y + 6, 12)
+        for f in w.leaves:
+            light(f.x + 3 - cam, f.y + 3, 20)
+        if w.L.flag:
+            light(w.L.flag * T + 8 - cam, 7 * T, 40)
+            light(w.L.hut * T + 32 - cam, 12 * T, 50)
+        if w.boss and w.boss.state != 'wait':
+            light(w.boss.x + w.boss.w / 2 - cam, w.boss.y + w.boss.h / 2, 40)
+        surf.blit(d, (0, 0))
+
+    def draw_hud(self, surf, w, k):
+        R = self.R
+        surf.blit(self.hud, (4 * R, 4 * R))
+        run = w.run
+        lab = (216, 208, 240)
+        self.text(surf, 'SCORE', 12, 7, lab, size=6.5)
+        self.text(surf, str(run['score']).rjust(6, '0'), 12, 15, size=10)
+        self.sprite(surf, 'gem', frame_of(k * 0.06, 12), 84, 18)
+        self.text(surf, '×' + str(run['gems']).rjust(2, '0'), 92, 12, size=11)
+        if self.life_icon is None:
+            img, ax, ay = self.A.sprite('hero_small_stand').get(0)
+            self.life_icon = (pygame.transform.smoothscale(img, (round(img.get_width() * 0.8), round(img.get_height() * 0.8))),
+                              round(ax * 0.8), round(ay * 0.8))
+        icon, ax, ay = self.life_icon
+        surf.blit(icon, (self.px(136) - ax, self.px(29) - ay))
+        self.text(surf, '×' + str(run['lives']), 144, 12, size=11)
+        self.text(surf, 'WORLD', 176, 7, lab, size=6.5)
+        self.text(surf, w.L.name, 176, 15, size=10)
+        for i in range(3):
+            found = i in w.mittens_found
+            known = i in w.mittens_known
+            if not w.mittens or i >= len(w.mittens):
+                break
+            self.sprite(surf, 'mitten', 0, 214 + i * 12, 18, alpha=255 if found else 140 if known else 50)
+        self.text(surf, 'TIME', 260, 7, lab, size=6.5)
+        low = w.time < 60 and k % 30 < 15
+        self.text(surf, str(w.time).rjust(3, '0'), 260, 15, (255, 122, 112) if low else (255, 255, 255), size=10)
+        b = w.boss
+        if b and b.state != 'wait':
+            self.text(surf, b.name, W / 2, 34, (255, 224, 90), 'center', 8)
+            bw = 120
+            x, y = self.px(W / 2 - bw / 2), self.px(45)
+            pygame.draw.rect(surf, (14, 8, 32), (x - R, y - R, self.px(bw) + 2 * R, self.px(5) + 2 * R), border_radius=R * 2)
+            fill = round(self.px(bw) * b.hp / b.hp_max)
+            if fill:
+                pygame.draw.rect(surf, (255, 90, 90) if b.inv % 6 < 3 else (255, 255, 255), (x, y, fill, self.px(5)), border_radius=R)
