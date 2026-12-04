@@ -1,4 +1,4 @@
-# Dag's Dash level 5-B: The Troll King. The final boss: snowballs, icicles and furious leaps. Stomp him while he is dazed.
+# Dag's Dash level 5-B: The Mountain King. The final boss: snowballs, icicles and furious leaps. Stomp him while he is dazed.
 name = 5-B
 theme = snow
 time = 300

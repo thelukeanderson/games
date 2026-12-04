@@ -1,7 +1,7 @@
 """Gameplay: Dag's movement, blocks, enemies, power-ups, the goal and the new mechanics."""
 import unittest
 
-from tests.helpers import Body, T, beetle, flat_level, inp, run, stand, world
+from tests.helpers import Body, T, critter, flat_level, inp, run, stand, world
 from game import level as level_mod
 
 
@@ -28,12 +28,43 @@ class Movement(unittest.TestCase):
             return 13 * T - P.h - top
         self.assertGreater(peak(True), peak(False) * 1.5)
 
-    def test_dag_cannot_walk_back_off_the_left_of_the_screen(self):
+    def test_dag_can_walk_back_and_the_camera_follows_him(self):
         w = world()
-        w.cam = 100
-        P = stand(w, 8)
+        P = stand(w, 30)
+        run(w, 5)
+        far = w.cam
+        self.assertGreater(far, 0)
+        run(w, 150, left=True)
+        self.assertLess(P.x, 30 * T - 100, 'Dag walked back')
+        self.assertLess(w.cam, far, 'the camera came back with him')
+        self.assertGreaterEqual(P.x - w.cam, 100 - 3, 'and kept him on screen')
+
+    def test_dag_stops_at_the_left_edge_of_the_level(self):
+        w = world()
+        P = stand(w, 3)
         run(w, 120, left=True)
-        self.assertGreaterEqual(P.x, w.cam)
+        self.assertEqual(P.x, 0)
+        self.assertEqual(w.cam, 0)
+
+    def test_the_camera_never_goes_past_either_end_of_the_level(self):
+        w = world()
+        P = stand(w, 3)
+        for x in range(0, w.L.len * T, 7):
+            P.x = x
+            w.update_camera()
+            self.assertGreaterEqual(w.cam, 0)
+            self.assertLessEqual(w.cam, w.max_cam())
+
+    def test_enemies_left_behind_wait_off_screen_instead_of_vanishing(self):
+        w = world()
+        stand(w, 50)
+        e = critter(5 * T, 13 * T - 14)
+        w.enemies = [e]
+        w.cam = 40 * T
+        before = e.x
+        run(w, 30)
+        self.assertIn(e, w.enemies)
+        self.assertEqual(e.x, before, 'it is paused while far away')
 
     def test_falling_into_a_pit_loses_the_level(self):
         L = flat_level(rows={13: 'GGGGGGGG' + '.' * 6 + 'G' * 46, 14: 'GGGGGGGG' + '.' * 6 + 'G' * 46})
@@ -98,62 +129,89 @@ class Ice(unittest.TestCase):
         self.assertGreater(turn('I'), turn('G') * 2)
 
 
-class Leaves(unittest.TestCase):
-    def leafy(self):
+class Snowballs(unittest.TestCase):
+    def frosty(self):
         w = world()
         stand(w, 6, size=2)
         return w
 
-    def test_the_run_button_throws_a_leaf_in_leaf_form(self):
-        w = self.leafy()
+    def test_the_run_button_throws_a_snowball_in_frost_form(self):
+        w = self.frosty()
         w.step(inp(run=True, run_pressed=True))
-        self.assertEqual(len(w.leaves), 1)
+        self.assertEqual(len(w.snowballs), 1)
 
-    def test_no_leaf_without_the_flower(self):
+    def test_no_snowball_without_the_frost_crystal(self):
         w = world()
         stand(w, 6, size=1)
         w.step(inp(run=True, run_pressed=True))
-        self.assertEqual(w.leaves, [])
+        self.assertEqual(w.snowballs, [])
 
-    def test_only_two_leaves_at_once(self):
-        w = self.leafy()
+    def test_only_two_snowballs_at_once(self):
+        w = self.frosty()
         for _ in range(4):
             w.step(inp(run=True, run_pressed=True))
-        self.assertEqual(len(w.leaves), 2)
+        self.assertEqual(len(w.snowballs), 2)
 
-    def test_a_leaf_flies_the_way_dag_faces(self):
-        w = self.leafy()
+    def test_a_snowball_flies_the_way_dag_faces(self):
+        w = self.frosty()
         w.P.face = -1
+        w.step(inp(run=True, run_pressed=True))
+        self.assertLess(w.snowballs[0].vx, 0)
+
+    def test_a_snowball_bounces_along_the_ground(self):
+        w = self.frosty()
+        w.step(inp(run=True, run_pressed=True))
+        ball = w.snowballs[0]
+        ground = 13 * T - ball.h
+        landings, rising, prev = 0, False, ball.y
+        for _ in range(120):
+            if not w.snowballs:
+                break
+            w.step(inp())
+            self.assertLessEqual(ball.y, ground + 0.01, 'never sinks into the ground')
+            if ball.vy < 0 and not rising:
+                landings += 1
+            rising = ball.vy < 0
+        self.assertGreaterEqual(landings, 3, 'it bounced more than once')
+        self.assertGreater(ball.x, 6 * T + 100, 'and kept going forward')
+
+    def test_a_snowball_runs_out_of_bounce(self):
+        w = self.frosty()
         w.cam = 0
         w.step(inp(run=True, run_pressed=True))
-        self.assertLess(w.leaves[0].vx, 0)
-
-    def test_a_leaf_sinks_and_skims_the_ground_without_bouncing(self):
-        w = self.leafy()
-        w.step(inp(run=True, run_pressed=True))
-        leaf = w.leaves[0]
-        start, low, frames = leaf.y, leaf.y, 0
-        while w.leaves and frames < 200:
+        ball = w.snowballs[0]
+        ball.vx = 0.2                       # slow, so it stays on screen
+        for _ in range(400):
+            if not w.snowballs:
+                break
             w.step(inp())
-            frames += 1
-            low = max(low, leaf.y)
-            self.assertGreater(leaf.y, start - 4)
-        self.assertEqual(w.leaves, [])
-        self.assertLess(frames, 120)
-        self.assertGreater(low, start)
-        self.assertGreater(leaf.x, w.P.x + 60)
+        self.assertEqual(w.snowballs, [])
+        self.assertEqual(ball.bounces, w.SNOWBALL_BOUNCES + 1)
 
-    def test_a_leaf_knocks_out_an_enemy_and_is_used_up(self):
-        w = self.leafy()
+    def test_a_snowball_stops_at_a_wall(self):
+        L = flat_level(rows={12: '.' * 12 + 'S', 11: '.' * 12 + 'S', 10: '.' * 12 + 'S'})
+        w = world(L)
+        stand(w, 6, size=2)
         w.step(inp(run=True, run_pressed=True))
-        e = beetle(w.P.x + 50, w.P.y + 7)
+        ball = w.snowballs[0]
+        for _ in range(60):
+            if not w.snowballs:
+                break
+            w.step(inp())
+        self.assertEqual(w.snowballs, [])
+        self.assertLess(ball.x, 12 * T)
+
+    def test_a_snowball_knocks_out_an_enemy_and_is_used_up(self):
+        w = self.frosty()
+        w.step(inp(run=True, run_pressed=True))
+        e = critter(w.P.x + 50, 13 * T - 14)
         w.enemies = [e]
         for _ in range(40):
             if e.state == 'flip':
                 break
             w.step(inp())
         self.assertEqual(e.state, 'flip')
-        self.assertEqual(w.leaves, [])
+        self.assertEqual(w.snowballs, [])
 
 
 class Blocks(unittest.TestCase):
@@ -175,9 +233,9 @@ class Blocks(unittest.TestCase):
         w = self.head_butt('P')
         self.assertEqual([i.type for i in w.items], ['berry'])
 
-    def test_a_power_box_gives_a_flower_to_big_dag(self):
+    def test_a_power_box_gives_a_frost_crystal_to_big_dag(self):
         w = self.head_butt('P', size=1)
-        self.assertEqual([i.type for i in w.items], ['flower'])
+        self.assertEqual([i.type for i in w.items], ['crystal'])
 
     def test_small_dag_only_bumps_bricks_and_big_dag_breaks_them(self):
         self.assertEqual(self.head_butt('B').rows[9][10], 'B')
@@ -203,7 +261,7 @@ class Enemies(unittest.TestCase):
     def drop_on(self, kind):
         w = world()
         P = stand(w, 10)
-        e = beetle(P.x, P.y + 20, kind)
+        e = critter(P.x, P.y + 20, kind)
         e.y = 13 * T - 14
         w.enemies = [e]
         P.y = e.y - P.h - 1
@@ -212,8 +270,8 @@ class Enemies(unittest.TestCase):
         w.step(inp())
         return w, e
 
-    def test_stomping_a_beetle_flattens_it_and_bounces_dag(self):
-        w, e = self.drop_on('beetle')
+    def test_stomping_a_lemming_flattens_it_and_bounces_dag(self):
+        w, e = self.drop_on('lemming')
         self.assertEqual(e.state, 'flat')
         self.assertLess(w.P.vy, 0)
 
@@ -231,25 +289,39 @@ class Enemies(unittest.TestCase):
     def test_a_kicked_shell_knocks_out_other_enemies(self):
         w = world()
         stand(w, 3)
-        shell = beetle(10 * T, 13 * T - 14, 'snail')
+        shell = critter(10 * T, 13 * T - 14, 'snail')
         shell.state, shell.vx = 'kicked', 3.6
-        other = beetle(13 * T, 13 * T - 14)
+        other = critter(13 * T, 13 * T - 14)
         w.enemies = [shell, other]
         run(w, 30)
         self.assertEqual(other.state, 'flip')
 
-    def test_stomping_a_thornback_hurts(self):
-        w, e = self.drop_on('spiky')
+    def test_stomping_a_hedgehog_hurts(self):
+        w, e = self.drop_on('hedgehog')
         self.assertEqual(w.state, 'dying')
 
     def test_a_hit_shrinks_big_dag_and_he_blinks_for_a_while(self):
         w = world()
-        P = stand(w, 10, size=2)
+        P = stand(w, 10, size=1)
         w.hurt()
         self.assertEqual((P.size, P.h, w.state), (0, 14, 'play'))
         self.assertGreater(P.inv, 0)
         w.hurt()
         self.assertEqual(w.state, 'play')
+
+    def test_a_hit_on_snowball_dag_only_takes_him_down_to_big_dag(self):
+        w = world()
+        P = stand(w, 10, size=2)
+        w.hurt()
+        self.assertEqual((P.size, w.state), (1, 'play'))
+        self.assertEqual(P.y + P.h, 13 * T, 'still standing on the ground')
+        self.assertGreater(P.inv, 0)
+        P.inv = 0
+        w.hurt()
+        self.assertEqual((P.size, w.state), (0, 'play'))
+        P.inv = 0
+        w.hurt()
+        self.assertEqual(w.state, 'dying')
 
     def test_a_hit_on_small_dag_loses_the_level(self):
         w = world()

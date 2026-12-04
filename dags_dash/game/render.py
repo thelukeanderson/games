@@ -34,10 +34,34 @@ class Renderer:
         for y in range(32 * R):
             pygame.draw.line(self.cave_shade, (10, 8, 24, round(255 * (1 - y / (32 * R)))), (0, y), (W * R, y))
         self.dark = pygame.Surface((W * R, H * R), pygame.SRCALPHA)
+        self.aurora = [self.make_aurora(seed) for seed in (0, 1)]
         self._holes = {}
         self._rot = {}
         self.ox = self.oy = 0
         self.life_icon = None
+
+    def make_aurora(self, seed):
+        """One curtain of the northern lights, two screens wide so it can scroll and wrap:
+        green light hanging from a wavy top edge, fading downwards, with a purple fringe."""
+        R = self.R
+        w, h = 2 * W * R, 130 * R
+        surf = pygame.Surface((w, h), pygame.SRCALPHA)
+        green, purple = (90, 255, 170) if seed == 0 else (120, 240, 210), (190, 110, 255)
+        tau = 2 * math.pi
+        for x in range(0, w, max(1, R // 2)):
+            u = x / w
+            top = (16 + seed * 14 + 10 * math.sin(u * tau * 2 + seed * 2) + 6 * math.sin(u * tau * 5 + seed)) * R
+            length = (40 + 22 * math.sin(u * tau * 3 + seed * 4) + 10 * math.sin(u * tau * 7)) * R
+            bright = 0.45 + 0.55 * max(0.0, math.sin(u * tau * 4 + seed * 1.7)) ** 0.6
+            for y in range(int(top) - 4 * R, int(top + length), max(1, R // 2)):
+                if y < 0:
+                    continue
+                if y < top:
+                    a, col = 0.35 * bright * (1 - (top - y) / (4 * R)), purple
+                else:
+                    a, col = bright * (1 - (y - top) / length) ** 1.6, green
+                pygame.draw.rect(surf, col + (round(150 * max(0.0, min(1.0, a))),), (x, y, max(1, R // 2), max(1, R // 2)))
+        return surf
 
     # ---------- small helpers ----------
     def px(self, v):
@@ -98,6 +122,15 @@ class Renderer:
                 y = 8 + (i * 41) % 120
                 a = 0.4 + 0.6 * abs(math.sin(k / 40 + i * 2))
                 self.dot(surf, x, y, 0.5 if i % 5 else 0.9, (255, 255, 240, round(a * 255)))
+            # the northern lights: two curtains drifting slowly and breathing in and out
+            for j, img in enumerate(self.aurora):
+                span = img.get_width()
+                x = -((cam * 0.04 * self.R + k * (0.25 + j * 0.15) * self.R) % span)
+                img.set_alpha(round(255 * (0.55 + 0.35 * math.sin(k / (90 + j * 40) + j * 2))))
+                while x < W * self.R:
+                    surf.blit(img, (round(x), 0))
+                    x += span
+                img.set_alpha(None)
         for i, (img, f, y0, period) in enumerate(b['layers']):
             if i == b['live_first']:
                 self.live(surf, theme, cam, k, wind)
@@ -133,12 +166,13 @@ class Renderer:
                 self.dot(surf, x, y, 1.4, (160, 255, 235, round(tw * 0.5 * 255)))
                 self.dot(surf, x, y, 0.6, (220, 255, 250, round(tw * 255)))
         elif theme == 'dusk':
+            # gulls wheeling in front of the low midnight sun
             for i in range(3):
                 bx = (k * 0.3 + i * 90 - cam * 0.15) % (W + 40) - 20
                 by = 60 + i * 14 + math.sin(k * 0.05 + i) * 3
                 f = math.sin(k * 0.2 + i) * 2
                 pts = [(bx - 4, by - f), (bx - 2, by - 1), (bx, by), (bx + 2, by - 1), (bx + 4, by - f)]
-                pygame.draw.lines(surf, (58, 24, 56), False, [(self.px(x), self.px(y)) for x, y in pts], max(1, self.px(0.7)))
+                pygame.draw.lines(surf, (250, 250, 255), False, [(self.px(x), self.px(y)) for x, y in pts], max(1, self.px(0.7)))
         elif theme == 'night':
             for i in range(10):
                 x = (i * 113 - cam * 0.6 + math.sin(k / 40 + i) * 10) % (W + 20) - 10
@@ -240,7 +274,7 @@ class Renderer:
             if it.type == 'berry':
                 self.sprite(surf, 'berry', 0, it.x + it.w / 2 - cam, it.y + it.h)
             else:
-                self.sprite(surf, 'flower', w.frame // 3, it.x + it.w / 2 - cam, it.y + it.h)
+                self.sprite(surf, 'crystal', w.frame // 3, it.x + it.w / 2 - cam, it.y + it.h)
 
     def mittens(self, surf, w, cam):
         for m in w.mittens:
@@ -257,11 +291,11 @@ class Renderer:
             face = e.vx < 0
             flip = e.state == 'flip'
             x, y = e.x + e.w / 2 - cam, (e.y if flip else e.y + e.h)
-            if e.type == 'beetle':
+            if e.type == 'lemming':
                 if e.state == 'flat':
-                    self.sprite(surf, 'beetle_flat', 0, x, y, face)
+                    self.sprite(surf, 'lemming_flat', 0, x, y, face)
                 else:
-                    self.sprite(surf, 'beetle_walk', frame_of(k * 0.3, 6), x, y, face, flip)
+                    self.sprite(surf, 'lemming_walk', frame_of(k * 0.3, 6), x, y, face, flip)
             elif e.type == 'snail':
                 if e.state == 'walk':
                     self.sprite(surf, 'snail_walk', frame_of(k * 0.2, 6), x, y, face, flip)
@@ -270,7 +304,7 @@ class Renderer:
                 else:
                     self.sprite(surf, 'shell', frame_of(e.x * 0.25, 8) if e.state == 'kicked' else 0, x, y, False, flip)
             else:
-                self.sprite(surf, 'spiky_walk', frame_of(k * 0.3, 6), x, y, face, flip)
+                self.sprite(surf, 'hedgehog_walk', frame_of(k * 0.3, 6), x, y, face, flip)
 
     def hazards(self, surf, w, cam, k):
         theme = w.L.theme
@@ -308,7 +342,7 @@ class Renderer:
             self.sprite(surf, name, i, x, b.y + b.h + yoff, face < 0)
             surf.set_clip(None)
             return
-        self.sprite(surf, name, i, x + (yoff if name.startswith('bramble') else 0),
+        self.sprite(surf, name, i, x + (yoff if name.startswith('moose') else 0),
                     b.y + b.h + (yoff if name.startswith('mound') else 0), face < 0)
 
     def player(self, surf, w, cam, k):
@@ -323,13 +357,13 @@ class Renderer:
             pose, i = 'walk', int(P.anim * 2)
         else:
             pose, i = ('blink', 0) if k % 220 < 6 else ('stand', int(k / 3.14))
-        base = 'hero_leaf' if P.size == 2 else 'hero_big' if P.size else 'hero_small'
+        base = 'hero_frost' if P.size == 2 else 'hero_big' if P.size else 'hero_small'
         flip = w.state == 'dying' and P.freeze < 999
         self.sprite(surf, f'{base}_{pose}', i, P.x + P.w / 2 - cam, P.y if flip else P.y + P.h, P.face < 0, flip)
 
     def fx(self, surf, w, cam, k):
-        for f in w.leaves:
-            self.sprite(surf, 'leaf', frame_of(f.t * 0.3, 8), f.x + 3 - cam, f.y + 1.5, f.vx < 0)
+        for f in w.snowballs:
+            self.sprite(surf, 'snowshot', frame_of(f.t * 0.25, 8), f.x + 3 - cam, f.y + 3, f.vx < 0)
         for p in w.parts:
             if p.k == 'debris':
                 deg = round(math.degrees(p.t * 0.2 * (1 if p.vx >= 0 else -1)) / 15) * 15 % 360
@@ -373,7 +407,7 @@ class Renderer:
         for m in w.mittens:
             if not m.dead:
                 light(m.x + 5 - cam, m.y + 6, 12)
-        for f in w.leaves:
+        for f in w.snowballs:
             light(f.x + 3 - cam, f.y + 3, 20)
         if w.L.flag:
             light(w.L.flag * T + 8 - cam, 7 * T, 40)

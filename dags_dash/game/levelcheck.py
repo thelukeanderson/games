@@ -107,7 +107,7 @@ def problems(L):
         if n != 3:
             out.append(f'there are {n} mittens, not 3')
     for k, x, y in L.ents:
-        if k in ('beetle', 'snail', 'spiky') and not sol(x, y + 1):
+        if k in ('lemming', 'snail', 'hedgehog') and not sol(x, y + 1):
             out.append(f'the {k} at column {x}, row {y} starts over nothing')
     if not reaches_goal(L):
         out.append('no route from the start to the ' + ('arena' if L.boss else 'flag'))

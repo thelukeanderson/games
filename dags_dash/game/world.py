@@ -55,7 +55,7 @@ class World:
         self.bumps = {}
         self.multi = {}
         self.items = []
-        self.leaves = []
+        self.snowballs = []
         self.parts = []
         self.hazards = []       # boss attacks and falling things that hurt
         self.shake = 0
@@ -84,7 +84,7 @@ class World:
                     self.mittens_found.add(mi)
                 self.mittens.append(m)
                 mi += 1
-            elif kind in ('beetle', 'snail', 'spiky'):
+            elif kind in ('lemming', 'snail', 'hedgehog'):
                 if from_checkpoint and x <= level.checkpoint + 10:
                     continue
                 self.enemies.append(Body(x * T + 1, (y + 1) * T - 14, 14, 14, type=kind, vx=-0.5, state='walk',
@@ -195,7 +195,7 @@ class World:
                 rows[ty][tx] = 'U'
         elif c == 'P':
             rows[ty][tx] = 'U'
-            self.items.append(Body(tx * T + 1, ty * T + 1, 14, 14, type='berry' if self.P.size == 0 else 'flower', rise=16))
+            self.items.append(Body(tx * T + 1, ty * T + 1, 14, 14, type='berry' if self.P.size == 0 else 'crystal', rise=16))
             self.sfx('appear')
         elif c == 'B':
             if self.P.size > 0:
@@ -239,7 +239,8 @@ class World:
         if p.inv > 0 or self.state != 'play':
             return
         if p.size > 0:
-            self.set_size(0)
+            # one step down: snowball Dag becomes big Dag, big Dag becomes small Dag
+            self.set_size(p.size - 1)
             p.inv = 120
             self.sfx('hurt')
         else:
@@ -306,9 +307,11 @@ class World:
         p.vy += 0.22 if (inp.jump and p.vy < 0) else 0.6
         if p.vy > 5.5:
             p.vy = 5.5
-        if p.size == 2 and inp.run_pressed and len(self.leaves) < 2:
-            self.leaves.append(Body(p.x + p.w if p.face > 0 else p.x - 6, p.y + 6, 6, 6, vx=p.face * 3.5, t=0))
-            self.sfx('leaf')
+        if p.size == 2 and inp.run_pressed and len(self.snowballs) < 2:
+            ball = Body(p.x + p.w if p.face > 0 else p.x - 6, p.y + 5, 6, 6, t=0, bounces=0)
+            ball.vx, ball.vy = p.face * 3.4, 1.0
+            self.snowballs.append(ball)
+            self.sfx('snowball')
         # ride a moving platform
         if self.riding:
             p.x += self.riding.dx
@@ -319,8 +322,10 @@ class World:
         if self.collide_x(p):
             old_vx = 0
         p.vx = old_vx
-        if p.x < self.cam:
-            p.x = self.cam
+        # the left edge of the level stops him (as a wall); in a boss arena, so does the screen
+        left = self.cam if self.gate else 0
+        if p.x < left:
+            p.x = left
             if p.vx < 0:
                 p.vx = 0
         bottom_before = p.y + p.h
@@ -383,6 +388,10 @@ class World:
                     e.active = True
                 else:
                     continue
+            # Dag can walk back, so enemies are never thrown away for being behind him:
+            # anything well off either side of the screen just waits where it is
+            if e.state != 'flip' and not self.cam - 96 < e.x < self.cam + W + 96:
+                continue
             if e.state == 'flip':
                 e.vy += 0.35
                 e.y += e.vy
@@ -403,7 +412,7 @@ class World:
                     self.sfx('bump')
             e.y += e.vy
             self.collide_y(e)
-            if e.y > H + 32 or e.x < self.cam - 96:
+            if e.y > H + 32:
                 e.dead = True
             if e.grace > 0:
                 e.grace -= 1
@@ -442,7 +451,7 @@ class World:
     def touch_enemy(self, e, inp):
         P = self.P
         stomp = P.vy > 0 and (P.y + P.h - e.y) < 10
-        if e.type == 'spiky':
+        if e.type == 'hedgehog':
             self.hurt()
             return
         if e.state == 'walk':
@@ -450,7 +459,7 @@ class World:
                 pts = self.bounce(inp)
                 self.sfx('stomp')
                 self.add_score(pts, e.x, e.y)
-                if e.type == 'beetle':
+                if e.type == 'lemming':
                     e.state = 'flat'
                     e.t = 30
                 else:
@@ -509,30 +518,40 @@ class World:
                     self.set_size(2)
         self.items = [i for i in self.items if not i.dead]
 
-    def update_leaves(self):
-        """Leaves sail forward, swaying as they slowly sink, until they hit a wall or an enemy."""
-        for f in self.leaves:
+    SNOWBALL_BOUNCES = 6
+
+    def update_snowballs(self):
+        """Snowballs fly forward and bounce along the ground until they hit a wall, a ceiling or
+        an enemy, leave the screen, or run out of bounce."""
+        for f in self.snowballs:
             f.t += 1
-            f.vy = 0.2 + math.sin(f.t * 0.3) * 0.5
+            f.vy = min(f.vy + 0.35, 4.5)
             f.x += f.vx
             if self.collide_x(f):
-                self.leaf_done(f)
+                self.snowball_done(f)
+                continue
             f.y += f.vy
-            # on the ground it skims along; only a ceiling or wall stops it
-            if not f.dead and self.collide_y(f):
-                self.leaf_done(f)
+            if self.collide_y(f):            # a ceiling
+                self.snowball_done(f)
+                continue
+            if f.on:
+                f.vy = -3.4
+                f.bounces += 1
+                if f.bounces > self.SNOWBALL_BOUNCES:
+                    self.snowball_done(f)
+                    continue
             if f.x < self.cam - 16 or f.x > self.cam + W + 16 or f.y > H:
                 f.dead = True
             for e in self.enemies:
                 if not f.dead and e.active and e.state != 'flip' and f.overlaps(e):
                     self.flip_kill(e)
-                    self.leaf_done(f)
+                    self.snowball_done(f)
             if not f.dead and self.boss and self.boss.vulnerable() and f.overlaps(self.boss):
                 self.boss.hit(self, 1)
-                self.leaf_done(f)
-        self.leaves = [f for f in self.leaves if not f.dead]
+                self.snowball_done(f)
+        self.snowballs = [f for f in self.snowballs if not f.dead]
 
-    def leaf_done(self, f):
+    def snowball_done(self, f):
         f.dead = True
         self.parts.append(Body(f.x + 3, f.y + 3, 0, 0, k='puff', t=10))
 
@@ -595,10 +614,17 @@ class World:
     def arena_locked(self):
         return bool(self.L.boss) and self.cam >= self.L.arena * T
 
+    def min_cam(self):
+        return self.L.arena * T if self.gate else 0
+
     def update_camera(self):
-        target = math.floor(self.P.x - 130)
-        if target > self.cam:
-            self.cam = min(target, self.max_cam())
+        """Keep Dag between 100 and 130 units from the left of the screen, either way he runs."""
+        x = self.P.x
+        if x - self.cam > 130:
+            self.cam = math.floor(x - 130)
+        elif x - self.cam < 100:
+            self.cam = math.floor(x - 100)
+        self.cam = max(self.min_cam(), min(self.cam, self.max_cam()))
         if self.L.boss and not self.gate and self.arena_locked():
             # a stone wall rises just off the left of the screen, shutting Dag in with the boss
             self.gate = True
@@ -688,7 +714,7 @@ class World:
             if self.state in ('play', 'dying'):
                 self.update_enemies(inp)
                 self.update_items()
-                self.update_leaves()
+                self.update_snowballs()
                 self.update_hazards()
                 if self.boss:
                     self.boss.update(self)

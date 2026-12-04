@@ -113,5 +113,35 @@ class Gamepad(unittest.TestCase):
         self.assertFalse(i.left)
 
 
+    def test_up_jumps_too_while_playing(self):
+        for k in (pygame.K_UP, pygame.K_w):
+            c = Controls(dict(PAD))
+            c.handle(key(k))
+            c.begin_frame()
+            i = c.for_world()
+            self.assertTrue(i.jump and i.jump_pressed, pygame.key.name(k))
+            c.end_frame()
+            c.begin_frame()
+            i = c.for_world()
+            self.assertTrue(i.jump, 'held')
+            self.assertFalse(i.jump_pressed, 'a press counts once')
+
+    def test_the_d_pad_up_jumps_too(self):
+        c = Controls(dict(PAD))
+        c.handle(pygame.event.Event(pygame.JOYHATMOTION, hat=0, value=(0, 1), joy=0, instance_id=0))
+        c.begin_frame()
+        self.assertTrue(c.for_world().jump_pressed)
+
+    def test_space_still_jumps_and_up_does_not_confirm_in_menus(self):
+        c = Controls(dict(PAD))
+        c.handle(key(pygame.K_SPACE))
+        c.begin_frame()
+        self.assertTrue(c.for_world().jump_pressed)
+        c = Controls(dict(PAD))
+        c.handle(key(pygame.K_UP))
+        c.begin_frame()
+        self.assertFalse(c.confirm())
+
+
 if __name__ == '__main__':
     unittest.main()

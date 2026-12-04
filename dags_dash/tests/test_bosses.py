@@ -40,7 +40,7 @@ def fight(lid, frames=30000):
 class Bosses(unittest.TestCase):
     def test_every_world_ends_with_its_boss(self):
         kinds = [level_mod.load(lid).boss for lid in BOSS_LEVELS]
-        self.assertEqual(kinds, ['bramblebug', 'mole', 'hawk', 'troll', 'king'])
+        self.assertEqual(kinds, ['moose', 'mole', 'eagle', 'troll', 'king'])
         for lid in BOSS_LEVELS:
             w = world(level_mod.load(lid))
             self.assertIsInstance(w.boss, bosses.Boss, lid)
@@ -59,13 +59,22 @@ class Bosses(unittest.TestCase):
         w = enter_arena('1-B')
         w.step(inp())
         self.assertTrue(all(w.rows[y][w.L.arena - 1] == 'S' for y in range(13)))
-        self.assertIn(('banner', 'BRAMBLEBUG'), w.events)
+        self.assertIn(('banner', 'THE GREAT MOOSE'), w.events)
 
     def test_the_camera_stops_at_the_arena(self):
         w = enter_arena('2-B')
         w.P.x = (w.L.len - 3) * T
         run(w, 5)
         self.assertEqual(w.cam, w.L.arena * T)
+
+    def test_once_the_gate_closes_dag_cannot_walk_back_out_of_the_arena(self):
+        w = enter_arena('2-B')
+        w.step(inp())
+        self.assertTrue(w.gate)
+        w.P.x = w.L.arena * T + 4
+        run(w, 60, left=True)
+        self.assertEqual(w.cam, w.L.arena * T)
+        self.assertGreaterEqual(w.P.x, w.cam)
 
     def test_every_boss_pattern_opens_up_for_a_stomp(self):
         for lid in BOSS_LEVELS:
@@ -90,7 +99,7 @@ class Bosses(unittest.TestCase):
         self.assertLess(w.P.vy, 0, 'Dag bounces off')
         self.assertFalse(b.stompable())
 
-    def test_a_leaf_does_one_damage(self):
+    def test_a_snowball_does_one_damage(self):
         w = enter_arena('4-B')
         b = w.boss
         b.state, b.t = 'dazed', 200
@@ -134,7 +143,7 @@ class Bosses(unittest.TestCase):
         w.step(inp())
         self.assertEqual(w.P.size, 1)
 
-    def test_a_hurt_bramblebug_shakes_snails_down_when_it_hits_the_wall(self):
+    def test_a_hurt_moose_shakes_snails_down_when_it_hits_the_wall(self):
         w = enter_arena('1-B')
         b = w.boss
         b.hp = 4

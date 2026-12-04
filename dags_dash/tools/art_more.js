@@ -21,31 +21,36 @@ function eyeAngry(g,x,y,r,col='#ffe45a',dazed=false,t=0){
   else{ell(g,x+r*0.3,y,r*0.45,r*0.6);g.fillStyle=OUT;g.fill();ell(g,x+r*0.45,y-r*0.3,r*0.18,r*0.2);g.fillStyle='#fff';g.fill()}
 }
 
-/* ---------- World 1: Bramblebug, a giant beetle wrapped in thorny brambles ---------- */
+/* ---------- World 1: the Great Moose ---------- */
 // mood: 0 walking, 1 charging (red-eyed), 2 dazed
-function drawBramblebug(g,k,mood){
-  g.save();g.scale(2.6,2.6);
-  const st=Math.sin(k*0.3);
-  for(const [x,p] of [[-4,0],[0,1],[4,0]]){g.save();g.translate(x,-3);g.rotate((p?st:-st)*(mood===1?0.6:0.35));
-    g.beginPath();g.moveTo(0,0);g.lineTo(0.8,3);g.lineTo(2,3);g.strokeStyle=OUT;g.lineWidth=0.9;g.stroke();g.restore()}
-  g.beginPath();g.moveTo(-7,-2.6);g.bezierCurveTo(-7,-10,-2,-12.4,1,-12.2);g.bezierCurveTo(5,-12,7.4,-8,7,-3.4);g.quadraticCurveTo(0,-1.2,-7,-2.6);g.closePath();
-  fs(g,rgrad(g,-1.5,-10,11,['#ffb8c8','#d04a78','#6a1838']),OUT,0.4);
-  ell(g,-2.4,-10,2,0.9,-0.5);g.fillStyle='rgba(255,255,255,.5)';g.fill();
-  // brambles across the shell
-  g.strokeStyle='#2f6a2a';g.lineWidth=0.7;
-  g.beginPath();g.moveTo(-6.6,-4);g.bezierCurveTo(-4,-9,0,-5,2,-10);g.bezierCurveTo(3.5,-12,6,-8,6.6,-5);g.stroke();
-  g.strokeStyle='#4e9a36';g.lineWidth=0.35;g.stroke();
-  for(const [x,y,a] of [[-5.4,-6,-0.8],[-2.6,-7.4,0.4],[0.6,-7.6,-0.6],[2.4,-10.4,0.2],[4.8,-9.6,0.9],[6.2,-6.4,1.4]]){
-    g.save();g.translate(x,y);g.rotate(a);poly(g,[[-0.5,0],[0,-1.8],[0.5,0]]);fs(g,'#f4f0d0',OUT,0.25);g.restore()}
-  ell(g,-1,-9.4,1.2,1.2);fs(g,'#ff5a8a',OUT,0.3);ell(g,-1,-9.4,0.45,0.45);g.fillStyle='#ffe45a';g.fill();
-  // head and horn
-  ell(g,6.4,-4,2.8,2.6);fs(g,'#2a1a40',OUT,0.35);
-  poly(g,[[7.6,-6],[10.6,-9.4],[8.6,-5.2]]);fs(g,'#e8dcc8',OUT,0.3);
-  eyeAngry(g,7.1,-4.4,1.1,mood===1?'#ff4a3a':'#ffe45a',mood===2,k*0.2);
-  g.beginPath();g.moveTo(5.6,-6);g.lineTo(8,-5.2);g.strokeStyle=OUT;g.lineWidth=0.5;g.stroke();
-  if(mood===1){g.fillStyle='rgba(255,255,255,.7)';for(let i=0;i<3;i++){ell(g,-8.4-i*1.6,-2.4-((k*0.5+i)%3)*0.8,0.8+i*0.25,0.7+i*0.2);g.fill()}}
+// the Great Moose, facing right with its feet at (0,0). mood: 0 walking, 1 head down charging, 2 dazed
+function drawMoose(g,k,mood){
+  const st=Math.sin(k*0.3)*(mood===1?0.5:0.3);
+  const leg=(x,a,far)=>{g.save();g.translate(x,-20);g.rotate(a);
+    rrect(g,-1.8,0,3.6,12,1.6);fs(g,far?'#3a2414':'#5a3a22',OUT,0.4);
+    rrect(g,-1.4,11,2.8,8,1.2);fs(g,far?'#5a4a3a':'#8a7a66',OUT,0.4);
+    rrect(g,-1.8,18.4,3.8,1.8,0.6);fs(g,'#1e140c');g.restore()};
+  leg(-12,st,true);leg(12,-st,true);
+  // body with the shoulder hump
+  g.beginPath();g.moveTo(-18,-22);g.bezierCurveTo(-20,-32,-10,-36,2,-35);g.bezierCurveTo(10,-40,18,-36,19,-28);g.bezierCurveTo(20,-20,14,-17,0,-17);g.bezierCurveTo(-12,-17,-17,-18,-18,-22);g.closePath();
+  fs(g,rgrad(g,2,-34,26,['#8a5e3a','#5e3c22','#3a2414']),OUT,0.6);
+  poly(g,[[-19,-28],[-22,-24],[-18,-23]]);fs(g,'#3a2414',OUT,0.4);
+  leg(-9,-st,false);leg(15,st,false);
+  // head: lowered for a charge
+  g.save();g.translate(17,-30);g.rotate(mood===1?0.75:0.15);
+  rrect(g,-2,-5,8,10,3);fs(g,'#5e3c22',OUT,0.5);
+  g.beginPath();g.moveTo(3,-5);g.bezierCurveTo(10,-6,15,-2,15,3);g.bezierCurveTo(15,7,11,8,7,7);g.lineTo(3,5);g.closePath();fs(g,grad(g,0,-6,0,8,['#7a5232','#4a2e1a']),OUT,0.5);
+  ell(g,13,4.4,1.1,0.8);g.fillStyle='#1e140c';g.fill();
+  g.beginPath();g.moveTo(5,6);g.quadraticCurveTo(5.6,12,3.4,13);g.quadraticCurveTo(2.4,10,3,6);fs(g,'#4a2e1a',OUT,0.4);
+  eyeAngry(g,7.6,-1.6,1.3,mood===1?'#ff4a3a':'#fff0c0',mood===2,k*0.2);
+  // palmate antlers
+  for(const far of [1,0]){g.save();g.translate(far?1:3,-5);g.scale(far?0.85:1,1);
+    g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(-3,-3,-8,-4);g.lineTo(-10,-8);g.lineTo(-8,-6.6);g.lineTo(-7,-10);g.lineTo(-5.6,-6.4);g.lineTo(-4,-9.6);g.lineTo(-3,-5.6);
+    g.lineTo(-1,-8.4);g.lineTo(-0.4,-4.6);g.lineTo(1.6,-7);g.lineTo(1.4,-3);g.lineTo(3,-1.6);g.closePath();
+    fs(g,far?'#b8a684':grad(g,0,-10,0,0,['#f4ead0','#d0bc94']),OUT,0.45);g.restore()}
   g.restore();
-  if(mood===2){g.save();g.translate(18,-24);dazeStars(g,k*0.12,9);g.restore()}
+  if(mood===1){g.fillStyle='rgba(255,255,255,.7)';for(let i=0;i<3;i++){ell(g,-22-i*4,-4-((k*0.5+i)%3)*2,2+i*0.6,1.8+i*0.5);g.fill()}}
+  if(mood===2){g.save();g.translate(22,-44);dazeStars(g,k*0.12,9);g.restore()}
 }
 
 /* ---------- World 2: Glimmer Mole, a miner mole with a crystal lamp ---------- */
@@ -85,25 +90,25 @@ function drawMound(g,k){
 }
 function drawShard(g,rot){g.save();g.rotate(rot);poly(g,[[-1.6,0],[0,-4.4],[1.6,0],[0,4.4]]);fs(g,grad(g,-2,-4,2,4,['#e0fff8','#5ef0d0','#2a8a9a']),OUT,0.4);g.restore()}
 
-/* ---------- World 3: Dusk Hawk ---------- */
+/* ---------- World 3: the Sea Eagle ---------- */
 // pose: 0..3 flapping, 4 swooping (wings swept back), 5 landed
-function drawHawk(g,k,pose,dazed){
+function drawEagle(g,k,pose,dazed){
   g.save();g.translate(0,-14);
   const wingUp=pose<4?Math.sin(pose*TAU/4):0;
   const wing=(far)=>{g.save();g.translate(-2,-4);
     if(pose===4)g.rotate(far?2.6:2.8);else if(pose===5)g.rotate(far?2.2:2.4);else g.rotate(-0.4-wingUp*0.9+(far?-0.2:0));
     g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(8,-10,18,-8);g.lineTo(15,-5);g.lineTo(17,-3);g.lineTo(13,-1);g.lineTo(14,1.5);g.quadraticCurveTo(6,2,0,3);g.closePath();
-    fs(g,grad(g,0,-8,0,3,far?['#6a3a6a','#3a1838']:['#b06aa0','#6a2a5a']),OUT,0.5);g.restore()};
+    fs(g,grad(g,0,-8,0,3,far?['#5a3e26','#2e1e12']:['#8a6440','#4a321e']),OUT,0.5);g.restore()};
   wing(true);
   // tail
-  poly(g,[[-10,1],[-19,4],[-18,7],[-9,5]]);fs(g,'#6a2a5a',OUT,0.5);
+  poly(g,[[-10,1],[-19,3],[-19,8],[-9,5]]);fs(g,'#f8f6ee',OUT,0.5);
   // body
-  ell(g,0,0,11,7.5,pose===4?0.35:0);fs(g,rgrad(g,-2,-4,13,['#ffb880','#d0607a','#5a2458']),OUT,0.6);
-  ell(g,3,3,6,3.5,pose===4?0.35:0);fs(g,'#ffe0b8');
+  ell(g,0,0,11,7.5,pose===4?0.35:0);fs(g,rgrad(g,-2,-4,13,['#a88058','#6a4a2c','#3a2614']),OUT,0.6);
+  ell(g,3,3,6,3.5,pose===4?0.35:0);fs(g,'#8a6a48');
   wing(false);
   // head
-  ell(g,10,-5,5.5,5);fs(g,'#f4e0c8',OUT,0.5);
-  poly(g,[[14,-6],[19.5,-3.5],[15.5,-1.5]]);fs(g,'#ffc040',OUT,0.4);
+  ell(g,10,-5,5.5,5);fs(g,'#fbf8ec',OUT,0.5);
+  g.beginPath();g.moveTo(14,-7);g.quadraticCurveTo(20,-7,20,-3);g.quadraticCurveTo(18.6,-3.6,17.6,-2.6);g.lineTo(14.6,-2);g.closePath();fs(g,'#ffc830',OUT,0.4);
   g.beginPath();g.moveTo(8.6,-8.6);g.lineTo(13.4,-7.4);g.strokeStyle=OUT;g.lineWidth=0.7;g.stroke();
   eyeAngry(g,12,-6,1.3,'#ffe45a',dazed,k*0.2);
   // talons
@@ -117,8 +122,8 @@ function drawEgg(g,cracked){ell(g,0,-4,3.2,4.2);fs(g,grad(g,0,-8,0,0,['#fff8e8',
   if(cracked){g.beginPath();g.moveTo(-3,-4);g.lineTo(-1.5,-5);g.lineTo(0,-3.6);g.lineTo(1.4,-5);g.lineTo(3,-4);g.strokeStyle=OUT;g.lineWidth=0.4;g.stroke()}}
 
 /* ---------- Worlds 4 and 5: the trolls ---------- */
-const TROLL={skin:'#7a9a62',skinD:'#4a6a3e',skinL:'#a8c88a',hair:'#3e5a2a',moss:'#6ab04a',cloth:'#7a5a3a',clothD:'#4a3420',nose:'#8aaa6a',tusk:'#f4eedc',eye:'#ffe45a'};
-const KING={skin:'#8ab0d0',skinD:'#4a6a90',skinL:'#c8e0f4',hair:'#f4fbff',moss:'#d8ecff',cloth:'#5a3a7a',clothD:'#2e1a48',nose:'#9ac0e0',tusk:'#ffffff',eye:'#ff6a4a'};
+const TROLL={skin:'#8a7a62',skinD:'#54483a',skinL:'#b4a488',hair:'#3a3024',moss:'#5e9a44',cloth:'#6a4a30',clothD:'#3e2a1a',nose:'#9a8466',tusk:'#f4eedc',eye:'#ffe45a'};
+const KING={skin:'#8a96a6',skinD:'#4e5868',skinL:'#c4ccd8',hair:'#f4fbff',moss:'#d8ecff',cloth:'#1d2f63',clothD:'#111c40',nose:'#9aa6b6',tusk:'#ffffff',eye:'#ff6a4a'};
 // pose: 'walk' (t = stride), 'raise' (arms up holding something), 'pound' (crouched after landing), 'dazed'
 function drawTroll(g,pose,t,k,pal,king){
   g.lineJoin=g.lineCap='round';
@@ -186,10 +191,10 @@ function drawPlatform(g,th){
 function moreSprites(sprite,range){
   sprite('mitten',[-8,-8,8,8],range(8,i=>g=>drawMitten(g,i*TAU/8)));
   // bosses (facing right, feet at the anchor)
-  const BB=[-36,-44,36,2];
-  sprite('bramble_walk',BB,range(6,i=>g=>drawBramblebug(g,i*(TAU/0.3)/6,0)));
-  sprite('bramble_charge',BB,range(6,i=>g=>drawBramblebug(g,i*(TAU/0.3)/6,1)));
-  sprite('bramble_dazed',BB,range(8,i=>g=>drawBramblebug(g,i*(TAU/0.12)/8,2)));
+  const BB=[-36,-56,44,2];
+  sprite('moose_walk',BB,range(6,i=>g=>drawMoose(g,i*(TAU/0.3)/6,0)));
+  sprite('moose_charge',BB,range(6,i=>g=>drawMoose(g,i*(TAU/0.3)/6,1)));
+  sprite('moose_dazed',BB,range(8,i=>g=>drawMoose(g,i*(TAU/0.12)/8,2)));
   const MB=[-24,-40,24,2];
   sprite('mole_idle',MB,range(6,i=>g=>drawMole(g,i*(TAU/0.15)/6,0,false)));
   sprite('mole_throw',MB,[g=>drawMole(g,0,1,false)]);
@@ -197,9 +202,9 @@ function moreSprites(sprite,range){
   sprite('mound',[-16,-12,16,2],range(6,i=>g=>drawMound(g,i*TAU/6)));
   sprite('shard',[-6,-6,6,6],range(6,i=>g=>drawShard(g,i*TAU/12)));
   const HB=[-32,-38,32,4];
-  sprite('hawk_fly',HB,range(4,i=>g=>drawHawk(g,0,i,false)));
-  sprite('hawk_swoop',HB,[g=>drawHawk(g,0,4,false)]);
-  sprite('hawk_landed',HB,range(8,i=>g=>drawHawk(g,i*(TAU/0.12)/8,5,true)));
+  sprite('eagle_fly',HB,range(4,i=>g=>drawEagle(g,0,i,false)));
+  sprite('eagle_swoop',HB,[g=>drawEagle(g,0,4,false)]);
+  sprite('eagle_landed',HB,range(8,i=>g=>drawEagle(g,i*(TAU/0.12)/8,5,true)));
   sprite('egg',[-5,-10,5,1],[g=>drawEgg(g,false)]);
   for(const [name,pal,king] of [['troll',TROLL,false],['king',KING,true]]){
     const B=[-34,-76,34,2];

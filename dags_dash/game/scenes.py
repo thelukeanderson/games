@@ -146,10 +146,10 @@ class TitleScene(Scene):
         r = self.r
         r.text(surf, "DAG'S", W / 2, 24, GOLD, 'center', 18)
         r.text(surf, 'DASH', W / 2, 40, ORANGE, 'center', 42)
-        r.text(surf, 'A little Norwegian man, five worlds, one long run home.', W / 2, 94, (255, 255, 255), 'center', 8.5)
+        r.text(surf, 'A little Norwegian man, five worlds, one long run home to his hytte.', W / 2, 94, (255, 255, 255), 'center', 8.5)
         self.menu.draw(surf, 122, 17, 11)
         pad = self.c.pad_name()
-        hint = 'D-PAD MOVE    A JUMP / CHOOSE    B RUN / BACK' if pad else 'ARROWS MOVE    Z JUMP    X RUN / LEAVES    ENTER PAUSE'
+        hint = 'D-PAD MOVE    UP / A JUMP    B RUN / SNOWBALLS' if pad else 'ARROWS MOVE    UP / Z JUMP    X RUN / SNOWBALLS    ENTER PAUSE'
         r.text(surf, hint, W / 2, 196, SOFT, 'center', 7)
         r.text(surf, 'F FULLSCREEN    M MUTE' if not pad else 'CONTROLLER: ' + pad[:28].upper(), W / 2, 210, GREY, 'center', 6.5)
 
@@ -346,6 +346,7 @@ class MapScene(Scene):
             surf.set_clip(None)
             r.text(surf, f'WORLD {w.num}', x0 + 10, 40, (255, 255, 255), size=8)
             r.text(surf, w.name.upper(), x0 + 10, 50, GOLD, size=10)
+            r.text(surf, w.norsk, x0 + 10, 62, (255, 255, 255), size=7)
         # the path
         order = campaign.ORDER
         for a, b in zip(order, order[1:]):
@@ -376,7 +377,7 @@ class MapScene(Scene):
             r.dot(surf, x - rad * 0.3, y - rad * 0.3, rad * 0.35, (255, 255, 255, 140))
             if boss and not done:
                 w = campaign.world_of(lid)
-                art = {'1': 'bramble_walk', '2': 'mole_idle', '3': 'hawk_fly', '4': 'troll_walk', '5': 'king_walk'}[lid[0]]
+                art = {'1': 'moose_walk', '2': 'mole_idle', '3': 'eagle_fly', '4': 'troll_walk', '5': 'king_walk'}[lid[0]]
                 img, ax, ay = self.game.assets.sprite(art).get(0, True)
                 small = getattr(self, '_icons', {}).get(art)
                 if small is None:
@@ -443,7 +444,7 @@ class CardScene(Scene):
             r.text(surf, w.boss_name.upper(), W / 2, 80, (255, 255, 255), 'center', 20)
         else:
             r.text(surf, 'WORLD ' + self.L.name, W / 2, 74, (255, 255, 255), 'center', 22)
-        r.text(surf, w.name.upper(), W / 2, 108, DIM, 'center', 10)
+        r.text(surf, w.name.upper() + '  ·  ' + w.norsk, W / 2, 108, DIM, 'center', 10)
         r.sprite(surf, 'hero_card_walk', int(self.game.frame * 0.15 / TAU * 8 * 2), W / 2 - 14, 165)
         r.text(surf, '× ' + str(self.game.slot['lives']), W / 2 + 4, 141, ORANGE, 'left', 13)
 
@@ -725,7 +726,7 @@ class EndingScene(Scene):
         r = self.r
         slot = self.game.slot
         r.text(surf, 'DAG MADE IT HOME!', W / 2, 30, GOLD, 'center', 20)
-        r.text(surf, 'The Troll King is beaten and the hut is warm.', W / 2, 60, (255, 255, 255), 'center', 9)
+        r.text(surf, 'The Mountain King is beaten and the hytte is warm.', W / 2, 60, (255, 255, 255), 'center', 9)
         r.text(surf, f'SCORE  {slot["score"]}', W / 2, 80, (255, 255, 255), 'center', 10)
         m = saves.mitten_count(slot)
         r.text(surf, f'MITTENS FOUND  {m} / {campaign.MITTENS_PER_LEVEL * 20}', W / 2, 96, DIM, 'center', 9)

@@ -2,8 +2,8 @@
 
 Every boss waits until the camera has stopped at its arena, shows its name, then runs a
 simple pattern of states. Each pattern has a moment where the boss is open to attack
-(usually dazed with stars over its head): stomping it then does 2 damage, and a leaf or a
-kicked shell does 1. A hit makes it flash and briefly shrug off further hits.
+(usually dazed with stars over its head): stomping it then does 2 damage, and a snowball or
+a kicked shell does 1. A hit makes it flash and briefly shrug off further hits.
 """
 import math
 
@@ -55,7 +55,7 @@ class Boss(Body):
     hp_max = 6
     w = h = 32
     STOMP = ()        # states where a stomp hurts it
-    SOFT = ()         # states where leaves and shells hurt it
+    SOFT = ()         # states where snowballs and shells hurt it
     SAFE = ()         # states where bumping into it does not hurt Dag
 
     def __init__(self, cx, feet):
@@ -162,12 +162,13 @@ class Boss(Body):
         raise NotImplementedError
 
 
-class Bramblebug(Boss):
-    """World 1: a giant beetle in brambles. Walks, paws the ground, charges at Dag and is
-    dazed when it rams the wall. Once hurt, the crash shakes snails down from the trees."""
-    name = 'BRAMBLEBUG'
+class Moose(Boss):
+    """World 1: the Great Moose. Walks, paws the ground, lowers its antlers and charges at
+    Dag, and is dazed when it rams the wall. Once hurt, the crash shakes snails down from
+    the birches."""
+    name = 'THE GREAT MOOSE'
     hp_max = 6
-    w, h = 40, 30
+    w, h = 40, 34
     STOMP = ('walk', 'windup', 'dazed')
     SOFT = ('walk', 'windup', 'dazed')
     SAFE = ('dazed',)
@@ -213,16 +214,16 @@ class Bramblebug(Boss):
     def sprite(self, world):
         jig = math.sin(self.anim * 1.3) * 1.5 if self.state == 'windup' else 0
         if self.state == 'dazed':
-            return 'bramble_dazed', int(self.anim / 4), self.face, False, 0
+            return 'moose_dazed', int(self.anim / 4), self.face, False, 0
         if self.state in ('charge', 'windup'):
-            return 'bramble_charge', int(self.anim / (2 if self.state == 'charge' else 5)), self.face, False, jig
-        return 'bramble_walk', int(self.anim / 4), self.face, self.state == 'defeated', 0
+            return 'moose_charge', int(self.anim / (2 if self.state == 'charge' else 5)), self.face, False, jig
+        return 'moose_walk', int(self.anim / 4), self.face, self.state == 'defeated', 0
 
 
 class GlimmerMole(Boss):
     """World 2: burrows towards Dag as a moving mound, bursts up under him, hurls crystal
     shards, then stands catching its breath before digging back down."""
-    name = 'GLIMMER MOLE'
+    name = 'THE GLIMMER MOLE'
     hp_max = 6
     w, h = 26, 28
     STOMP = ('up', 'throw', 'rest')
@@ -297,10 +298,10 @@ class GlimmerMole(Boss):
         return 'mole_idle', int(self.anim / 5), self.face, self.state == 'defeated', sink
 
 
-class DuskHawk(Boss):
-    """World 3: circles high above dropping eggs, then dives at Dag. If it misses it
-    tumbles into the ground and sits dazed for a moment."""
-    name = 'DUSK HAWK'
+class SeaEagle(Boss):
+    """World 3: a white-headed sea eagle. Circles high above dropping eggs, then dives at
+    Dag. If it misses it tumbles into the ground and sits dazed for a moment."""
+    name = 'THE SEA EAGLE'
     hp_max = 6
     w, h = 34, 24
     STOMP = ('landed',)
@@ -365,16 +366,16 @@ class DuskHawk(Boss):
 
     def sprite(self, world):
         if self.state == 'landed':
-            return 'hawk_landed', int(self.anim / 4), self.face, False, 0
+            return 'eagle_landed', int(self.anim / 4), self.face, False, 0
         if self.state == 'swoop':
-            return 'hawk_swoop', 0, self.face, False, 0
-        return 'hawk_fly', int(self.anim / 6), self.face, self.state == 'defeated', 0
+            return 'eagle_swoop', 0, self.face, False, 0
+        return 'eagle_fly', int(self.anim / 6), self.face, self.state == 'defeated', 0
 
 
 class ForestTroll(Boss):
     """World 4: lumbers after Dag throwing rolling logs, then leaps and slams the ground,
     sending shockwaves both ways. The slam leaves it dazed."""
-    name = 'FOREST TROLL'
+    name = 'THE FOREST TROLL'
     hp_max = 8
     w, h = 36, 60
     STOMP = ('dazed',)
@@ -455,10 +456,11 @@ class ForestTroll(Boss):
         return base + '_walk', frame, self.face, self.state == 'defeated', 0
 
 
-class TrollKing(ForestTroll):
-    """World 5, the last boss: throws bouncing snowballs and makes icicles rain when he
-    slams. Below half health he gets angry and leaps straight at Dag, twice in a row."""
-    name = 'THE TROLL KING'
+class MountainKing(ForestTroll):
+    """World 5, the last boss: the Mountain King of Jotunheimen. Throws bouncing snowballs
+    and makes icicles rain when he slams. Below half health he gets angry and leaps straight
+    at Dag, twice in a row."""
+    name = 'THE MOUNTAIN KING'
     hp_max = 12
     wave = 'wave_snow'
     art = 'king'
@@ -499,7 +501,7 @@ class TrollKing(ForestTroll):
             self.vx = max(-3, min(3, (world.P.x - self.x) / 45))
 
 
-BOSSES = {'bramblebug': Bramblebug, 'mole': GlimmerMole, 'hawk': DuskHawk, 'troll': ForestTroll, 'king': TrollKing}
+BOSSES = {'moose': Moose, 'mole': GlimmerMole, 'eagle': SeaEagle, 'troll': ForestTroll, 'king': MountainKing}
 
 
 def make(kind, x, feet):

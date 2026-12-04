@@ -57,7 +57,7 @@ def stand(w, tx, size=0):
     return P
 
 
-def beetle(x, y, kind='beetle'):
+def critter(x, y, kind='lemming'):
     return Body(x, y, 14, 14, type=kind, vx=-0.5, state='walk', active=True, t=0, grace=0, chain=0)
 
 

@@ -12,7 +12,7 @@ const STAND_K=i=>10+i*(TAU/0.25)/8;            // one full flop of the hat over 
 for(const [name,pal,sc,box] of [
   ['hero_small',PAL_HERO,0.92,[-10,-19,10,2]],
   ['hero_big',PAL_HERO,1.4,[-14,-28,14,2]],
-  ['hero_leaf',PAL_LEAF,1.4,[-14,-28,14,2]],
+  ['hero_frost',PAL_FROST,1.4,[-14,-28,14,2]],
   ['hero_card',PAL_HERO,1.8,[-18,-36,18,2]]]){
   const at=fn=>g=>{g.scale(sc,sc);fn(g)};
   sprite(name+'_stand',box,range(8,i=>at(g=>drawHero(g,'stand',0,STAND_K(i),pal))));
@@ -22,20 +22,20 @@ for(const [name,pal,sc,box] of [
   sprite(name+'_skid',box,[at(g=>drawHero(g,'skid',0,STAND_K(0),pal))]);
 }
 // --- enemies and items ---
-sprite('beetle_walk',[-11,-14,11,2],range(6,i=>g=>drawBeetle(g,i*(TAU/0.3)/6,false)));
-sprite('beetle_flat',[-11,-14,11,2],[g=>drawBeetle(g,0,true)]);
+sprite('lemming_walk',[-11,-14,11,2],range(6,i=>g=>drawLemming(g,i*(TAU/0.3)/6,false)));
+sprite('lemming_flat',[-11,-14,11,2],[g=>drawLemming(g,0,true)]);
 sprite('snail_walk',[-10,-15,10,2],range(6,i=>g=>drawSnail(g,i*(TAU/0.2)/6)));
 sprite('shell',[-8,-12,8,2],range(8,i=>g=>drawShell(g,i*TAU/8)));
 sprite('shell_twitch',[-8,-12,8,2],[g=>{ell(g,0,-1,6,1.8);fs(g,'#8ad060');drawShell(g,0)}]);
-sprite('spiky_walk',[-12,-15,12,2],range(6,i=>g=>drawSpiky(g,i*(TAU/0.3)/6)));
+sprite('hedgehog_walk',[-12,-15,12,2],range(6,i=>g=>drawHedgehog(g,i*(TAU/0.3)/6)));
 sprite('berry',[-7,-16,7,1],[g=>drawBerry(g)]);
-sprite('flower',[-8,-16,8,1],range(12,i=>g=>drawFlowerF(g,i/12*Math.PI/2,Math.floor(i/2)%2)));
+sprite('crystal',[-8,-16,8,1],range(12,i=>g=>drawCrystalF(g,i/12*Math.PI/3,Math.floor(i/2)%2)));
 sprite('gem',[-6,-7,6,7],range(12,i=>g=>drawGem(g,0,0,i*TAU/12)));
-sprite('leaf',[-7,-6,7,6],range(8,i=>g=>drawLeaf(g,i*(TAU/0.3)/8)));
+sprite('snowshot',[-5,-5,5,5],range(8,i=>g=>drawSnowShot(g,i*TAU/8)));
 // --- goal ---
 sprite('pole',[-5,-10*T-7,5,1],[g=>drawPole(g)]);
 for(const [name,th] of Object.entries(THEMES)){
-  sprite('pennant_'+name,[-21,-2,1,17],range(8,i=>g=>drawPennant(g,i*TAU/8,th.banner)));
+  sprite('pennant_'+name,[-23,-4,1,18],range(8,i=>g=>drawPennant(g,i*TAU/8,th.banner)));
   sprite('hut_'+name,[-8,-73,72,1],[g=>drawHut(g,th)]);
   sprite('debris_'+name,[-4,-4,4,4],[g=>drawDebris(g,th)]);
 }

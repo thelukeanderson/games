@@ -1,9 +1,9 @@
-# Dag's Dash level 3-B: Dusk Hawk. Boss: dodge the eggs, then stomp the Dusk Hawk when it crashes after a dive.
+# Dag's Dash level 3-B: The Sea Eagle. Boss: dodge the eggs, then stomp the Sea Eagle when it crashes after a dive.
 name = 3-B
 theme = dusk
 time = 300
 start = 3
-boss = hawk
+boss = eagle
 arena = 36
 [map]
 ........................................................

@@ -38,11 +38,16 @@ class Campaign(unittest.TestCase):
         self.assertEqual(campaign.next_level('1-4'), '1-B')
         self.assertIsNone(campaign.next_level('5-B'))
 
+    def test_every_world_has_a_norwegian_name(self):
+        for w in campaign.WORLDS:
+            self.assertTrue(w.norsk)
+            self.assertNotEqual(w.norsk, w.name)
+
 
 class LevelFiles(unittest.TestCase):
     def test_entities_are_read_from_the_map_and_leave_empty_tiles(self):
-        L = flat_level(rows={12: '...b.s.k.*'})
-        self.assertEqual([(t, x) for t, x, _ in L.ents], [('beetle', 3), ('snail', 5), ('spiky', 7), ('mitten', 9)])
+        L = flat_level(rows={12: '...l.s.h.*'})
+        self.assertEqual([(t, x) for t, x, _ in L.ents], [('lemming', 3), ('snail', 5), ('hedgehog', 7), ('mitten', 9)])
         self.assertEqual(L.rows[12][3], ' ')
 
     def test_unknown_characters_and_settings_are_reported(self):

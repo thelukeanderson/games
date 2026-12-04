@@ -1,6 +1,10 @@
 <!doctype html>
 <html><head><meta charset="utf-8"><title>Dag's Dash art export</title></head>
 <body>exporting…
+<script>
+// a syntax error in the art scripts would otherwise just hang the export until it times out
+let failed=false;window.onerror=(msg,src,line,col)=>{if(failed)return;failed=true;fetch('/done',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({error:`${msg} (${src}:${line}:${col})`})})};
+</script>
 <script src="art.js"></script>
 <script src="art_more.js"></script>
 <script src="export.js"></script>

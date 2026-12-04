@@ -5,6 +5,7 @@ throw / back), START (pause) and BACK (Esc on a keyboard). Everything can be pla
 D-pad and two buttons; a pad with no Start button pauses with DOWN + A + B together.
 
 Keyboard: arrows or WASD move, Z / Space / K is A, X / Shift / J is B, Enter or P is START.
+While playing, Up (arrow, W or D-pad) jumps too.
 A joystick's D-pad may report as a hat or as its first two axes; both work. Its buttons are
 numbered differently on every cheap pad, so which number is A, B and START is a setting,
 which the Controller screen in Options can set by asking you to press each one.
@@ -140,8 +141,11 @@ class Controls:
         i = Input()
         i.left, i.right = self.held('LEFT'), self.held('RIGHT')
         i.up, i.down = self.held('UP'), self.held('DOWN')
-        i.jump, i.run = self.held('A'), self.held('B')
-        i.jump_pressed, i.run_pressed = self.was_pressed('A'), self.was_pressed('B')
+        # Up jumps as well as A, on the keyboard and the D-pad
+        i.jump = self.held('A') or self.held('UP')
+        i.run = self.held('B')
+        i.jump_pressed = self.was_pressed('A') or self.was_pressed('UP')
+        i.run_pressed = self.was_pressed('B')
         return i
 
     def pad_name(self):

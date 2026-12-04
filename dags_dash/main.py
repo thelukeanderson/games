@@ -6,7 +6,7 @@
     python3 main.py --scale 2       draw at 2 pixels per game unit: lighter, for a Raspberry Pi
     python3 main.py --level 3-2     jump straight into a level (for testing; nothing is saved)
 
-Keys: arrows / WASD move, Z or Space jumps, X or Shift runs and throws leaves, Enter pauses,
+Keys: arrows / WASD move, Up, Z or Space jumps, X or Shift runs and throws snowballs, Enter pauses,
 M mutes, F fullscreen, F3 shows frames per second. A USB gamepad works too: D-pad, A and B.
 Needs Python 3.9+ and pygame 2 (pip install pygame, or apt install python3-pygame).
 """

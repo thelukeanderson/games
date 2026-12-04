@@ -10,7 +10,7 @@ per tile, read left to right. Tiles:
 
 Things placed on the map (the tile under them is empty):
 
-    b  beetle           s  snail            k  spiky thornback    *  mitten (three per level)
+    l  lemming          s  snail            h  hedgehog (never stomp it)    *  mitten (three per level)
     =  platform moving left and right       |  platform moving up and down
     y  icicle/stalactite that drops when Dag walks under it
     X  where a boss starts
@@ -25,7 +25,7 @@ import os
 from . import paths
 from .consts import ROWS
 
-ENTITIES = {'b': 'beetle', 's': 'snail', 'k': 'spiky', '*': 'mitten', '=': 'platform_h', '|': 'platform_v',
+ENTITIES = {'l': 'lemming', 's': 'snail', 'h': 'hedgehog', '*': 'mitten', '=': 'platform_h', '|': 'platform_v',
             'y': 'icicle', 'X': 'boss'}
 TILES = set('GBPMUSI?C[]{} ')
 THEMES = ('meadow', 'cave', 'dusk', 'night', 'snow')

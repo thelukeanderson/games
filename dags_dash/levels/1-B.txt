@@ -1,9 +1,9 @@
-# Dag's Dash level 1-B: Bramblebug. Boss: stomp the Bramblebug while it is dazed after ramming the wall.
+# Dag's Dash level 1-B: The Great Moose. Boss: stomp the Great Moose while it is dazed after ramming the wall.
 name = 1-B
 theme = meadow
 time = 300
 start = 3
-boss = bramblebug
+boss = moose
 arena = 36
 [map]
 ........................................................

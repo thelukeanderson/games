@@ -4,9 +4,13 @@ A platformer campaign about Dag, a little Norwegian man running home. It started
 `pips_dash/Pips-Dash.html` (still playable in a browser) and was rewritten in Python and pygame,
 so it runs as a native game, keeps your progress and can grow.
 
-**The game:** five worlds (Sunny Meadow, Crystal Cavern, Sunset Heights, Moonlit Woods,
-Frostbite Peaks), each with four levels and a boss. That's 20 levels and 5 bosses in all,
-three hidden mittens per level, a world map and three save slots.
+**The game:** five Norwegian worlds, each with four levels and a boss: the Fjord Meadows
+(the Great Moose), the Troll Caves (the Glimmer Mole), the Midnight Sun Cliffs (the Sea
+Eagle), the Northern Lights Forest (the Forest Troll) and Jotunheimen (the Mountain King,
+fought to Grieg's *In the Hall of the Mountain King*). That's 20 levels and 5 bosses in all,
+three hidden mittens per level, a world map and three save slots. A waffle heart makes Dag
+big; a frost crystal lets him throw snowballs that bounce along the ground. Lemmings and
+snails can be stomped; hedgehogs can't.
 
 ## Playing
 
@@ -19,8 +23,9 @@ python3 main.py --level 2-3 # jump into one level to try it (nothing is saved)
 | | Keyboard | Gamepad |
 |---|---|---|
 | Move | Arrows / WASD | D-pad |
-| Jump, choose | Z / Space | A |
-| Run, throw leaves, back | X / Shift | B |
+| Jump | Up / Z / Space | Up / A |
+| Choose (menus) | Z / Space / Enter | A |
+| Run, throw snowballs, back | X / Shift | B |
 | Pause | Enter / Esc | Start (or Down + A + B) |
 | Fullscreen / mute / FPS | F / M / F3 | |
 
@@ -56,7 +61,7 @@ unit (the screen is 320 × 240 units): 3 by default, and 2 is lighter for a Rasp
 ### Making levels
 
 Levels are plain text, so you can edit them in any text editor. `level.py` explains every
-character (`G` ground, `B` brick, `?` gem box, `b` beetle, `=` moving platform, `*` mitten, ...).
+character (`G` ground, `B` brick, `?` gem box, `l` lemming, `h` hedgehog, `=` moving platform, `*` mitten, ...).
 After editing, run
 
 ```

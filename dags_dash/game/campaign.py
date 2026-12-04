@@ -3,14 +3,15 @@
 A level opens once the one before it is cleared; a world's boss guards the next world."""
 from collections import namedtuple
 
-World = namedtuple('World', 'num name theme levels boss boss_name')
+World = namedtuple('World', 'num name norsk theme levels boss boss_name')
 
+# each world's English name, its Norwegian name, and the art theme its levels use
 WORLDS = [
-    World(1, 'Sunny Meadow', 'meadow', ['1-1', '1-2', '1-3', '1-4'], '1-B', 'Bramblebug'),
-    World(2, 'Crystal Cavern', 'cave', ['2-1', '2-2', '2-3', '2-4'], '2-B', 'Glimmer Mole'),
-    World(3, 'Sunset Heights', 'dusk', ['3-1', '3-2', '3-3', '3-4'], '3-B', 'Dusk Hawk'),
-    World(4, 'Moonlit Woods', 'night', ['4-1', '4-2', '4-3', '4-4'], '4-B', 'Forest Troll'),
-    World(5, 'Frostbite Peaks', 'snow', ['5-1', '5-2', '5-3', '5-4'], '5-B', 'the Troll King'),
+    World(1, 'Fjord Meadows', 'Fjordengene', 'meadow', ['1-1', '1-2', '1-3', '1-4'], '1-B', 'the Great Moose'),
+    World(2, 'Troll Caves', 'Trollgrottene', 'cave', ['2-1', '2-2', '2-3', '2-4'], '2-B', 'the Glimmer Mole'),
+    World(3, 'Midnight Sun Cliffs', 'Midnattssola', 'dusk', ['3-1', '3-2', '3-3', '3-4'], '3-B', 'the Sea Eagle'),
+    World(4, 'Northern Lights Forest', 'Nordlysskogen', 'night', ['4-1', '4-2', '4-3', '4-4'], '4-B', 'the Forest Troll'),
+    World(5, 'Jotunheimen', 'Home of the Giants', 'snow', ['5-1', '5-2', '5-3', '5-4'], '5-B', 'the Mountain King'),
 ]
 ORDER = [lid for w in WORLDS for lid in w.levels + [w.boss]]
 MITTENS_PER_LEVEL = 3
