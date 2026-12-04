@@ -1,12 +1,13 @@
-"""Player settings: volumes, fullscreen and controller buttons, kept between runs."""
+"""Player settings: volumes, fullscreen, look and controller buttons, kept between runs."""
 import os
 
-from . import paths, storage
+from . import looks, paths, storage
 
 DEFAULTS = {
     'music': 7,          # 0..10
     'sfx': 8,            # 0..10
     'fullscreen': False,
+    'theme': looks.DEFAULT,   # the look: norway, colorful or dark
     'scale': 3,          # pixels per game unit the game is drawn at (2 is lighter for a Raspberry Pi)
     'pad': {'A': 1, 'B': 2, 'START': 9, 'SELECT': 8},   # joystick button numbers (a common USB SNES-style pad)
 }
@@ -25,6 +26,8 @@ def load():
                 s[k] = max(0, min(10, raw[k]))
         if isinstance(raw.get('fullscreen'), bool):
             s['fullscreen'] = raw['fullscreen']
+        if raw.get('theme') in looks.LOOKS:
+            s['theme'] = raw['theme']
         if raw.get('scale') in (1, 2, 3, 4):
             s['scale'] = raw['scale']
         if isinstance(raw.get('pad'), dict):

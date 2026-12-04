@@ -188,6 +188,67 @@ function drawPlatform(g,th){
   g.fillStyle='rgba(255,255,255,.4)';g.fillRect(2,1,44,0.8);
   g.fillStyle=th.sDark;for(const x of [8,24,40]){ell(g,x,4,1.1,1.1);g.fill()}}
 
+
+/* ---------- classic platformer extras: star, extra life, springboard, salmon ---------- */
+// the Selbu star (selburose): the eight-pointed rose from Norwegian knitting, in gold. It
+// pulses with phase k. Its feet (bottom) are at (0,0).
+function drawSelbuStar(g,k){
+  g.save();g.translate(0,-7.5);
+  const glow=0.5+0.5*Math.sin(k);
+  g.fillStyle=rgrad(g,0,0,9,[`rgba(255,240,150,${0.55+0.3*glow})`,'rgba(255,220,90,0)']);g.fillRect(-9,-9,18,18);
+  // eight diamond petals around the centre
+  for(let i=0;i<8;i++){g.save();g.rotate(i*TAU/8);
+    poly(g,[[0,-0.8],[-1.9,-3.6],[0,-7.2],[1.9,-3.6]]);fs(g,grad(g,0,-7,0,0,['#fff6c0','#ffd040','#d08a10']),'#6a3a08',0.45);
+    g.restore()}
+  // the knitted centre: a small square on its point with a dot
+  poly(g,[[0,-2.2],[2.2,0],[0,2.2],[-2.2,0]]);fs(g,'#c8202e','#6a3a08',0.4);
+  ell(g,0,0,0.8,0.8);g.fillStyle='#ffffff';g.fill();
+  // a twinkle that moves round the tips
+  const a=k*0.5;g.fillStyle=`rgba(255,255,255,${0.5+0.5*glow})`;ell(g,Math.sin(a)*5,-Math.cos(a)*5,0.9,0.9);g.fill();
+  g.restore();
+}
+// an extra life: Dag's own red-and-white bobble hat, feet at (0,0)
+function drawLifeHat(g){
+  // the brim: a knitted white band with a red stripe
+  rrect(g,-6.6,-4.6,13.2,4.4,1.6);fs(g,grad(g,0,-4.6,0,-0.2,['#ffffff','#dcd4c4']));
+  g.fillStyle='#c8202e';g.fillRect(-6.2,-2.9,12.4,1);
+  // the crown, falling over to one side
+  g.beginPath();g.moveTo(-6,-4.4);g.bezierCurveTo(-6,-11,1,-13.6,6.4,-10.4);g.lineTo(5.6,-8.2);g.bezierCurveTo(4,-6.8,6,-5,6,-4.4);g.closePath();
+  fs(g,grad(g,-6,-12,6,-4,['#e8414a','#c8202e','#8e1420']));
+  // knitted ribs
+  g.strokeStyle='rgba(90,10,20,.35)';g.lineWidth=0.45;for(const x of [-3,0,3]){g.beginPath();g.moveTo(x,-4.6);g.quadraticCurveTo(x+1,-8,x+2.6,-10.4);g.stroke()}
+  // the bobble
+  ell(g,6.8,-10.6,2.5,2.5);fs(g,rgrad(g,6,-11.4,3,['#ffffff','#e6e0d4']),OUT,0.45);
+}
+// a springboard: a wooden plank on a red coil, squashed by s (0 open .. 1 flat); feet at (0,0)
+function drawSpring(g,s){
+  const top=-14+s*7;
+  rrect(g,-7,-3,14,3,1);fs(g,grad(g,0,-3,0,0,['#8a8c88','#4e504c']));
+  const n=4,h=(top+2.4)-(-3);
+  for(let i=0;i<n;i++){const y0=-3+h*(i/n),y1=-3+h*((i+1)/n);
+    g.beginPath();g.moveTo(-5,y0);g.quadraticCurveTo(0,y0+(y1-y0)*0.5-1.2,5,y1);g.strokeStyle=OUT;g.lineWidth=2.2;g.stroke();
+    g.strokeStyle=i%2?'#ffffff':'#c8202e';g.lineWidth=1.3;g.stroke()}
+  rrect(g,-7.4,top,14.8,3,1);fs(g,grad(g,0,top,0,top+3,['#e0b070','#a06a30']));
+  g.strokeStyle='rgba(80,40,10,.4)';g.lineWidth=0.4;g.beginPath();g.moveTo(-6,top+1.4);g.lineTo(6,top+1.4);g.stroke();
+}
+// a leaping salmon, nose up (up=true) or nose down, tail flicked by phase k; centred on (0,0)
+function drawSalmon(g,k,up){
+  g.save();g.rotate(up?-0.9:0.9);
+  const flick=Math.sin(k)*1.6;
+  // tail
+  poly(g,[[-6,0],[-10.4,-3.2+flick],[-9.2,0],[-10.4,3.2+flick]]);fs(g,'#8e9aa8');
+  // body: silver back, pink belly
+  g.beginPath();g.moveTo(7.4,0);g.bezierCurveTo(5,-4.2,-3,-4.4,-6.6,0);g.bezierCurveTo(-3,4,5,4,7.4,0);g.closePath();
+  fs(g,grad(g,0,-4,0,4,['#6e8296','#c8d4de','#f4a8a0','#e87e78']));
+  // spots and a fin
+  g.fillStyle='rgba(40,50,70,.55)';for(const [x,y] of [[-2,-2],[0.6,-2.6],[2.8,-1.8],[-0.8,-1.2]]){ell(g,x,y,0.45,0.45);g.fill()}
+  poly(g,[[-1,-3.4],[1.4,-5.6],[2.4,-3.2]]);fs(g,'#8e9aa8',OUT,0.4);
+  // eye and mouth
+  ell(g,4.8,-0.9,0.9,0.9);g.fillStyle='#ffffff';g.fill();ell(g,5,-0.9,0.45,0.45);g.fillStyle='#1c1030';g.fill();
+  g.beginPath();g.moveTo(7.2,0.4);g.lineTo(5.8,0.9);g.strokeStyle=OUT;g.lineWidth=0.4;g.stroke();
+  g.restore();
+}
+
 function moreSprites(sprite,range){
   sprite('mitten',[-8,-8,8,8],range(8,i=>g=>drawMitten(g,i*TAU/8)));
   // bosses (facing right, feet at the anchor)
@@ -219,5 +280,9 @@ function moreSprites(sprite,range){
   sprite('snowball',[-7,-12,7,2],range(6,i=>g=>drawSnowball(g,i*TAU/6)));
   sprite('icicle_cave',[-5,-1,5,15],[g=>drawIcicle(g,true)]);
   sprite('icicle_snow',[-5,-1,5,15],[g=>drawIcicle(g,false)]);
-  for(const [name,th] of Object.entries(THEMES))sprite('platform_'+name,[-1,-1,49,9],[g=>drawPlatform(g,th)]);
+  sprite('star',[-10,-17,10,2],range(8,i=>g=>drawSelbuStar(g,i*TAU/8)));
+  sprite('life',[-8,-15,10,1],[g=>drawLifeHat(g)]);
+  sprite('spring',[-8,-15,8,1],range(3,i=>g=>drawSpring(g,i/2)));
+  sprite('salmon_up',[-11,-11,11,11],range(4,i=>g=>drawSalmon(g,i*TAU/4,true)));
+  sprite('salmon_down',[-11,-11,11,11],range(4,i=>g=>drawSalmon(g,i*TAU/4,false)));
 }

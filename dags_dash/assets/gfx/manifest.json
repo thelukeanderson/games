@@ -1,126 +1,4 @@
 {
- "backgrounds": {
-  "cave": {
-   "layers": [
-    {
-     "f": 0.25,
-     "file": "bg/cave_layer0.png",
-     "period": 360,
-     "y0": 0
-    },
-    {
-     "f": 0.35,
-     "file": "bg/cave_layer1.png",
-     "period": 336,
-     "y0": 20
-    },
-    {
-     "f": 0.5,
-     "file": "bg/cave_layer2.png",
-     "period": 330,
-     "y0": 178
-    }
-   ],
-   "liveFirst": null,
-   "sky": "bg/cave_sky.png"
-  },
-  "dusk": {
-   "layers": [
-    {
-     "f": 0.1,
-     "file": "bg/dusk_layer0.png",
-     "period": 340,
-     "y0": 30
-    },
-    {
-     "f": 0.3,
-     "file": "bg/dusk_layer1.png",
-     "period": 400,
-     "y0": 90
-    },
-    {
-     "f": 0.55,
-     "file": "bg/dusk_layer2.png",
-     "period": 450,
-     "y0": 146
-    }
-   ],
-   "liveFirst": 2,
-   "sky": "bg/dusk_sky.png"
-  },
-  "meadow": {
-   "layers": [
-    {
-     "f": 0.1,
-     "file": "bg/meadow_layer0.png",
-     "period": 390,
-     "y0": 0
-    },
-    {
-     "f": 0.16,
-     "file": "bg/meadow_layer1.png",
-     "period": 600,
-     "y0": 62
-    },
-    {
-     "f": 0.3,
-     "file": "bg/meadow_layer2.png",
-     "period": 520,
-     "y0": 136
-    },
-    {
-     "f": 0.6,
-     "file": "bg/meadow_layer3.png",
-     "period": 360,
-     "y0": 144
-    }
-   ],
-   "liveFirst": null,
-   "sky": "bg/meadow_sky.png"
-  },
-  "night": {
-   "layers": [
-    {
-     "f": 0.35,
-     "file": "bg/night_layer0.png",
-     "period": 384,
-     "y0": 100
-    },
-    {
-     "f": 0,
-     "file": "bg/night_layer1.png",
-     "period": 320,
-     "y0": 150
-    },
-    {
-     "f": 0.6,
-     "file": "bg/night_layer2.png",
-     "period": 384,
-     "y0": 130
-    }
-   ],
-   "liveFirst": null,
-   "sky": "bg/night_sky.png"
-  },
-  "snow": {
-   "layers": [
-    {
-     "f": 0.2,
-     "file": "bg/snow_layer0.png",
-     "period": 450,
-     "y0": 60
-    },
-    {
-     "f": 0.45,
-     "file": "bg/snow_layer1.png",
-     "period": 330,
-     "y0": 100
-    }
-   ],
-   "liveFirst": null,
-   "sky": "bg/snow_sky.png"
-  }
- },
  "scale": 4,
  "sprites": {
   "berry": {
@@ -131,6 +9,14 @@
    "h": 68,
    "w": 56
   },
+  "cp_pole": {
+   "ax": 16,
+   "ay": 228,
+   "file": "sprites/cp_pole.png",
+   "frames": 1,
+   "h": 232,
+   "w": 32
+  },
   "crystal": {
    "ax": 32,
    "ay": 64,
@@ -138,46 +24,6 @@
    "frames": 12,
    "h": 68,
    "w": 64
-  },
-  "debris_cave": {
-   "ax": 16,
-   "ay": 16,
-   "file": "sprites/debris_cave.png",
-   "frames": 1,
-   "h": 32,
-   "w": 32
-  },
-  "debris_dusk": {
-   "ax": 16,
-   "ay": 16,
-   "file": "sprites/debris_dusk.png",
-   "frames": 1,
-   "h": 32,
-   "w": 32
-  },
-  "debris_meadow": {
-   "ax": 16,
-   "ay": 16,
-   "file": "sprites/debris_meadow.png",
-   "frames": 1,
-   "h": 32,
-   "w": 32
-  },
-  "debris_night": {
-   "ax": 16,
-   "ay": 16,
-   "file": "sprites/debris_night.png",
-   "frames": 1,
-   "h": 32,
-   "w": 32
-  },
-  "debris_snow": {
-   "ax": 16,
-   "ay": 16,
-   "file": "sprites/debris_snow.png",
-   "frames": 1,
-   "h": 32,
-   "w": 32
   },
   "eagle_fly": {
    "ax": 128,
@@ -235,6 +81,14 @@
    "h": 40,
    "w": 40
   },
+  "glow_gold": {
+   "ax": 88,
+   "ay": 88,
+   "file": "sprites/glow_gold.png",
+   "frames": 1,
+   "h": 176,
+   "w": 176
+  },
   "glow_white": {
    "ax": 32,
    "ay": 32,
@@ -250,206 +104,6 @@
    "frames": 6,
    "h": 68,
    "w": 96
-  },
-  "hero_big_blink": {
-   "ax": 56,
-   "ay": 112,
-   "file": "sprites/hero_big_blink.png",
-   "frames": 1,
-   "h": 120,
-   "w": 112
-  },
-  "hero_big_jump": {
-   "ax": 56,
-   "ay": 112,
-   "file": "sprites/hero_big_jump.png",
-   "frames": 4,
-   "h": 120,
-   "w": 112
-  },
-  "hero_big_skid": {
-   "ax": 56,
-   "ay": 112,
-   "file": "sprites/hero_big_skid.png",
-   "frames": 1,
-   "h": 120,
-   "w": 112
-  },
-  "hero_big_stand": {
-   "ax": 56,
-   "ay": 112,
-   "file": "sprites/hero_big_stand.png",
-   "frames": 8,
-   "h": 120,
-   "w": 112
-  },
-  "hero_big_walk": {
-   "ax": 56,
-   "ay": 112,
-   "file": "sprites/hero_big_walk.png",
-   "frames": 8,
-   "h": 120,
-   "w": 112
-  },
-  "hero_card_blink": {
-   "ax": 72,
-   "ay": 144,
-   "file": "sprites/hero_card_blink.png",
-   "frames": 1,
-   "h": 152,
-   "w": 144
-  },
-  "hero_card_jump": {
-   "ax": 72,
-   "ay": 144,
-   "file": "sprites/hero_card_jump.png",
-   "frames": 4,
-   "h": 152,
-   "w": 144
-  },
-  "hero_card_skid": {
-   "ax": 72,
-   "ay": 144,
-   "file": "sprites/hero_card_skid.png",
-   "frames": 1,
-   "h": 152,
-   "w": 144
-  },
-  "hero_card_stand": {
-   "ax": 72,
-   "ay": 144,
-   "file": "sprites/hero_card_stand.png",
-   "frames": 8,
-   "h": 152,
-   "w": 144
-  },
-  "hero_card_walk": {
-   "ax": 72,
-   "ay": 144,
-   "file": "sprites/hero_card_walk.png",
-   "frames": 8,
-   "h": 152,
-   "w": 144
-  },
-  "hero_frost_blink": {
-   "ax": 56,
-   "ay": 112,
-   "file": "sprites/hero_frost_blink.png",
-   "frames": 1,
-   "h": 120,
-   "w": 112
-  },
-  "hero_frost_jump": {
-   "ax": 56,
-   "ay": 112,
-   "file": "sprites/hero_frost_jump.png",
-   "frames": 4,
-   "h": 120,
-   "w": 112
-  },
-  "hero_frost_skid": {
-   "ax": 56,
-   "ay": 112,
-   "file": "sprites/hero_frost_skid.png",
-   "frames": 1,
-   "h": 120,
-   "w": 112
-  },
-  "hero_frost_stand": {
-   "ax": 56,
-   "ay": 112,
-   "file": "sprites/hero_frost_stand.png",
-   "frames": 8,
-   "h": 120,
-   "w": 112
-  },
-  "hero_frost_walk": {
-   "ax": 56,
-   "ay": 112,
-   "file": "sprites/hero_frost_walk.png",
-   "frames": 8,
-   "h": 120,
-   "w": 112
-  },
-  "hero_small_blink": {
-   "ax": 40,
-   "ay": 76,
-   "file": "sprites/hero_small_blink.png",
-   "frames": 1,
-   "h": 84,
-   "w": 80
-  },
-  "hero_small_jump": {
-   "ax": 40,
-   "ay": 76,
-   "file": "sprites/hero_small_jump.png",
-   "frames": 4,
-   "h": 84,
-   "w": 80
-  },
-  "hero_small_skid": {
-   "ax": 40,
-   "ay": 76,
-   "file": "sprites/hero_small_skid.png",
-   "frames": 1,
-   "h": 84,
-   "w": 80
-  },
-  "hero_small_stand": {
-   "ax": 40,
-   "ay": 76,
-   "file": "sprites/hero_small_stand.png",
-   "frames": 8,
-   "h": 84,
-   "w": 80
-  },
-  "hero_small_walk": {
-   "ax": 40,
-   "ay": 76,
-   "file": "sprites/hero_small_walk.png",
-   "frames": 8,
-   "h": 84,
-   "w": 80
-  },
-  "hut_cave": {
-   "ax": 32,
-   "ay": 292,
-   "file": "sprites/hut_cave.png",
-   "frames": 1,
-   "h": 296,
-   "w": 320
-  },
-  "hut_dusk": {
-   "ax": 32,
-   "ay": 292,
-   "file": "sprites/hut_dusk.png",
-   "frames": 1,
-   "h": 296,
-   "w": 320
-  },
-  "hut_meadow": {
-   "ax": 32,
-   "ay": 292,
-   "file": "sprites/hut_meadow.png",
-   "frames": 1,
-   "h": 296,
-   "w": 320
-  },
-  "hut_night": {
-   "ax": 32,
-   "ay": 292,
-   "file": "sprites/hut_night.png",
-   "frames": 1,
-   "h": 296,
-   "w": 320
-  },
-  "hut_snow": {
-   "ax": 32,
-   "ay": 292,
-   "file": "sprites/hut_snow.png",
-   "frames": 1,
-   "h": 296,
-   "w": 320
   },
   "icicle_cave": {
    "ax": 20,
@@ -514,6 +168,14 @@
    "frames": 6,
    "h": 64,
    "w": 88
+  },
+  "life": {
+   "ax": 32,
+   "ay": 60,
+   "file": "sprites/life.png",
+   "frames": 1,
+   "h": 64,
+   "w": 72
   },
   "log": {
    "ax": 56,
@@ -587,86 +249,6 @@
    "h": 56,
    "w": 128
   },
-  "pennant_cave": {
-   "ax": 92,
-   "ay": 16,
-   "file": "sprites/pennant_cave.png",
-   "frames": 8,
-   "h": 88,
-   "w": 96
-  },
-  "pennant_dusk": {
-   "ax": 92,
-   "ay": 16,
-   "file": "sprites/pennant_dusk.png",
-   "frames": 8,
-   "h": 88,
-   "w": 96
-  },
-  "pennant_meadow": {
-   "ax": 92,
-   "ay": 16,
-   "file": "sprites/pennant_meadow.png",
-   "frames": 8,
-   "h": 88,
-   "w": 96
-  },
-  "pennant_night": {
-   "ax": 92,
-   "ay": 16,
-   "file": "sprites/pennant_night.png",
-   "frames": 8,
-   "h": 88,
-   "w": 96
-  },
-  "pennant_snow": {
-   "ax": 92,
-   "ay": 16,
-   "file": "sprites/pennant_snow.png",
-   "frames": 8,
-   "h": 88,
-   "w": 96
-  },
-  "platform_cave": {
-   "ax": 4,
-   "ay": 4,
-   "file": "sprites/platform_cave.png",
-   "frames": 1,
-   "h": 40,
-   "w": 200
-  },
-  "platform_dusk": {
-   "ax": 4,
-   "ay": 4,
-   "file": "sprites/platform_dusk.png",
-   "frames": 1,
-   "h": 40,
-   "w": 200
-  },
-  "platform_meadow": {
-   "ax": 4,
-   "ay": 4,
-   "file": "sprites/platform_meadow.png",
-   "frames": 1,
-   "h": 40,
-   "w": 200
-  },
-  "platform_night": {
-   "ax": 4,
-   "ay": 4,
-   "file": "sprites/platform_night.png",
-   "frames": 1,
-   "h": 40,
-   "w": 200
-  },
-  "platform_snow": {
-   "ax": 4,
-   "ay": 4,
-   "file": "sprites/platform_snow.png",
-   "frames": 1,
-   "h": 40,
-   "w": 200
-  },
   "pole": {
    "ax": 20,
    "ay": 668,
@@ -674,6 +256,22 @@
    "frames": 1,
    "h": 672,
    "w": 40
+  },
+  "salmon_down": {
+   "ax": 44,
+   "ay": 44,
+   "file": "sprites/salmon_down.png",
+   "frames": 4,
+   "h": 88,
+   "w": 88
+  },
+  "salmon_up": {
+   "ax": 44,
+   "ay": 44,
+   "file": "sprites/salmon_up.png",
+   "frames": 4,
+   "h": 88,
+   "w": 88
   },
   "shard": {
    "ax": 24,
@@ -722,6 +320,22 @@
    "frames": 8,
    "h": 40,
    "w": 40
+  },
+  "spring": {
+   "ax": 32,
+   "ay": 60,
+   "file": "sprites/spring.png",
+   "frames": 3,
+   "h": 64,
+   "w": 64
+  },
+  "star": {
+   "ax": 40,
+   "ay": 68,
+   "file": "sprites/star.png",
+   "frames": 8,
+   "h": 76,
+   "w": 80
   },
   "troll_dazed": {
    "ax": 136,
@@ -772,347 +386,2487 @@
    "w": 80
   }
  },
- "themes": {
-  "cave": {
-   "banner": "#ba0c2f",
-   "bark": "stone",
-   "brick": "#5e6a80",
-   "brickLight": "#8c98ae",
-   "gDark": "#262c3a",
-   "gLight": "#7e8aa0",
-   "grass": null,
-   "ground": "#4e5a6e",
-   "hut": "#8a3a30",
-   "label": "TROLL CAVES",
-   "mortar": "#161a24",
-   "pDark": "#3a4050",
-   "pLight": "#a8b2c4",
-   "pillar": "#707a8c",
-   "roof": "#4a6a3a",
-   "sDark": "#2c3140",
-   "sLight": "#8e96a8",
-   "sky": [
-    "#080a14",
-    "#18202e"
-   ],
-   "song": 1,
-   "stone": "#5a6274"
+ "styles": {
+  "colorful": {
+   "backgrounds": {
+    "cave": {
+     "layers": [
+      {
+       "f": 0.25,
+       "file": "colorful/bg/cave_layer0.png",
+       "period": 360,
+       "y0": 0
+      },
+      {
+       "f": 0.35,
+       "file": "colorful/bg/cave_layer1.png",
+       "period": 336,
+       "y0": 20
+      },
+      {
+       "f": 0.5,
+       "file": "colorful/bg/cave_layer2.png",
+       "period": 330,
+       "y0": 178
+      }
+     ],
+     "liveFirst": null,
+     "sky": "colorful/bg/cave_sky.png"
+    },
+    "dusk": {
+     "layers": [
+      {
+       "f": 0.1,
+       "file": "colorful/bg/dusk_layer0.png",
+       "period": 340,
+       "y0": 30
+      },
+      {
+       "f": 0.3,
+       "file": "colorful/bg/dusk_layer1.png",
+       "period": 400,
+       "y0": 100
+      },
+      {
+       "f": 0.55,
+       "file": "colorful/bg/dusk_layer2.png",
+       "period": 450,
+       "y0": 150
+      }
+     ],
+     "liveFirst": 2,
+     "sky": "colorful/bg/dusk_sky.png"
+    },
+    "meadow": {
+     "layers": [
+      {
+       "f": 0.12,
+       "file": "colorful/bg/meadow_layer0.png",
+       "period": 390,
+       "y0": 0
+      },
+      {
+       "f": 0.22,
+       "file": "colorful/bg/meadow_layer1.png",
+       "period": 440,
+       "y0": 100
+      },
+      {
+       "f": 0.4,
+       "file": "colorful/bg/meadow_layer2.png",
+       "period": 520,
+       "y0": 100
+      },
+      {
+       "f": 0.6,
+       "file": "colorful/bg/meadow_layer3.png",
+       "period": 360,
+       "y0": 160
+      }
+     ],
+     "liveFirst": null,
+     "sky": "colorful/bg/meadow_sky.png"
+    },
+    "night": {
+     "layers": [
+      {
+       "f": 0.35,
+       "file": "colorful/bg/night_layer0.png",
+       "period": 384,
+       "y0": 100
+      },
+      {
+       "f": 0,
+       "file": "colorful/bg/night_layer1.png",
+       "period": 320,
+       "y0": 150
+      },
+      {
+       "f": 0.6,
+       "file": "colorful/bg/night_layer2.png",
+       "period": 384,
+       "y0": 130
+      }
+     ],
+     "liveFirst": null,
+     "sky": "colorful/bg/night_sky.png"
+    },
+    "snow": {
+     "layers": [
+      {
+       "f": 0.2,
+       "file": "colorful/bg/snow_layer0.png",
+       "period": 450,
+       "y0": 60
+      },
+      {
+       "f": 0.45,
+       "file": "colorful/bg/snow_layer1.png",
+       "period": 330,
+       "y0": 110
+      }
+     ],
+     "liveFirst": null,
+     "sky": "colorful/bg/snow_sky.png"
+    }
+   },
+   "sprites": {
+    "debris_cave": {
+     "ax": 16,
+     "ay": 16,
+     "file": "colorful/sprites/debris_cave.png",
+     "frames": 1,
+     "h": 32,
+     "w": 32
+    },
+    "debris_dusk": {
+     "ax": 16,
+     "ay": 16,
+     "file": "colorful/sprites/debris_dusk.png",
+     "frames": 1,
+     "h": 32,
+     "w": 32
+    },
+    "debris_meadow": {
+     "ax": 16,
+     "ay": 16,
+     "file": "colorful/sprites/debris_meadow.png",
+     "frames": 1,
+     "h": 32,
+     "w": 32
+    },
+    "debris_night": {
+     "ax": 16,
+     "ay": 16,
+     "file": "colorful/sprites/debris_night.png",
+     "frames": 1,
+     "h": 32,
+     "w": 32
+    },
+    "debris_snow": {
+     "ax": 16,
+     "ay": 16,
+     "file": "colorful/sprites/debris_snow.png",
+     "frames": 1,
+     "h": 32,
+     "w": 32
+    },
+    "hero_big_blink": {
+     "ax": 56,
+     "ay": 112,
+     "file": "colorful/sprites/hero_big_blink.png",
+     "frames": 1,
+     "h": 120,
+     "w": 112
+    },
+    "hero_big_jump": {
+     "ax": 56,
+     "ay": 112,
+     "file": "colorful/sprites/hero_big_jump.png",
+     "frames": 4,
+     "h": 120,
+     "w": 112
+    },
+    "hero_big_skid": {
+     "ax": 56,
+     "ay": 112,
+     "file": "colorful/sprites/hero_big_skid.png",
+     "frames": 1,
+     "h": 120,
+     "w": 112
+    },
+    "hero_big_stand": {
+     "ax": 56,
+     "ay": 112,
+     "file": "colorful/sprites/hero_big_stand.png",
+     "frames": 8,
+     "h": 120,
+     "w": 112
+    },
+    "hero_big_walk": {
+     "ax": 56,
+     "ay": 112,
+     "file": "colorful/sprites/hero_big_walk.png",
+     "frames": 8,
+     "h": 120,
+     "w": 112
+    },
+    "hero_card_blink": {
+     "ax": 72,
+     "ay": 144,
+     "file": "colorful/sprites/hero_card_blink.png",
+     "frames": 1,
+     "h": 152,
+     "w": 144
+    },
+    "hero_card_jump": {
+     "ax": 72,
+     "ay": 144,
+     "file": "colorful/sprites/hero_card_jump.png",
+     "frames": 4,
+     "h": 152,
+     "w": 144
+    },
+    "hero_card_skid": {
+     "ax": 72,
+     "ay": 144,
+     "file": "colorful/sprites/hero_card_skid.png",
+     "frames": 1,
+     "h": 152,
+     "w": 144
+    },
+    "hero_card_stand": {
+     "ax": 72,
+     "ay": 144,
+     "file": "colorful/sprites/hero_card_stand.png",
+     "frames": 8,
+     "h": 152,
+     "w": 144
+    },
+    "hero_card_walk": {
+     "ax": 72,
+     "ay": 144,
+     "file": "colorful/sprites/hero_card_walk.png",
+     "frames": 8,
+     "h": 152,
+     "w": 144
+    },
+    "hero_frost_blink": {
+     "ax": 56,
+     "ay": 112,
+     "file": "colorful/sprites/hero_frost_blink.png",
+     "frames": 1,
+     "h": 120,
+     "w": 112
+    },
+    "hero_frost_jump": {
+     "ax": 56,
+     "ay": 112,
+     "file": "colorful/sprites/hero_frost_jump.png",
+     "frames": 4,
+     "h": 120,
+     "w": 112
+    },
+    "hero_frost_skid": {
+     "ax": 56,
+     "ay": 112,
+     "file": "colorful/sprites/hero_frost_skid.png",
+     "frames": 1,
+     "h": 120,
+     "w": 112
+    },
+    "hero_frost_stand": {
+     "ax": 56,
+     "ay": 112,
+     "file": "colorful/sprites/hero_frost_stand.png",
+     "frames": 8,
+     "h": 120,
+     "w": 112
+    },
+    "hero_frost_walk": {
+     "ax": 56,
+     "ay": 112,
+     "file": "colorful/sprites/hero_frost_walk.png",
+     "frames": 8,
+     "h": 120,
+     "w": 112
+    },
+    "hero_small_blink": {
+     "ax": 40,
+     "ay": 76,
+     "file": "colorful/sprites/hero_small_blink.png",
+     "frames": 1,
+     "h": 84,
+     "w": 80
+    },
+    "hero_small_jump": {
+     "ax": 40,
+     "ay": 76,
+     "file": "colorful/sprites/hero_small_jump.png",
+     "frames": 4,
+     "h": 84,
+     "w": 80
+    },
+    "hero_small_skid": {
+     "ax": 40,
+     "ay": 76,
+     "file": "colorful/sprites/hero_small_skid.png",
+     "frames": 1,
+     "h": 84,
+     "w": 80
+    },
+    "hero_small_stand": {
+     "ax": 40,
+     "ay": 76,
+     "file": "colorful/sprites/hero_small_stand.png",
+     "frames": 8,
+     "h": 84,
+     "w": 80
+    },
+    "hero_small_walk": {
+     "ax": 40,
+     "ay": 76,
+     "file": "colorful/sprites/hero_small_walk.png",
+     "frames": 8,
+     "h": 84,
+     "w": 80
+    },
+    "hut_cave": {
+     "ax": 32,
+     "ay": 292,
+     "file": "colorful/sprites/hut_cave.png",
+     "frames": 1,
+     "h": 296,
+     "w": 320
+    },
+    "hut_dusk": {
+     "ax": 32,
+     "ay": 292,
+     "file": "colorful/sprites/hut_dusk.png",
+     "frames": 1,
+     "h": 296,
+     "w": 320
+    },
+    "hut_meadow": {
+     "ax": 32,
+     "ay": 292,
+     "file": "colorful/sprites/hut_meadow.png",
+     "frames": 1,
+     "h": 296,
+     "w": 320
+    },
+    "hut_night": {
+     "ax": 32,
+     "ay": 292,
+     "file": "colorful/sprites/hut_night.png",
+     "frames": 1,
+     "h": 296,
+     "w": 320
+    },
+    "hut_snow": {
+     "ax": 32,
+     "ay": 292,
+     "file": "colorful/sprites/hut_snow.png",
+     "frames": 1,
+     "h": 296,
+     "w": 320
+    },
+    "pennant_cave": {
+     "ax": 92,
+     "ay": 16,
+     "file": "colorful/sprites/pennant_cave.png",
+     "frames": 8,
+     "h": 88,
+     "w": 96
+    },
+    "pennant_dusk": {
+     "ax": 92,
+     "ay": 16,
+     "file": "colorful/sprites/pennant_dusk.png",
+     "frames": 8,
+     "h": 88,
+     "w": 96
+    },
+    "pennant_meadow": {
+     "ax": 92,
+     "ay": 16,
+     "file": "colorful/sprites/pennant_meadow.png",
+     "frames": 8,
+     "h": 88,
+     "w": 96
+    },
+    "pennant_night": {
+     "ax": 92,
+     "ay": 16,
+     "file": "colorful/sprites/pennant_night.png",
+     "frames": 8,
+     "h": 88,
+     "w": 96
+    },
+    "pennant_snow": {
+     "ax": 92,
+     "ay": 16,
+     "file": "colorful/sprites/pennant_snow.png",
+     "frames": 8,
+     "h": 88,
+     "w": 96
+    },
+    "platform_cave": {
+     "ax": 4,
+     "ay": 4,
+     "file": "colorful/sprites/platform_cave.png",
+     "frames": 1,
+     "h": 40,
+     "w": 200
+    },
+    "platform_dusk": {
+     "ax": 4,
+     "ay": 4,
+     "file": "colorful/sprites/platform_dusk.png",
+     "frames": 1,
+     "h": 40,
+     "w": 200
+    },
+    "platform_meadow": {
+     "ax": 4,
+     "ay": 4,
+     "file": "colorful/sprites/platform_meadow.png",
+     "frames": 1,
+     "h": 40,
+     "w": 200
+    },
+    "platform_night": {
+     "ax": 4,
+     "ay": 4,
+     "file": "colorful/sprites/platform_night.png",
+     "frames": 1,
+     "h": 40,
+     "w": 200
+    },
+    "platform_snow": {
+     "ax": 4,
+     "ay": 4,
+     "file": "colorful/sprites/platform_snow.png",
+     "frames": 1,
+     "h": 40,
+     "w": 200
+    },
+    "vimpel_cave": {
+     "ax": 104,
+     "ay": 12,
+     "file": "colorful/sprites/vimpel_cave.png",
+     "frames": 8,
+     "h": 52,
+     "w": 108
+    },
+    "vimpel_dusk": {
+     "ax": 104,
+     "ay": 12,
+     "file": "colorful/sprites/vimpel_dusk.png",
+     "frames": 8,
+     "h": 52,
+     "w": 108
+    },
+    "vimpel_meadow": {
+     "ax": 104,
+     "ay": 12,
+     "file": "colorful/sprites/vimpel_meadow.png",
+     "frames": 8,
+     "h": 52,
+     "w": 108
+    },
+    "vimpel_night": {
+     "ax": 104,
+     "ay": 12,
+     "file": "colorful/sprites/vimpel_night.png",
+     "frames": 8,
+     "h": 52,
+     "w": 108
+    },
+    "vimpel_snow": {
+     "ax": 104,
+     "ay": 12,
+     "file": "colorful/sprites/vimpel_snow.png",
+     "frames": 8,
+     "h": 52,
+     "w": 108
+    }
+   },
+   "themes": {
+    "cave": {
+     "banner": "#5ef0d0",
+     "brick": "#5a6cc0",
+     "brickLight": "#8a9ce8",
+     "gDark": "#262e60",
+     "gLight": "#7a8ad0",
+     "grass": null,
+     "ground": "#4a5aa0",
+     "hut": "#8c94c4",
+     "label": "CRYSTAL CAVERN",
+     "mortar": "#1a1f48",
+     "pDark": "#3e2e6a",
+     "pLight": "#b8a4ec",
+     "pillar": "#7a64b0",
+     "roof": "#3e2e6a",
+     "sDark": "#2c3058",
+     "sLight": "#8c94c4",
+     "sky": [
+      "#0c0a1e",
+      "#1e1a42"
+     ],
+     "song": 1,
+     "stone": "#58608e"
+    },
+    "dusk": {
+     "banner": "#ffe05a",
+     "brick": "#b4506a",
+     "brickLight": "#e08aa0",
+     "gDark": "#4e2234",
+     "gLight": "#c07a80",
+     "grass": "#e8b040",
+     "grassDark": "#a86a20",
+     "grassLight": "#ffe08a",
+     "ground": "#8c4a5a",
+     "hut": "#f0d0a0",
+     "label": "SUNSET HEIGHTS",
+     "mortar": "#3e1426",
+     "pDark": "#8a4a3a",
+     "pLight": "#ffc8a0",
+     "pillar": "#d8906a",
+     "roof": "#6a2a5a",
+     "sDark": "#4e2a38",
+     "sLight": "#d09aa8",
+     "sky": [
+      "#3a2466",
+      "#ff9a5a"
+     ],
+     "song": 2,
+     "stone": "#9a6070"
+    },
+    "meadow": {
+     "banner": "#ff5a3c",
+     "brick": "#c9552a",
+     "brickLight": "#ec8a5a",
+     "gDark": "#7d3a18",
+     "gLight": "#e0915a",
+     "grass": "#5cc24a",
+     "grassDark": "#2f8a36",
+     "grassLight": "#9be36e",
+     "ground": "#c26a34",
+     "hut": "#e8c890",
+     "label": "SUNNY MEADOW",
+     "mortar": "#5a2412",
+     "pDark": "#3f6a66",
+     "pLight": "#c6e6de",
+     "pillar": "#7fb0a8",
+     "roof": "#b8402c",
+     "sDark": "#5a3e24",
+     "sLight": "#d2a878",
+     "sky": [
+      "#6fc2f2",
+      "#d4f0ff"
+     ],
+     "song": 0,
+     "stone": "#a0764e"
+    },
+    "night": {
+     "banner": "#b8f060",
+     "brick": "#6a5a8c",
+     "brickLight": "#9a8ac0",
+     "gDark": "#2e241c",
+     "gLight": "#8a7458",
+     "grass": "#2f7a52",
+     "grassDark": "#1a4a34",
+     "grassLight": "#5ec08a",
+     "ground": "#5a4a3a",
+     "hut": "#c8a878",
+     "label": "MOONLIT WOODS",
+     "mortar": "#24183a",
+     "pDark": "#2a3e36",
+     "pLight": "#9ac0aa",
+     "pillar": "#5a7a6a",
+     "roof": "#3a2a5a",
+     "sDark": "#34304a",
+     "sLight": "#a09ab8",
+     "sky": [
+      "#0a0f2e",
+      "#2c2a6a"
+     ],
+     "song": 3,
+     "stone": "#6a6480"
+    },
+    "snow": {
+     "banner": "#3a7af0",
+     "brick": "#5a8ac0",
+     "brickLight": "#9ac4f0",
+     "gDark": "#3a4a70",
+     "gLight": "#9ab0d8",
+     "grass": "#f4fbff",
+     "grassDark": "#b8d0e8",
+     "grassLight": "#ffffff",
+     "ground": "#6a7fa8",
+     "hut": "#e8dcc8",
+     "label": "FROSTBITE PEAKS",
+     "mortar": "#22406a",
+     "pDark": "#5a7a9a",
+     "pLight": "#e8f4ff",
+     "pillar": "#a8c8e0",
+     "roof": "#c03a3a",
+     "sDark": "#3e4a66",
+     "sLight": "#c0cce0",
+     "sky": [
+      "#8ab8e8",
+      "#eaf6ff"
+     ],
+     "song": 4,
+     "stone": "#7a8aa8"
+    }
+   },
+   "tiles": {
+    "cave": {
+     "B": [
+      "colorful/tiles/cave_B.png"
+     ],
+     "G": [
+      "colorful/tiles/cave_G0.png",
+      "colorful/tiles/cave_G1.png",
+      "colorful/tiles/cave_G2.png"
+     ],
+     "Gtop": [
+      "colorful/tiles/cave_Gtop0.png",
+      "colorful/tiles/cave_Gtop1.png",
+      "colorful/tiles/cave_Gtop2.png"
+     ],
+     "I": [
+      "colorful/tiles/cave_I.png"
+     ],
+     "Q": [
+      "colorful/tiles/cave_Q0.png",
+      "colorful/tiles/cave_Q1.png",
+      "colorful/tiles/cave_Q2.png"
+     ],
+     "S": [
+      "colorful/tiles/cave_S.png"
+     ],
+     "U": [
+      "colorful/tiles/cave_U.png"
+     ],
+     "[": [
+      "colorful/tiles/cave_pl_tl.png"
+     ],
+     "]": [
+      "colorful/tiles/cave_pl_tr.png"
+     ],
+     "{": [
+      "colorful/tiles/cave_pl_l.png"
+     ],
+     "}": [
+      "colorful/tiles/cave_pl_r.png"
+     ]
+    },
+    "dusk": {
+     "B": [
+      "colorful/tiles/dusk_B.png"
+     ],
+     "G": [
+      "colorful/tiles/dusk_G0.png",
+      "colorful/tiles/dusk_G1.png",
+      "colorful/tiles/dusk_G2.png"
+     ],
+     "Gtop": [
+      "colorful/tiles/dusk_Gtop0.png",
+      "colorful/tiles/dusk_Gtop1.png",
+      "colorful/tiles/dusk_Gtop2.png"
+     ],
+     "I": [
+      "colorful/tiles/dusk_I.png"
+     ],
+     "Q": [
+      "colorful/tiles/dusk_Q0.png",
+      "colorful/tiles/dusk_Q1.png",
+      "colorful/tiles/dusk_Q2.png"
+     ],
+     "S": [
+      "colorful/tiles/dusk_S.png"
+     ],
+     "U": [
+      "colorful/tiles/dusk_U.png"
+     ],
+     "[": [
+      "colorful/tiles/dusk_pl_tl.png"
+     ],
+     "]": [
+      "colorful/tiles/dusk_pl_tr.png"
+     ],
+     "{": [
+      "colorful/tiles/dusk_pl_l.png"
+     ],
+     "}": [
+      "colorful/tiles/dusk_pl_r.png"
+     ]
+    },
+    "meadow": {
+     "B": [
+      "colorful/tiles/meadow_B.png"
+     ],
+     "G": [
+      "colorful/tiles/meadow_G0.png",
+      "colorful/tiles/meadow_G1.png",
+      "colorful/tiles/meadow_G2.png"
+     ],
+     "Gtop": [
+      "colorful/tiles/meadow_Gtop0.png",
+      "colorful/tiles/meadow_Gtop1.png",
+      "colorful/tiles/meadow_Gtop2.png"
+     ],
+     "I": [
+      "colorful/tiles/meadow_I.png"
+     ],
+     "Q": [
+      "colorful/tiles/meadow_Q0.png",
+      "colorful/tiles/meadow_Q1.png",
+      "colorful/tiles/meadow_Q2.png"
+     ],
+     "S": [
+      "colorful/tiles/meadow_S.png"
+     ],
+     "U": [
+      "colorful/tiles/meadow_U.png"
+     ],
+     "[": [
+      "colorful/tiles/meadow_pl_tl.png"
+     ],
+     "]": [
+      "colorful/tiles/meadow_pl_tr.png"
+     ],
+     "{": [
+      "colorful/tiles/meadow_pl_l.png"
+     ],
+     "}": [
+      "colorful/tiles/meadow_pl_r.png"
+     ]
+    },
+    "night": {
+     "B": [
+      "colorful/tiles/night_B.png"
+     ],
+     "G": [
+      "colorful/tiles/night_G0.png",
+      "colorful/tiles/night_G1.png",
+      "colorful/tiles/night_G2.png"
+     ],
+     "Gtop": [
+      "colorful/tiles/night_Gtop0.png",
+      "colorful/tiles/night_Gtop1.png",
+      "colorful/tiles/night_Gtop2.png"
+     ],
+     "I": [
+      "colorful/tiles/night_I.png"
+     ],
+     "Q": [
+      "colorful/tiles/night_Q0.png",
+      "colorful/tiles/night_Q1.png",
+      "colorful/tiles/night_Q2.png"
+     ],
+     "S": [
+      "colorful/tiles/night_S.png"
+     ],
+     "U": [
+      "colorful/tiles/night_U.png"
+     ],
+     "[": [
+      "colorful/tiles/night_pl_tl.png"
+     ],
+     "]": [
+      "colorful/tiles/night_pl_tr.png"
+     ],
+     "{": [
+      "colorful/tiles/night_pl_l.png"
+     ],
+     "}": [
+      "colorful/tiles/night_pl_r.png"
+     ]
+    },
+    "snow": {
+     "B": [
+      "colorful/tiles/snow_B.png"
+     ],
+     "G": [
+      "colorful/tiles/snow_G0.png",
+      "colorful/tiles/snow_G1.png",
+      "colorful/tiles/snow_G2.png"
+     ],
+     "Gtop": [
+      "colorful/tiles/snow_Gtop0.png",
+      "colorful/tiles/snow_Gtop1.png",
+      "colorful/tiles/snow_Gtop2.png"
+     ],
+     "I": [
+      "colorful/tiles/snow_I.png"
+     ],
+     "Q": [
+      "colorful/tiles/snow_Q0.png",
+      "colorful/tiles/snow_Q1.png",
+      "colorful/tiles/snow_Q2.png"
+     ],
+     "S": [
+      "colorful/tiles/snow_S.png"
+     ],
+     "U": [
+      "colorful/tiles/snow_U.png"
+     ],
+     "[": [
+      "colorful/tiles/snow_pl_tl.png"
+     ],
+     "]": [
+      "colorful/tiles/snow_pl_tr.png"
+     ],
+     "{": [
+      "colorful/tiles/snow_pl_l.png"
+     ],
+     "}": [
+      "colorful/tiles/snow_pl_r.png"
+     ]
+    }
+   }
   },
-  "dusk": {
-   "banner": "#ba0c2f",
-   "bark": "log",
-   "brick": "#8c4a3c",
-   "brickLight": "#b87262",
-   "gDark": "#3a322a",
-   "gLight": "#9c9080",
-   "grass": "#9c5aa2",
-   "grassDark": "#68386e",
-   "grassLight": "#cc92d0",
-   "ground": "#6e6458",
-   "hut": "#a8322a",
-   "label": "MIDNIGHT SUN CLIFFS",
-   "mortar": "#2e1a16",
-   "pDark": "#6a4424",
-   "pLight": "#e4b482",
-   "pillar": "#b47a48",
-   "roof": "#6a8a3a",
-   "sDark": "#3e3a38",
-   "sLight": "#b0aaa4",
-   "sky": [
-    "#5a6aa8",
-    "#ffd08a"
-   ],
-   "song": 2,
-   "stone": "#7a7470"
+  "dark": {
+   "backgrounds": {
+    "cave": {
+     "layers": [
+      {
+       "f": 0.25,
+       "file": "dark/bg/cave_layer0.png",
+       "period": 360,
+       "y0": 0
+      },
+      {
+       "f": 0.35,
+       "file": "dark/bg/cave_layer1.png",
+       "period": 336,
+       "y0": 20
+      },
+      {
+       "f": 0.5,
+       "file": "dark/bg/cave_layer2.png",
+       "period": 330,
+       "y0": 178
+      }
+     ],
+     "liveFirst": null,
+     "sky": "dark/bg/cave_sky.png"
+    },
+    "dusk": {
+     "layers": [
+      {
+       "f": 0.1,
+       "file": "dark/bg/dusk_layer0.png",
+       "period": 340,
+       "y0": 30
+      },
+      {
+       "f": 0.3,
+       "file": "dark/bg/dusk_layer1.png",
+       "period": 400,
+       "y0": 90
+      },
+      {
+       "f": 0.55,
+       "file": "dark/bg/dusk_layer2.png",
+       "period": 450,
+       "y0": 146
+      }
+     ],
+     "liveFirst": 2,
+     "sky": "dark/bg/dusk_sky.png"
+    },
+    "meadow": {
+     "layers": [
+      {
+       "f": 0.1,
+       "file": "dark/bg/meadow_layer0.png",
+       "period": 390,
+       "y0": 0
+      },
+      {
+       "f": 0.16,
+       "file": "dark/bg/meadow_layer1.png",
+       "period": 600,
+       "y0": 62
+      },
+      {
+       "f": 0.3,
+       "file": "dark/bg/meadow_layer2.png",
+       "period": 520,
+       "y0": 136
+      },
+      {
+       "f": 0.6,
+       "file": "dark/bg/meadow_layer3.png",
+       "period": 360,
+       "y0": 144
+      }
+     ],
+     "liveFirst": null,
+     "sky": "dark/bg/meadow_sky.png"
+    },
+    "night": {
+     "layers": [
+      {
+       "f": 0.35,
+       "file": "dark/bg/night_layer0.png",
+       "period": 384,
+       "y0": 100
+      },
+      {
+       "f": 0,
+       "file": "dark/bg/night_layer1.png",
+       "period": 320,
+       "y0": 150
+      },
+      {
+       "f": 0.6,
+       "file": "dark/bg/night_layer2.png",
+       "period": 384,
+       "y0": 130
+      }
+     ],
+     "liveFirst": null,
+     "sky": "dark/bg/night_sky.png"
+    },
+    "snow": {
+     "layers": [
+      {
+       "f": 0.2,
+       "file": "dark/bg/snow_layer0.png",
+       "period": 450,
+       "y0": 60
+      },
+      {
+       "f": 0.45,
+       "file": "dark/bg/snow_layer1.png",
+       "period": 330,
+       "y0": 100
+      }
+     ],
+     "liveFirst": null,
+     "sky": "dark/bg/snow_sky.png"
+    }
+   },
+   "sprites": {
+    "debris_cave": {
+     "ax": 16,
+     "ay": 16,
+     "file": "dark/sprites/debris_cave.png",
+     "frames": 1,
+     "h": 32,
+     "w": 32
+    },
+    "debris_dusk": {
+     "ax": 16,
+     "ay": 16,
+     "file": "dark/sprites/debris_dusk.png",
+     "frames": 1,
+     "h": 32,
+     "w": 32
+    },
+    "debris_meadow": {
+     "ax": 16,
+     "ay": 16,
+     "file": "dark/sprites/debris_meadow.png",
+     "frames": 1,
+     "h": 32,
+     "w": 32
+    },
+    "debris_night": {
+     "ax": 16,
+     "ay": 16,
+     "file": "dark/sprites/debris_night.png",
+     "frames": 1,
+     "h": 32,
+     "w": 32
+    },
+    "debris_snow": {
+     "ax": 16,
+     "ay": 16,
+     "file": "dark/sprites/debris_snow.png",
+     "frames": 1,
+     "h": 32,
+     "w": 32
+    },
+    "hero_big_blink": {
+     "ax": 56,
+     "ay": 112,
+     "file": "dark/sprites/hero_big_blink.png",
+     "frames": 1,
+     "h": 120,
+     "w": 112
+    },
+    "hero_big_jump": {
+     "ax": 56,
+     "ay": 112,
+     "file": "dark/sprites/hero_big_jump.png",
+     "frames": 4,
+     "h": 120,
+     "w": 112
+    },
+    "hero_big_skid": {
+     "ax": 56,
+     "ay": 112,
+     "file": "dark/sprites/hero_big_skid.png",
+     "frames": 1,
+     "h": 120,
+     "w": 112
+    },
+    "hero_big_stand": {
+     "ax": 56,
+     "ay": 112,
+     "file": "dark/sprites/hero_big_stand.png",
+     "frames": 8,
+     "h": 120,
+     "w": 112
+    },
+    "hero_big_walk": {
+     "ax": 56,
+     "ay": 112,
+     "file": "dark/sprites/hero_big_walk.png",
+     "frames": 8,
+     "h": 120,
+     "w": 112
+    },
+    "hero_card_blink": {
+     "ax": 72,
+     "ay": 144,
+     "file": "dark/sprites/hero_card_blink.png",
+     "frames": 1,
+     "h": 152,
+     "w": 144
+    },
+    "hero_card_jump": {
+     "ax": 72,
+     "ay": 144,
+     "file": "dark/sprites/hero_card_jump.png",
+     "frames": 4,
+     "h": 152,
+     "w": 144
+    },
+    "hero_card_skid": {
+     "ax": 72,
+     "ay": 144,
+     "file": "dark/sprites/hero_card_skid.png",
+     "frames": 1,
+     "h": 152,
+     "w": 144
+    },
+    "hero_card_stand": {
+     "ax": 72,
+     "ay": 144,
+     "file": "dark/sprites/hero_card_stand.png",
+     "frames": 8,
+     "h": 152,
+     "w": 144
+    },
+    "hero_card_walk": {
+     "ax": 72,
+     "ay": 144,
+     "file": "dark/sprites/hero_card_walk.png",
+     "frames": 8,
+     "h": 152,
+     "w": 144
+    },
+    "hero_frost_blink": {
+     "ax": 56,
+     "ay": 112,
+     "file": "dark/sprites/hero_frost_blink.png",
+     "frames": 1,
+     "h": 120,
+     "w": 112
+    },
+    "hero_frost_jump": {
+     "ax": 56,
+     "ay": 112,
+     "file": "dark/sprites/hero_frost_jump.png",
+     "frames": 4,
+     "h": 120,
+     "w": 112
+    },
+    "hero_frost_skid": {
+     "ax": 56,
+     "ay": 112,
+     "file": "dark/sprites/hero_frost_skid.png",
+     "frames": 1,
+     "h": 120,
+     "w": 112
+    },
+    "hero_frost_stand": {
+     "ax": 56,
+     "ay": 112,
+     "file": "dark/sprites/hero_frost_stand.png",
+     "frames": 8,
+     "h": 120,
+     "w": 112
+    },
+    "hero_frost_walk": {
+     "ax": 56,
+     "ay": 112,
+     "file": "dark/sprites/hero_frost_walk.png",
+     "frames": 8,
+     "h": 120,
+     "w": 112
+    },
+    "hero_small_blink": {
+     "ax": 40,
+     "ay": 76,
+     "file": "dark/sprites/hero_small_blink.png",
+     "frames": 1,
+     "h": 84,
+     "w": 80
+    },
+    "hero_small_jump": {
+     "ax": 40,
+     "ay": 76,
+     "file": "dark/sprites/hero_small_jump.png",
+     "frames": 4,
+     "h": 84,
+     "w": 80
+    },
+    "hero_small_skid": {
+     "ax": 40,
+     "ay": 76,
+     "file": "dark/sprites/hero_small_skid.png",
+     "frames": 1,
+     "h": 84,
+     "w": 80
+    },
+    "hero_small_stand": {
+     "ax": 40,
+     "ay": 76,
+     "file": "dark/sprites/hero_small_stand.png",
+     "frames": 8,
+     "h": 84,
+     "w": 80
+    },
+    "hero_small_walk": {
+     "ax": 40,
+     "ay": 76,
+     "file": "dark/sprites/hero_small_walk.png",
+     "frames": 8,
+     "h": 84,
+     "w": 80
+    },
+    "hut_cave": {
+     "ax": 32,
+     "ay": 292,
+     "file": "dark/sprites/hut_cave.png",
+     "frames": 1,
+     "h": 296,
+     "w": 320
+    },
+    "hut_dusk": {
+     "ax": 32,
+     "ay": 292,
+     "file": "dark/sprites/hut_dusk.png",
+     "frames": 1,
+     "h": 296,
+     "w": 320
+    },
+    "hut_meadow": {
+     "ax": 32,
+     "ay": 292,
+     "file": "dark/sprites/hut_meadow.png",
+     "frames": 1,
+     "h": 296,
+     "w": 320
+    },
+    "hut_night": {
+     "ax": 32,
+     "ay": 292,
+     "file": "dark/sprites/hut_night.png",
+     "frames": 1,
+     "h": 296,
+     "w": 320
+    },
+    "hut_snow": {
+     "ax": 32,
+     "ay": 292,
+     "file": "dark/sprites/hut_snow.png",
+     "frames": 1,
+     "h": 296,
+     "w": 320
+    },
+    "pennant_cave": {
+     "ax": 92,
+     "ay": 16,
+     "file": "dark/sprites/pennant_cave.png",
+     "frames": 8,
+     "h": 88,
+     "w": 96
+    },
+    "pennant_dusk": {
+     "ax": 92,
+     "ay": 16,
+     "file": "dark/sprites/pennant_dusk.png",
+     "frames": 8,
+     "h": 88,
+     "w": 96
+    },
+    "pennant_meadow": {
+     "ax": 92,
+     "ay": 16,
+     "file": "dark/sprites/pennant_meadow.png",
+     "frames": 8,
+     "h": 88,
+     "w": 96
+    },
+    "pennant_night": {
+     "ax": 92,
+     "ay": 16,
+     "file": "dark/sprites/pennant_night.png",
+     "frames": 8,
+     "h": 88,
+     "w": 96
+    },
+    "pennant_snow": {
+     "ax": 92,
+     "ay": 16,
+     "file": "dark/sprites/pennant_snow.png",
+     "frames": 8,
+     "h": 88,
+     "w": 96
+    },
+    "platform_cave": {
+     "ax": 4,
+     "ay": 4,
+     "file": "dark/sprites/platform_cave.png",
+     "frames": 1,
+     "h": 40,
+     "w": 200
+    },
+    "platform_dusk": {
+     "ax": 4,
+     "ay": 4,
+     "file": "dark/sprites/platform_dusk.png",
+     "frames": 1,
+     "h": 40,
+     "w": 200
+    },
+    "platform_meadow": {
+     "ax": 4,
+     "ay": 4,
+     "file": "dark/sprites/platform_meadow.png",
+     "frames": 1,
+     "h": 40,
+     "w": 200
+    },
+    "platform_night": {
+     "ax": 4,
+     "ay": 4,
+     "file": "dark/sprites/platform_night.png",
+     "frames": 1,
+     "h": 40,
+     "w": 200
+    },
+    "platform_snow": {
+     "ax": 4,
+     "ay": 4,
+     "file": "dark/sprites/platform_snow.png",
+     "frames": 1,
+     "h": 40,
+     "w": 200
+    },
+    "vimpel_cave": {
+     "ax": 104,
+     "ay": 12,
+     "file": "dark/sprites/vimpel_cave.png",
+     "frames": 8,
+     "h": 52,
+     "w": 108
+    },
+    "vimpel_dusk": {
+     "ax": 104,
+     "ay": 12,
+     "file": "dark/sprites/vimpel_dusk.png",
+     "frames": 8,
+     "h": 52,
+     "w": 108
+    },
+    "vimpel_meadow": {
+     "ax": 104,
+     "ay": 12,
+     "file": "dark/sprites/vimpel_meadow.png",
+     "frames": 8,
+     "h": 52,
+     "w": 108
+    },
+    "vimpel_night": {
+     "ax": 104,
+     "ay": 12,
+     "file": "dark/sprites/vimpel_night.png",
+     "frames": 8,
+     "h": 52,
+     "w": 108
+    },
+    "vimpel_snow": {
+     "ax": 104,
+     "ay": 12,
+     "file": "dark/sprites/vimpel_snow.png",
+     "frames": 8,
+     "h": 52,
+     "w": 108
+    }
+   },
+   "themes": {
+    "cave": {
+     "banner": "#ba0c2f",
+     "bark": "stone",
+     "brick": "#373f51",
+     "brickLight": "#50586b",
+     "gDark": "#181d2b",
+     "gLight": "#485063",
+     "grass": null,
+     "ground": "#2e3647",
+     "hut": "#4f2425",
+     "label": "TROLL CAVES",
+     "mortar": "#0f131f",
+     "pDark": "#232837",
+     "pLight": "#606677",
+     "pillar": "#414858",
+     "roof": "#2c3f2b",
+     "sDark": "#1b1f2e",
+     "sLight": "#515767",
+     "sky": [
+      "#02040a",
+      "#0c1426"
+     ],
+     "song": 1,
+     "stone": "#353a4b"
+    },
+    "dusk": {
+     "banner": "#ba0c2f",
+     "bark": "log",
+     "brick": "#502d2c",
+     "brickLight": "#684341",
+     "gDark": "#232022",
+     "gLight": "#595451",
+     "grass": "#593664",
+     "grassDark": "#3c2347",
+     "grassLight": "#73557d",
+     "ground": "#403c3b",
+     "hut": "#602022",
+     "label": "MIDNIGHT SUN CLIFFS",
+     "mortar": "#1c1317",
+     "pDark": "#3d2a1f",
+     "pLight": "#816852",
+     "pillar": "#664832",
+     "roof": "#3d502b",
+     "sDark": "#25242a",
+     "sLight": "#646265",
+     "sky": [
+      "#02040a",
+      "#0c1426"
+     ],
+     "song": 2,
+     "stone": "#464448"
+    },
+    "meadow": {
+     "banner": "#ba0c2f",
+     "bark": "birch",
+     "brick": "#602022",
+     "brickLight": "#773632",
+     "gDark": "#2c1f1b",
+     "gLight": "#5d4538",
+     "grass": "#2d6435",
+     "grassDark": "#1b4826",
+     "grassLight": "#527a46",
+     "ground": "#463229",
+     "hut": "#602022",
+     "label": "FJORD MEADOWS",
+     "mortar": "#2c1014",
+     "pDark": "#636361",
+     "pLight": "#8f9197",
+     "pillar": "#858688",
+     "roof": "#2f5029",
+     "sDark": "#2e3135",
+     "sLight": "#6f7174",
+     "sky": [
+      "#02040a",
+      "#0c1426"
+     ],
+     "song": 0,
+     "stone": "#4f5256"
+    },
+    "night": {
+     "banner": "#ba0c2f",
+     "bark": "log",
+     "brick": "#3d2427",
+     "brickLight": "#563637",
+     "gDark": "#181517",
+     "gLight": "#463f39",
+     "grass": "#1a3f32",
+     "grassDark": "#102823",
+     "grassLight": "#2e6450",
+     "ground": "#2c2725",
+     "hut": "#511d1f",
+     "label": "NORTHERN LIGHTS FOREST",
+     "mortar": "#140d14",
+     "pDark": "#231c1a",
+     "pLight": "#5b4b40",
+     "pillar": "#3d322b",
+     "roof": "#1f3625",
+     "sDark": "#1e212c",
+     "sLight": "#585d68",
+     "sky": [
+      "#02040a",
+      "#0c1426"
+     ],
+     "song": 3,
+     "stone": "#373c48"
+    },
+    "snow": {
+     "banner": "#ba0c2f",
+     "bark": "birch",
+     "brick": "#2c3f60",
+     "brickLight": "#485b7d",
+     "gDark": "#232d48",
+     "gLight": "#586582",
+     "grass": "#898f97",
+     "grassDark": "#68778a",
+     "grassLight": "#8f9197",
+     "ground": "#3d4a67",
+     "hut": "#602022",
+     "label": "JOTUNHEIMEN",
+     "mortar": "#131e36",
+     "pDark": "#636361",
+     "pLight": "#8f9197",
+     "pillar": "#858688",
+     "roof": "#898f97",
+     "sDark": "#252d43",
+     "sLight": "#6d7586",
+     "sky": [
+      "#02040a",
+      "#0c1426"
+     ],
+     "snowcap": true,
+     "song": 4,
+     "stone": "#465067"
+    }
+   },
+   "tiles": {
+    "cave": {
+     "B": [
+      "dark/tiles/cave_B.png"
+     ],
+     "G": [
+      "dark/tiles/cave_G0.png",
+      "dark/tiles/cave_G1.png",
+      "dark/tiles/cave_G2.png"
+     ],
+     "Gtop": [
+      "dark/tiles/cave_Gtop0.png",
+      "dark/tiles/cave_Gtop1.png",
+      "dark/tiles/cave_Gtop2.png"
+     ],
+     "I": [
+      "dark/tiles/cave_I.png"
+     ],
+     "Q": [
+      "dark/tiles/cave_Q0.png",
+      "dark/tiles/cave_Q1.png",
+      "dark/tiles/cave_Q2.png"
+     ],
+     "S": [
+      "dark/tiles/cave_S.png"
+     ],
+     "U": [
+      "dark/tiles/cave_U.png"
+     ],
+     "[": [
+      "dark/tiles/cave_pl_tl.png"
+     ],
+     "]": [
+      "dark/tiles/cave_pl_tr.png"
+     ],
+     "{": [
+      "dark/tiles/cave_pl_l.png"
+     ],
+     "}": [
+      "dark/tiles/cave_pl_r.png"
+     ]
+    },
+    "dusk": {
+     "B": [
+      "dark/tiles/dusk_B.png"
+     ],
+     "G": [
+      "dark/tiles/dusk_G0.png",
+      "dark/tiles/dusk_G1.png",
+      "dark/tiles/dusk_G2.png"
+     ],
+     "Gtop": [
+      "dark/tiles/dusk_Gtop0.png",
+      "dark/tiles/dusk_Gtop1.png",
+      "dark/tiles/dusk_Gtop2.png"
+     ],
+     "I": [
+      "dark/tiles/dusk_I.png"
+     ],
+     "Q": [
+      "dark/tiles/dusk_Q0.png",
+      "dark/tiles/dusk_Q1.png",
+      "dark/tiles/dusk_Q2.png"
+     ],
+     "S": [
+      "dark/tiles/dusk_S.png"
+     ],
+     "U": [
+      "dark/tiles/dusk_U.png"
+     ],
+     "[": [
+      "dark/tiles/dusk_pl_tl.png"
+     ],
+     "]": [
+      "dark/tiles/dusk_pl_tr.png"
+     ],
+     "{": [
+      "dark/tiles/dusk_pl_l.png"
+     ],
+     "}": [
+      "dark/tiles/dusk_pl_r.png"
+     ]
+    },
+    "meadow": {
+     "B": [
+      "dark/tiles/meadow_B.png"
+     ],
+     "G": [
+      "dark/tiles/meadow_G0.png",
+      "dark/tiles/meadow_G1.png",
+      "dark/tiles/meadow_G2.png"
+     ],
+     "Gtop": [
+      "dark/tiles/meadow_Gtop0.png",
+      "dark/tiles/meadow_Gtop1.png",
+      "dark/tiles/meadow_Gtop2.png"
+     ],
+     "I": [
+      "dark/tiles/meadow_I.png"
+     ],
+     "Q": [
+      "dark/tiles/meadow_Q0.png",
+      "dark/tiles/meadow_Q1.png",
+      "dark/tiles/meadow_Q2.png"
+     ],
+     "S": [
+      "dark/tiles/meadow_S.png"
+     ],
+     "U": [
+      "dark/tiles/meadow_U.png"
+     ],
+     "[": [
+      "dark/tiles/meadow_pl_tl.png"
+     ],
+     "]": [
+      "dark/tiles/meadow_pl_tr.png"
+     ],
+     "{": [
+      "dark/tiles/meadow_pl_l.png"
+     ],
+     "}": [
+      "dark/tiles/meadow_pl_r.png"
+     ]
+    },
+    "night": {
+     "B": [
+      "dark/tiles/night_B.png"
+     ],
+     "G": [
+      "dark/tiles/night_G0.png",
+      "dark/tiles/night_G1.png",
+      "dark/tiles/night_G2.png"
+     ],
+     "Gtop": [
+      "dark/tiles/night_Gtop0.png",
+      "dark/tiles/night_Gtop1.png",
+      "dark/tiles/night_Gtop2.png"
+     ],
+     "I": [
+      "dark/tiles/night_I.png"
+     ],
+     "Q": [
+      "dark/tiles/night_Q0.png",
+      "dark/tiles/night_Q1.png",
+      "dark/tiles/night_Q2.png"
+     ],
+     "S": [
+      "dark/tiles/night_S.png"
+     ],
+     "U": [
+      "dark/tiles/night_U.png"
+     ],
+     "[": [
+      "dark/tiles/night_pl_tl.png"
+     ],
+     "]": [
+      "dark/tiles/night_pl_tr.png"
+     ],
+     "{": [
+      "dark/tiles/night_pl_l.png"
+     ],
+     "}": [
+      "dark/tiles/night_pl_r.png"
+     ]
+    },
+    "snow": {
+     "B": [
+      "dark/tiles/snow_B.png"
+     ],
+     "G": [
+      "dark/tiles/snow_G0.png",
+      "dark/tiles/snow_G1.png",
+      "dark/tiles/snow_G2.png"
+     ],
+     "Gtop": [
+      "dark/tiles/snow_Gtop0.png",
+      "dark/tiles/snow_Gtop1.png",
+      "dark/tiles/snow_Gtop2.png"
+     ],
+     "I": [
+      "dark/tiles/snow_I.png"
+     ],
+     "Q": [
+      "dark/tiles/snow_Q0.png",
+      "dark/tiles/snow_Q1.png",
+      "dark/tiles/snow_Q2.png"
+     ],
+     "S": [
+      "dark/tiles/snow_S.png"
+     ],
+     "U": [
+      "dark/tiles/snow_U.png"
+     ],
+     "[": [
+      "dark/tiles/snow_pl_tl.png"
+     ],
+     "]": [
+      "dark/tiles/snow_pl_tr.png"
+     ],
+     "{": [
+      "dark/tiles/snow_pl_l.png"
+     ],
+     "}": [
+      "dark/tiles/snow_pl_r.png"
+     ]
+    }
+   }
   },
-  "meadow": {
-   "banner": "#ba0c2f",
-   "bark": "birch",
-   "brick": "#a8322a",
-   "brickLight": "#d25a48",
-   "gDark": "#4a301e",
-   "gLight": "#a37653",
-   "grass": "#4cae4c",
-   "grassDark": "#2c7a32",
-   "grassLight": "#8fd66c",
-   "ground": "#7a5236",
-   "hut": "#a8322a",
-   "label": "FJORD MEADOWS",
-   "mortar": "#4a1410",
-   "pDark": "#aeab9c",
-   "pLight": "#ffffff",
-   "pillar": "#ecebe4",
-   "roof": "#4f8a36",
-   "sDark": "#4e504c",
-   "sLight": "#c4c6c0",
-   "sky": [
-    "#4f9fe0",
-    "#d2ecff"
-   ],
-   "song": 0,
-   "stone": "#8a8c88"
-  },
-  "night": {
-   "banner": "#ba0c2f",
-   "bark": "log",
-   "brick": "#6a3a34",
-   "brickLight": "#965a50",
-   "gDark": "#261e16",
-   "gLight": "#7a6a54",
-   "grass": "#2a6a48",
-   "grassDark": "#17402c",
-   "grassLight": "#4eae7e",
-   "ground": "#4a3e30",
-   "hut": "#8e2c24",
-   "label": "NORTHERN LIGHTS FOREST",
-   "mortar": "#1e1010",
-   "pDark": "#3a2a1c",
-   "pLight": "#a08060",
-   "pillar": "#6a523a",
-   "roof": "#335a30",
-   "sDark": "#30343c",
-   "sLight": "#9aa0aa",
-   "sky": [
-    "#04101e",
-    "#0f3442"
-   ],
-   "song": 3,
-   "stone": "#5e6470"
-  },
-  "snow": {
-   "banner": "#ba0c2f",
-   "bark": "birch",
-   "brick": "#4a6a9a",
-   "brickLight": "#7e9ed0",
-   "gDark": "#3a4a70",
-   "gLight": "#9ab0d8",
-   "grass": "#f4fbff",
-   "grassDark": "#b8d0e8",
-   "grassLight": "#ffffff",
-   "ground": "#6a7fa8",
-   "hut": "#a8322a",
-   "label": "JOTUNHEIMEN",
-   "mortar": "#1c2e4e",
-   "pDark": "#aeab9c",
-   "pLight": "#ffffff",
-   "pillar": "#ecebe4",
-   "roof": "#f4fbff",
-   "sDark": "#3e4a66",
-   "sLight": "#c0cce0",
-   "sky": [
-    "#7eb2e4",
-    "#eaf6ff"
-   ],
-   "snowcap": true,
-   "song": 4,
-   "stone": "#7a8aa8"
-  }
- },
- "tiles": {
-  "cave": {
-   "B": [
-    "tiles/cave_B.png"
-   ],
-   "G": [
-    "tiles/cave_G0.png",
-    "tiles/cave_G1.png",
-    "tiles/cave_G2.png"
-   ],
-   "Gtop": [
-    "tiles/cave_Gtop0.png",
-    "tiles/cave_Gtop1.png",
-    "tiles/cave_Gtop2.png"
-   ],
-   "I": [
-    "tiles/cave_I.png"
-   ],
-   "Q": [
-    "tiles/cave_Q0.png",
-    "tiles/cave_Q1.png",
-    "tiles/cave_Q2.png"
-   ],
-   "S": [
-    "tiles/cave_S.png"
-   ],
-   "U": [
-    "tiles/cave_U.png"
-   ],
-   "[": [
-    "tiles/cave_pl_tl.png"
-   ],
-   "]": [
-    "tiles/cave_pl_tr.png"
-   ],
-   "{": [
-    "tiles/cave_pl_l.png"
-   ],
-   "}": [
-    "tiles/cave_pl_r.png"
-   ]
-  },
-  "dusk": {
-   "B": [
-    "tiles/dusk_B.png"
-   ],
-   "G": [
-    "tiles/dusk_G0.png",
-    "tiles/dusk_G1.png",
-    "tiles/dusk_G2.png"
-   ],
-   "Gtop": [
-    "tiles/dusk_Gtop0.png",
-    "tiles/dusk_Gtop1.png",
-    "tiles/dusk_Gtop2.png"
-   ],
-   "I": [
-    "tiles/dusk_I.png"
-   ],
-   "Q": [
-    "tiles/dusk_Q0.png",
-    "tiles/dusk_Q1.png",
-    "tiles/dusk_Q2.png"
-   ],
-   "S": [
-    "tiles/dusk_S.png"
-   ],
-   "U": [
-    "tiles/dusk_U.png"
-   ],
-   "[": [
-    "tiles/dusk_pl_tl.png"
-   ],
-   "]": [
-    "tiles/dusk_pl_tr.png"
-   ],
-   "{": [
-    "tiles/dusk_pl_l.png"
-   ],
-   "}": [
-    "tiles/dusk_pl_r.png"
-   ]
-  },
-  "meadow": {
-   "B": [
-    "tiles/meadow_B.png"
-   ],
-   "G": [
-    "tiles/meadow_G0.png",
-    "tiles/meadow_G1.png",
-    "tiles/meadow_G2.png"
-   ],
-   "Gtop": [
-    "tiles/meadow_Gtop0.png",
-    "tiles/meadow_Gtop1.png",
-    "tiles/meadow_Gtop2.png"
-   ],
-   "I": [
-    "tiles/meadow_I.png"
-   ],
-   "Q": [
-    "tiles/meadow_Q0.png",
-    "tiles/meadow_Q1.png",
-    "tiles/meadow_Q2.png"
-   ],
-   "S": [
-    "tiles/meadow_S.png"
-   ],
-   "U": [
-    "tiles/meadow_U.png"
-   ],
-   "[": [
-    "tiles/meadow_pl_tl.png"
-   ],
-   "]": [
-    "tiles/meadow_pl_tr.png"
-   ],
-   "{": [
-    "tiles/meadow_pl_l.png"
-   ],
-   "}": [
-    "tiles/meadow_pl_r.png"
-   ]
-  },
-  "night": {
-   "B": [
-    "tiles/night_B.png"
-   ],
-   "G": [
-    "tiles/night_G0.png",
-    "tiles/night_G1.png",
-    "tiles/night_G2.png"
-   ],
-   "Gtop": [
-    "tiles/night_Gtop0.png",
-    "tiles/night_Gtop1.png",
-    "tiles/night_Gtop2.png"
-   ],
-   "I": [
-    "tiles/night_I.png"
-   ],
-   "Q": [
-    "tiles/night_Q0.png",
-    "tiles/night_Q1.png",
-    "tiles/night_Q2.png"
-   ],
-   "S": [
-    "tiles/night_S.png"
-   ],
-   "U": [
-    "tiles/night_U.png"
-   ],
-   "[": [
-    "tiles/night_pl_tl.png"
-   ],
-   "]": [
-    "tiles/night_pl_tr.png"
-   ],
-   "{": [
-    "tiles/night_pl_l.png"
-   ],
-   "}": [
-    "tiles/night_pl_r.png"
-   ]
-  },
-  "snow": {
-   "B": [
-    "tiles/snow_B.png"
-   ],
-   "G": [
-    "tiles/snow_G0.png",
-    "tiles/snow_G1.png",
-    "tiles/snow_G2.png"
-   ],
-   "Gtop": [
-    "tiles/snow_Gtop0.png",
-    "tiles/snow_Gtop1.png",
-    "tiles/snow_Gtop2.png"
-   ],
-   "I": [
-    "tiles/snow_I.png"
-   ],
-   "Q": [
-    "tiles/snow_Q0.png",
-    "tiles/snow_Q1.png",
-    "tiles/snow_Q2.png"
-   ],
-   "S": [
-    "tiles/snow_S.png"
-   ],
-   "U": [
-    "tiles/snow_U.png"
-   ],
-   "[": [
-    "tiles/snow_pl_tl.png"
-   ],
-   "]": [
-    "tiles/snow_pl_tr.png"
-   ],
-   "{": [
-    "tiles/snow_pl_l.png"
-   ],
-   "}": [
-    "tiles/snow_pl_r.png"
-   ]
+  "norway": {
+   "backgrounds": {
+    "cave": {
+     "layers": [
+      {
+       "f": 0.25,
+       "file": "norway/bg/cave_layer0.png",
+       "period": 360,
+       "y0": 0
+      },
+      {
+       "f": 0.35,
+       "file": "norway/bg/cave_layer1.png",
+       "period": 336,
+       "y0": 20
+      },
+      {
+       "f": 0.5,
+       "file": "norway/bg/cave_layer2.png",
+       "period": 330,
+       "y0": 178
+      }
+     ],
+     "liveFirst": null,
+     "sky": "norway/bg/cave_sky.png"
+    },
+    "dusk": {
+     "layers": [
+      {
+       "f": 0.1,
+       "file": "norway/bg/dusk_layer0.png",
+       "period": 340,
+       "y0": 30
+      },
+      {
+       "f": 0.3,
+       "file": "norway/bg/dusk_layer1.png",
+       "period": 400,
+       "y0": 90
+      },
+      {
+       "f": 0.55,
+       "file": "norway/bg/dusk_layer2.png",
+       "period": 450,
+       "y0": 146
+      }
+     ],
+     "liveFirst": 2,
+     "sky": "norway/bg/dusk_sky.png"
+    },
+    "meadow": {
+     "layers": [
+      {
+       "f": 0.1,
+       "file": "norway/bg/meadow_layer0.png",
+       "period": 390,
+       "y0": 0
+      },
+      {
+       "f": 0.16,
+       "file": "norway/bg/meadow_layer1.png",
+       "period": 600,
+       "y0": 62
+      },
+      {
+       "f": 0.3,
+       "file": "norway/bg/meadow_layer2.png",
+       "period": 520,
+       "y0": 136
+      },
+      {
+       "f": 0.6,
+       "file": "norway/bg/meadow_layer3.png",
+       "period": 360,
+       "y0": 144
+      }
+     ],
+     "liveFirst": null,
+     "sky": "norway/bg/meadow_sky.png"
+    },
+    "night": {
+     "layers": [
+      {
+       "f": 0.35,
+       "file": "norway/bg/night_layer0.png",
+       "period": 384,
+       "y0": 100
+      },
+      {
+       "f": 0,
+       "file": "norway/bg/night_layer1.png",
+       "period": 320,
+       "y0": 150
+      },
+      {
+       "f": 0.6,
+       "file": "norway/bg/night_layer2.png",
+       "period": 384,
+       "y0": 130
+      }
+     ],
+     "liveFirst": null,
+     "sky": "norway/bg/night_sky.png"
+    },
+    "snow": {
+     "layers": [
+      {
+       "f": 0.2,
+       "file": "norway/bg/snow_layer0.png",
+       "period": 450,
+       "y0": 60
+      },
+      {
+       "f": 0.45,
+       "file": "norway/bg/snow_layer1.png",
+       "period": 330,
+       "y0": 100
+      }
+     ],
+     "liveFirst": null,
+     "sky": "norway/bg/snow_sky.png"
+    }
+   },
+   "sprites": {
+    "debris_cave": {
+     "ax": 16,
+     "ay": 16,
+     "file": "norway/sprites/debris_cave.png",
+     "frames": 1,
+     "h": 32,
+     "w": 32
+    },
+    "debris_dusk": {
+     "ax": 16,
+     "ay": 16,
+     "file": "norway/sprites/debris_dusk.png",
+     "frames": 1,
+     "h": 32,
+     "w": 32
+    },
+    "debris_meadow": {
+     "ax": 16,
+     "ay": 16,
+     "file": "norway/sprites/debris_meadow.png",
+     "frames": 1,
+     "h": 32,
+     "w": 32
+    },
+    "debris_night": {
+     "ax": 16,
+     "ay": 16,
+     "file": "norway/sprites/debris_night.png",
+     "frames": 1,
+     "h": 32,
+     "w": 32
+    },
+    "debris_snow": {
+     "ax": 16,
+     "ay": 16,
+     "file": "norway/sprites/debris_snow.png",
+     "frames": 1,
+     "h": 32,
+     "w": 32
+    },
+    "hero_big_blink": {
+     "ax": 56,
+     "ay": 112,
+     "file": "norway/sprites/hero_big_blink.png",
+     "frames": 1,
+     "h": 120,
+     "w": 112
+    },
+    "hero_big_jump": {
+     "ax": 56,
+     "ay": 112,
+     "file": "norway/sprites/hero_big_jump.png",
+     "frames": 4,
+     "h": 120,
+     "w": 112
+    },
+    "hero_big_skid": {
+     "ax": 56,
+     "ay": 112,
+     "file": "norway/sprites/hero_big_skid.png",
+     "frames": 1,
+     "h": 120,
+     "w": 112
+    },
+    "hero_big_stand": {
+     "ax": 56,
+     "ay": 112,
+     "file": "norway/sprites/hero_big_stand.png",
+     "frames": 8,
+     "h": 120,
+     "w": 112
+    },
+    "hero_big_walk": {
+     "ax": 56,
+     "ay": 112,
+     "file": "norway/sprites/hero_big_walk.png",
+     "frames": 8,
+     "h": 120,
+     "w": 112
+    },
+    "hero_card_blink": {
+     "ax": 72,
+     "ay": 144,
+     "file": "norway/sprites/hero_card_blink.png",
+     "frames": 1,
+     "h": 152,
+     "w": 144
+    },
+    "hero_card_jump": {
+     "ax": 72,
+     "ay": 144,
+     "file": "norway/sprites/hero_card_jump.png",
+     "frames": 4,
+     "h": 152,
+     "w": 144
+    },
+    "hero_card_skid": {
+     "ax": 72,
+     "ay": 144,
+     "file": "norway/sprites/hero_card_skid.png",
+     "frames": 1,
+     "h": 152,
+     "w": 144
+    },
+    "hero_card_stand": {
+     "ax": 72,
+     "ay": 144,
+     "file": "norway/sprites/hero_card_stand.png",
+     "frames": 8,
+     "h": 152,
+     "w": 144
+    },
+    "hero_card_walk": {
+     "ax": 72,
+     "ay": 144,
+     "file": "norway/sprites/hero_card_walk.png",
+     "frames": 8,
+     "h": 152,
+     "w": 144
+    },
+    "hero_frost_blink": {
+     "ax": 56,
+     "ay": 112,
+     "file": "norway/sprites/hero_frost_blink.png",
+     "frames": 1,
+     "h": 120,
+     "w": 112
+    },
+    "hero_frost_jump": {
+     "ax": 56,
+     "ay": 112,
+     "file": "norway/sprites/hero_frost_jump.png",
+     "frames": 4,
+     "h": 120,
+     "w": 112
+    },
+    "hero_frost_skid": {
+     "ax": 56,
+     "ay": 112,
+     "file": "norway/sprites/hero_frost_skid.png",
+     "frames": 1,
+     "h": 120,
+     "w": 112
+    },
+    "hero_frost_stand": {
+     "ax": 56,
+     "ay": 112,
+     "file": "norway/sprites/hero_frost_stand.png",
+     "frames": 8,
+     "h": 120,
+     "w": 112
+    },
+    "hero_frost_walk": {
+     "ax": 56,
+     "ay": 112,
+     "file": "norway/sprites/hero_frost_walk.png",
+     "frames": 8,
+     "h": 120,
+     "w": 112
+    },
+    "hero_small_blink": {
+     "ax": 40,
+     "ay": 76,
+     "file": "norway/sprites/hero_small_blink.png",
+     "frames": 1,
+     "h": 84,
+     "w": 80
+    },
+    "hero_small_jump": {
+     "ax": 40,
+     "ay": 76,
+     "file": "norway/sprites/hero_small_jump.png",
+     "frames": 4,
+     "h": 84,
+     "w": 80
+    },
+    "hero_small_skid": {
+     "ax": 40,
+     "ay": 76,
+     "file": "norway/sprites/hero_small_skid.png",
+     "frames": 1,
+     "h": 84,
+     "w": 80
+    },
+    "hero_small_stand": {
+     "ax": 40,
+     "ay": 76,
+     "file": "norway/sprites/hero_small_stand.png",
+     "frames": 8,
+     "h": 84,
+     "w": 80
+    },
+    "hero_small_walk": {
+     "ax": 40,
+     "ay": 76,
+     "file": "norway/sprites/hero_small_walk.png",
+     "frames": 8,
+     "h": 84,
+     "w": 80
+    },
+    "hut_cave": {
+     "ax": 32,
+     "ay": 292,
+     "file": "norway/sprites/hut_cave.png",
+     "frames": 1,
+     "h": 296,
+     "w": 320
+    },
+    "hut_dusk": {
+     "ax": 32,
+     "ay": 292,
+     "file": "norway/sprites/hut_dusk.png",
+     "frames": 1,
+     "h": 296,
+     "w": 320
+    },
+    "hut_meadow": {
+     "ax": 32,
+     "ay": 292,
+     "file": "norway/sprites/hut_meadow.png",
+     "frames": 1,
+     "h": 296,
+     "w": 320
+    },
+    "hut_night": {
+     "ax": 32,
+     "ay": 292,
+     "file": "norway/sprites/hut_night.png",
+     "frames": 1,
+     "h": 296,
+     "w": 320
+    },
+    "hut_snow": {
+     "ax": 32,
+     "ay": 292,
+     "file": "norway/sprites/hut_snow.png",
+     "frames": 1,
+     "h": 296,
+     "w": 320
+    },
+    "pennant_cave": {
+     "ax": 92,
+     "ay": 16,
+     "file": "norway/sprites/pennant_cave.png",
+     "frames": 8,
+     "h": 88,
+     "w": 96
+    },
+    "pennant_dusk": {
+     "ax": 92,
+     "ay": 16,
+     "file": "norway/sprites/pennant_dusk.png",
+     "frames": 8,
+     "h": 88,
+     "w": 96
+    },
+    "pennant_meadow": {
+     "ax": 92,
+     "ay": 16,
+     "file": "norway/sprites/pennant_meadow.png",
+     "frames": 8,
+     "h": 88,
+     "w": 96
+    },
+    "pennant_night": {
+     "ax": 92,
+     "ay": 16,
+     "file": "norway/sprites/pennant_night.png",
+     "frames": 8,
+     "h": 88,
+     "w": 96
+    },
+    "pennant_snow": {
+     "ax": 92,
+     "ay": 16,
+     "file": "norway/sprites/pennant_snow.png",
+     "frames": 8,
+     "h": 88,
+     "w": 96
+    },
+    "platform_cave": {
+     "ax": 4,
+     "ay": 4,
+     "file": "norway/sprites/platform_cave.png",
+     "frames": 1,
+     "h": 40,
+     "w": 200
+    },
+    "platform_dusk": {
+     "ax": 4,
+     "ay": 4,
+     "file": "norway/sprites/platform_dusk.png",
+     "frames": 1,
+     "h": 40,
+     "w": 200
+    },
+    "platform_meadow": {
+     "ax": 4,
+     "ay": 4,
+     "file": "norway/sprites/platform_meadow.png",
+     "frames": 1,
+     "h": 40,
+     "w": 200
+    },
+    "platform_night": {
+     "ax": 4,
+     "ay": 4,
+     "file": "norway/sprites/platform_night.png",
+     "frames": 1,
+     "h": 40,
+     "w": 200
+    },
+    "platform_snow": {
+     "ax": 4,
+     "ay": 4,
+     "file": "norway/sprites/platform_snow.png",
+     "frames": 1,
+     "h": 40,
+     "w": 200
+    },
+    "vimpel_cave": {
+     "ax": 104,
+     "ay": 12,
+     "file": "norway/sprites/vimpel_cave.png",
+     "frames": 8,
+     "h": 52,
+     "w": 108
+    },
+    "vimpel_dusk": {
+     "ax": 104,
+     "ay": 12,
+     "file": "norway/sprites/vimpel_dusk.png",
+     "frames": 8,
+     "h": 52,
+     "w": 108
+    },
+    "vimpel_meadow": {
+     "ax": 104,
+     "ay": 12,
+     "file": "norway/sprites/vimpel_meadow.png",
+     "frames": 8,
+     "h": 52,
+     "w": 108
+    },
+    "vimpel_night": {
+     "ax": 104,
+     "ay": 12,
+     "file": "norway/sprites/vimpel_night.png",
+     "frames": 8,
+     "h": 52,
+     "w": 108
+    },
+    "vimpel_snow": {
+     "ax": 104,
+     "ay": 12,
+     "file": "norway/sprites/vimpel_snow.png",
+     "frames": 8,
+     "h": 52,
+     "w": 108
+    }
+   },
+   "themes": {
+    "cave": {
+     "banner": "#ba0c2f",
+     "bark": "stone",
+     "brick": "#5e6a80",
+     "brickLight": "#8c98ae",
+     "gDark": "#262c3a",
+     "gLight": "#7e8aa0",
+     "grass": null,
+     "ground": "#4e5a6e",
+     "hut": "#8a3a30",
+     "label": "TROLL CAVES",
+     "mortar": "#161a24",
+     "pDark": "#3a4050",
+     "pLight": "#a8b2c4",
+     "pillar": "#707a8c",
+     "roof": "#4a6a3a",
+     "sDark": "#2c3140",
+     "sLight": "#8e96a8",
+     "sky": [
+      "#080a14",
+      "#18202e"
+     ],
+     "song": 1,
+     "stone": "#5a6274"
+    },
+    "dusk": {
+     "banner": "#ba0c2f",
+     "bark": "log",
+     "brick": "#8c4a3c",
+     "brickLight": "#b87262",
+     "gDark": "#3a322a",
+     "gLight": "#9c9080",
+     "grass": "#9c5aa2",
+     "grassDark": "#68386e",
+     "grassLight": "#cc92d0",
+     "ground": "#6e6458",
+     "hut": "#a8322a",
+     "label": "MIDNIGHT SUN CLIFFS",
+     "mortar": "#2e1a16",
+     "pDark": "#6a4424",
+     "pLight": "#e4b482",
+     "pillar": "#b47a48",
+     "roof": "#6a8a3a",
+     "sDark": "#3e3a38",
+     "sLight": "#b0aaa4",
+     "sky": [
+      "#5a6aa8",
+      "#ffd08a"
+     ],
+     "song": 2,
+     "stone": "#7a7470"
+    },
+    "meadow": {
+     "banner": "#ba0c2f",
+     "bark": "birch",
+     "brick": "#a8322a",
+     "brickLight": "#d25a48",
+     "gDark": "#4a301e",
+     "gLight": "#a37653",
+     "grass": "#4cae4c",
+     "grassDark": "#2c7a32",
+     "grassLight": "#8fd66c",
+     "ground": "#7a5236",
+     "hut": "#a8322a",
+     "label": "FJORD MEADOWS",
+     "mortar": "#4a1410",
+     "pDark": "#aeab9c",
+     "pLight": "#ffffff",
+     "pillar": "#ecebe4",
+     "roof": "#4f8a36",
+     "sDark": "#4e504c",
+     "sLight": "#c4c6c0",
+     "sky": [
+      "#4f9fe0",
+      "#d2ecff"
+     ],
+     "song": 0,
+     "stone": "#8a8c88"
+    },
+    "night": {
+     "banner": "#ba0c2f",
+     "bark": "log",
+     "brick": "#6a3a34",
+     "brickLight": "#965a50",
+     "gDark": "#261e16",
+     "gLight": "#7a6a54",
+     "grass": "#2a6a48",
+     "grassDark": "#17402c",
+     "grassLight": "#4eae7e",
+     "ground": "#4a3e30",
+     "hut": "#8e2c24",
+     "label": "NORTHERN LIGHTS FOREST",
+     "mortar": "#1e1010",
+     "pDark": "#3a2a1c",
+     "pLight": "#a08060",
+     "pillar": "#6a523a",
+     "roof": "#335a30",
+     "sDark": "#30343c",
+     "sLight": "#9aa0aa",
+     "sky": [
+      "#04101e",
+      "#0f3442"
+     ],
+     "song": 3,
+     "stone": "#5e6470"
+    },
+    "snow": {
+     "banner": "#ba0c2f",
+     "bark": "birch",
+     "brick": "#4a6a9a",
+     "brickLight": "#7e9ed0",
+     "gDark": "#3a4a70",
+     "gLight": "#9ab0d8",
+     "grass": "#f4fbff",
+     "grassDark": "#b8d0e8",
+     "grassLight": "#ffffff",
+     "ground": "#6a7fa8",
+     "hut": "#a8322a",
+     "label": "JOTUNHEIMEN",
+     "mortar": "#1c2e4e",
+     "pDark": "#aeab9c",
+     "pLight": "#ffffff",
+     "pillar": "#ecebe4",
+     "roof": "#f4fbff",
+     "sDark": "#3e4a66",
+     "sLight": "#c0cce0",
+     "sky": [
+      "#7eb2e4",
+      "#eaf6ff"
+     ],
+     "snowcap": true,
+     "song": 4,
+     "stone": "#7a8aa8"
+    }
+   },
+   "tiles": {
+    "cave": {
+     "B": [
+      "norway/tiles/cave_B.png"
+     ],
+     "G": [
+      "norway/tiles/cave_G0.png",
+      "norway/tiles/cave_G1.png",
+      "norway/tiles/cave_G2.png"
+     ],
+     "Gtop": [
+      "norway/tiles/cave_Gtop0.png",
+      "norway/tiles/cave_Gtop1.png",
+      "norway/tiles/cave_Gtop2.png"
+     ],
+     "I": [
+      "norway/tiles/cave_I.png"
+     ],
+     "Q": [
+      "norway/tiles/cave_Q0.png",
+      "norway/tiles/cave_Q1.png",
+      "norway/tiles/cave_Q2.png"
+     ],
+     "S": [
+      "norway/tiles/cave_S.png"
+     ],
+     "U": [
+      "norway/tiles/cave_U.png"
+     ],
+     "[": [
+      "norway/tiles/cave_pl_tl.png"
+     ],
+     "]": [
+      "norway/tiles/cave_pl_tr.png"
+     ],
+     "{": [
+      "norway/tiles/cave_pl_l.png"
+     ],
+     "}": [
+      "norway/tiles/cave_pl_r.png"
+     ]
+    },
+    "dusk": {
+     "B": [
+      "norway/tiles/dusk_B.png"
+     ],
+     "G": [
+      "norway/tiles/dusk_G0.png",
+      "norway/tiles/dusk_G1.png",
+      "norway/tiles/dusk_G2.png"
+     ],
+     "Gtop": [
+      "norway/tiles/dusk_Gtop0.png",
+      "norway/tiles/dusk_Gtop1.png",
+      "norway/tiles/dusk_Gtop2.png"
+     ],
+     "I": [
+      "norway/tiles/dusk_I.png"
+     ],
+     "Q": [
+      "norway/tiles/dusk_Q0.png",
+      "norway/tiles/dusk_Q1.png",
+      "norway/tiles/dusk_Q2.png"
+     ],
+     "S": [
+      "norway/tiles/dusk_S.png"
+     ],
+     "U": [
+      "norway/tiles/dusk_U.png"
+     ],
+     "[": [
+      "norway/tiles/dusk_pl_tl.png"
+     ],
+     "]": [
+      "norway/tiles/dusk_pl_tr.png"
+     ],
+     "{": [
+      "norway/tiles/dusk_pl_l.png"
+     ],
+     "}": [
+      "norway/tiles/dusk_pl_r.png"
+     ]
+    },
+    "meadow": {
+     "B": [
+      "norway/tiles/meadow_B.png"
+     ],
+     "G": [
+      "norway/tiles/meadow_G0.png",
+      "norway/tiles/meadow_G1.png",
+      "norway/tiles/meadow_G2.png"
+     ],
+     "Gtop": [
+      "norway/tiles/meadow_Gtop0.png",
+      "norway/tiles/meadow_Gtop1.png",
+      "norway/tiles/meadow_Gtop2.png"
+     ],
+     "I": [
+      "norway/tiles/meadow_I.png"
+     ],
+     "Q": [
+      "norway/tiles/meadow_Q0.png",
+      "norway/tiles/meadow_Q1.png",
+      "norway/tiles/meadow_Q2.png"
+     ],
+     "S": [
+      "norway/tiles/meadow_S.png"
+     ],
+     "U": [
+      "norway/tiles/meadow_U.png"
+     ],
+     "[": [
+      "norway/tiles/meadow_pl_tl.png"
+     ],
+     "]": [
+      "norway/tiles/meadow_pl_tr.png"
+     ],
+     "{": [
+      "norway/tiles/meadow_pl_l.png"
+     ],
+     "}": [
+      "norway/tiles/meadow_pl_r.png"
+     ]
+    },
+    "night": {
+     "B": [
+      "norway/tiles/night_B.png"
+     ],
+     "G": [
+      "norway/tiles/night_G0.png",
+      "norway/tiles/night_G1.png",
+      "norway/tiles/night_G2.png"
+     ],
+     "Gtop": [
+      "norway/tiles/night_Gtop0.png",
+      "norway/tiles/night_Gtop1.png",
+      "norway/tiles/night_Gtop2.png"
+     ],
+     "I": [
+      "norway/tiles/night_I.png"
+     ],
+     "Q": [
+      "norway/tiles/night_Q0.png",
+      "norway/tiles/night_Q1.png",
+      "norway/tiles/night_Q2.png"
+     ],
+     "S": [
+      "norway/tiles/night_S.png"
+     ],
+     "U": [
+      "norway/tiles/night_U.png"
+     ],
+     "[": [
+      "norway/tiles/night_pl_tl.png"
+     ],
+     "]": [
+      "norway/tiles/night_pl_tr.png"
+     ],
+     "{": [
+      "norway/tiles/night_pl_l.png"
+     ],
+     "}": [
+      "norway/tiles/night_pl_r.png"
+     ]
+    },
+    "snow": {
+     "B": [
+      "norway/tiles/snow_B.png"
+     ],
+     "G": [
+      "norway/tiles/snow_G0.png",
+      "norway/tiles/snow_G1.png",
+      "norway/tiles/snow_G2.png"
+     ],
+     "Gtop": [
+      "norway/tiles/snow_Gtop0.png",
+      "norway/tiles/snow_Gtop1.png",
+      "norway/tiles/snow_Gtop2.png"
+     ],
+     "I": [
+      "norway/tiles/snow_I.png"
+     ],
+     "Q": [
+      "norway/tiles/snow_Q0.png",
+      "norway/tiles/snow_Q1.png",
+      "norway/tiles/snow_Q2.png"
+     ],
+     "S": [
+      "norway/tiles/snow_S.png"
+     ],
+     "U": [
+      "norway/tiles/snow_U.png"
+     ],
+     "[": [
+      "norway/tiles/snow_pl_tl.png"
+     ],
+     "]": [
+      "norway/tiles/snow_pl_tr.png"
+     ],
+     "{": [
+      "norway/tiles/snow_pl_l.png"
+     ],
+     "}": [
+      "norway/tiles/snow_pl_r.png"
+     ]
+    }
+   }
   }
  }
 }

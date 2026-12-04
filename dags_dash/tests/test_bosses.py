@@ -1,7 +1,7 @@
 """Bosses: they wait for Dag, shut him in, cycle through their patterns, and can be beaten."""
 import unittest
 
-from tests.helpers import T, inp, run, world
+from tests.helpers import Body, T, inp, run, world
 from game import bosses, campaign, level as level_mod
 
 BOSS_LEVELS = [w.boss for w in campaign.WORLDS]
@@ -10,8 +10,9 @@ BOSS_LEVELS = [w.boss for w in campaign.WORLDS]
 def enter_arena(lid):
     w = world(level_mod.load(lid))
     P = w.P
-    P.x = w.L.arena * T + 140
+    P.x = w.L.arena * T + 160
     P.y = 13 * T - P.h
+    w.cam = w.L.arena * T - 1        # Dag was put here, so bring the camera along too
     w.step(inp())
     return w
 
@@ -54,6 +55,19 @@ class Bosses(unittest.TestCase):
             w.step(inp())
             self.assertTrue(w.arena_locked(), lid)
             self.assertEqual(w.boss.state, 'intro', lid)
+
+    def test_walking_into_the_arena_shuts_the_gate(self):
+        for lid in BOSS_LEVELS:
+            w = world(level_mod.load(lid))
+            w.P.x = (w.L.arena - 4) * T      # just past the pillar before the arena
+            w.cam = max(0, w.P.x - 100)
+            for _ in range(400):
+                w.P.inv = 999
+                w.step(inp(right=True))
+                if w.gate:
+                    break
+            self.assertTrue(w.gate, lid)
+            self.assertGreater(w.P.x, w.L.arena * T, lid)
 
     def test_entering_the_arena_shuts_the_gate_and_names_the_boss(self):
         w = enter_arena('1-B')
@@ -123,6 +137,104 @@ class Bosses(unittest.TestCase):
         P.x, P.y = b.x - 4, 13 * T - P.h
         w.step(inp(right=True))
         self.assertEqual(P.size, 0)
+
+    # the state each boss is in when it can be stomped
+    OPEN = {'1-B': 'dazed', '2-B': 'rest', '3-B': 'landed', '4-B': 'dazed', '5-B': 'dazed'}
+
+    def test_a_stomp_never_costs_dag_a_hit_whichever_way_he_goes_next(self):
+        # Dag can be hurt here: after the stomp he comes back down onto a boss that is
+        # getting up, and that must not count against him
+        for lid, state in self.OPEN.items():
+            for hold in ({}, {'left': True}, {'right': True}, {'jump': True}):
+                w = enter_arena(lid)
+                b = w.boss
+                w.set_size(1)
+                b.state, b.t = state, 100
+                drop_on_boss(w)
+                w.step(inp())
+                self.assertEqual(b.hp, b.hp_max - 2, lid)
+                for _ in range(45):
+                    w.step(inp(**hold))
+                self.assertEqual((w.P.size, w.state), (1, 'play'), f'{lid} holding {hold or "nothing"}')
+
+    def test_a_boss_that_was_just_hit_pushes_dag_aside_instead_of_hurting_him(self):
+        w = enter_arena('4-B')
+        b = w.boss
+        b.state, b.t, b.inv, b.stomped = 'walk', 100, 30, 30
+        w.set_size(1)
+        P = w.P
+        P.x, P.y = b.x - 4, 13 * T - P.h
+        w.step(inp(right=True))
+        self.assertEqual(P.size, 1)
+        self.assertLessEqual(P.x + P.w, b.x + 0.01)
+
+    def test_a_boss_hit_by_a_snowball_is_still_dangerous_to_bump(self):
+        w = enter_arena('4-B')
+        b = w.boss
+        b.state, b.t = 'dazed', 200
+        w.snowballs = [Body(b.x + 4, b.y + 10, 6, 6, t=0, bounces=0)]
+        w.update_snowballs()
+        self.assertGreater(b.inv, 0, 'the snowball hit it')
+        b.state, b.t = 'walk', 100
+        w.set_size(1)
+        P = w.P
+        P.x, P.y = b.x - 4, 13 * T - P.h
+        w.step(inp(right=True))
+        self.assertEqual(P.size, 0)
+
+    def test_a_stomp_on_a_boss_leaves_no_ground_jump_behind(self):
+        w = enter_arena('1-B')
+        b = w.boss
+        b.state, b.t = 'dazed', 100
+        drop_on_boss(w)
+        w.coyote = 5                      # he had only just left the ground
+        w.step(inp())
+        self.assertEqual(w.coyote, 0)
+
+    def test_a_kicked_shell_hurts_a_boss_that_is_open_to_it(self):
+        w = enter_arena('4-B')
+        b = w.boss
+        b.state, b.t = 'dazed', 200
+        s = Body(b.x - 16, b.y + b.h - 14, 14, 14, type='snail', vx=3.6, state='kicked', active=True, t=0, grace=0, chain=0)
+        w.enemies = [s]
+        for _ in range(10):
+            w.P.inv = 99
+            w.step(inp())
+        self.assertEqual(b.hp, b.hp_max - 1)
+        self.assertEqual(w.enemies, [], 'the shell is used up')
+
+    def test_a_snowball_passes_a_boss_that_is_not_open_to_it(self):
+        w = enter_arena('1-B')
+        b = w.boss
+        b.state, b.t = 'charge', 200
+        w.snowballs = [Body(b.x + 4, b.y + 10, 6, 6, t=0, bounces=0)]
+        w.update_snowballs()
+        self.assertEqual(b.hp, b.hp_max)
+
+    def test_the_mole_bursting_up_under_dag_hurts_him(self):
+        w = enter_arena('2-B')
+        b = w.boss
+        w.set_size(1)
+        b.state, b.t = 'rumble', 1
+        w.P.x, w.P.y = b.x + 4, 13 * T - w.P.h
+        w.step(inp())
+        self.assertEqual(w.P.size, 0)
+
+    def test_the_furious_king_leaps_twice_in_a_row(self):
+        w = enter_arena('5-B')
+        b = w.boss
+        b.hp = b.hp_max // 2
+        b.state, b.t = 'walk', 1
+        leaps, was_air = 0, False
+        for _ in range(400):
+            w.P.inv = 999
+            w.step(inp())
+            if b.state == 'air' and not was_air:
+                leaps += 1
+            was_air = b.state == 'air'
+            if b.state == 'dazed':
+                break
+        self.assertEqual(leaps, 2)
 
     def test_every_boss_can_be_beaten(self):
         for lid in BOSS_LEVELS:

@@ -9,6 +9,7 @@ import pygame
 import pygame.gfxdraw
 
 from .consts import H, ROWS, T, W
+from .looks import UI
 
 TAU = math.pi * 2
 
@@ -28,8 +29,7 @@ class Renderer:
         self.A = assets
         self.R = assets.scale
         R = self.R
-        self.hud = pygame.Surface((round((W - 8) * R), round(27 * R)), pygame.SRCALPHA)
-        pygame.draw.rect(self.hud, (14, 8, 32, 107), self.hud.get_rect(), border_radius=round(7 * R))
+        self.restyle()
         self.cave_shade = pygame.Surface((W * R, 32 * R), pygame.SRCALPHA)
         for y in range(32 * R):
             pygame.draw.line(self.cave_shade, (10, 8, 24, round(255 * (1 - y / (32 * R)))), (0, y), (W * R, y))
@@ -39,6 +39,13 @@ class Renderer:
         self._rot = {}
         self.ox = self.oy = 0
         self.life_icon = None
+
+    def restyle(self):
+        """Redraw what depends on the look's colours."""
+        R = self.R
+        self.hud = pygame.Surface((round((W - 8) * R), round(27 * R)), pygame.SRCALPHA)
+        pygame.draw.rect(self.hud, UI.PANEL + (107,), self.hud.get_rect(), border_radius=round(7 * R))
+        self.life_icon = None       # Dag's look changed too
 
     def make_aurora(self, seed):
         """One curtain of the northern lights, two screens wide so it can scroll and wrap:
@@ -197,14 +204,18 @@ class Renderer:
             amp = min(3, w.shake / 6)
             self.ox = round(math.sin(k * 2.1) * amp * R)
             self.oy = round(math.cos(k * 2.7) * amp * R)
-        self.items(surf, w, cam, behind=True)
+        self.items(surf, w, cam, behind=True, k=k)
         self.tiles(surf, w, cam, k)
+        self.checkpoint(surf, w, cam, k)
         self.goal(surf, w, cam, k)
         for pl in w.platforms:
             if -60 < pl.x - cam < W + 10:
                 self.sprite(surf, 'platform_' + theme, 0, pl.x - cam, pl.y)
-        self.items(surf, w, cam, behind=False)
+        self.items(surf, w, cam, behind=False, k=k)
         self.mittens(surf, w, cam)
+        for sp in w.springs:
+            if -20 < sp.x - cam < W + 20:
+                self.sprite(surf, 'spring', (0, 2, 1)[min(2, (14 - sp.t) // 5)] if sp.t else 0, sp.x + sp.w / 2 - cam, sp.y + sp.h)
         self.enemies(surf, w, cam, k)
         self.hazards(surf, w, cam, k)
         if w.boss:
@@ -238,10 +249,12 @@ class Renderer:
                     v = (tx * 7 + ty * 13) % 3
                     above = rows[ty - 1][tx] if ty > 0 else ' '
                     img = tiles['G' if above in ('G', 'I') else 'Gtop'][v]
-                elif c in '?P':
+                elif c in '?PL':
                     img = tiles['Q'][qf]
-                elif c == 'M':
+                elif c in 'MN':
                     img = tiles['B'][0]
+                elif c == 'H':
+                    continue                # hidden until found
                 else:
                     img = tiles[c][0]
                 b = w.bumps.get((tx, ty))
@@ -250,6 +263,19 @@ class Renderer:
         for tx, ty in gems:
             t = k * 0.07 + tx * 0.6
             self.sprite(surf, 'gem', frame_of(t, 12), tx * T + 8 - cam, ty * T + 8 + math.sin(k * 0.06 + tx) * 0.8)
+
+    def checkpoint(self, surf, w, cam, k):
+        """A short pole at the checkpoint; its pennant runs up once Dag has passed."""
+        L = w.L
+        if not L.checkpoint:
+            return
+        x = L.checkpoint * T + 8 - cam
+        if not -40 < x < W + 40:
+            return
+        ground = w.checkpoint_ground()
+        self.sprite(surf, 'cp_pole', 0, x, ground)
+        lift = w.cp_raise * (2 - w.cp_raise)            # eases out at the top
+        self.sprite(surf, 'vimpel_' + L.theme, frame_of(k * 0.12, 8) if lift > 0 else 0, x, ground - 12 - lift * 38)
 
     def goal(self, surf, w, cam, k):
         L = w.L
@@ -267,12 +293,16 @@ class Renderer:
                              (235, 235, 245, round((1 - t) * 0.5 * 255)))
             self.sprite(surf, 'hut_' + L.theme, 0, hx, 13 * T)
 
-    def items(self, surf, w, cam, behind):
+    def items(self, surf, w, cam, behind, k=0):
         for it in w.items:
             if (it.rise > 0) != behind:
                 continue
             if it.type == 'berry':
                 self.sprite(surf, 'berry', 0, it.x + it.w / 2 - cam, it.y + it.h)
+            elif it.type == 'life':
+                self.sprite(surf, 'life', 0, it.x + it.w / 2 - cam, it.y + it.h)
+            elif it.type == 'star':
+                self.sprite(surf, 'star', frame_of(k * 0.25, 8), it.x + it.w / 2 - cam, it.y + it.h)
             else:
                 self.sprite(surf, 'crystal', w.frame // 3, it.x + it.w / 2 - cam, it.y + it.h)
 
@@ -286,11 +316,18 @@ class Renderer:
 
     def enemies(self, surf, w, cam, k):
         for e in w.enemies:
-            if not e.active:
+            # enemies left behind are kept (Dag can walk back), so skip any off screen
+            if not e.active or not -24 < e.x - cam < W + 24:
                 continue
             face = e.vx < 0
             flip = e.state == 'flip'
             x, y = e.x + e.w / 2 - cam, (e.y if flip else e.y + e.h)
+            if e.type == 'salmon':
+                if e.state != 'wait':
+                    up = e.vy < 0 and e.state != 'flip'
+                    self.sprite(surf, 'salmon_up' if up else 'salmon_down', frame_of(k * 0.3, 4),
+                                x, e.y + e.h / 2, e.vx < 0, e.state == 'flip')
+                continue
             if e.type == 'lemming':
                 if e.state == 'flat':
                     self.sprite(surf, 'lemming_flat', 0, x, y, face)
@@ -349,6 +386,12 @@ class Renderer:
         P = w.P
         if P.hidden or (P.inv > 0 and (k // 3) % 2):
             return
+        if P.star > 0 and w.state == 'play':
+            # the star's glow: steady, then flickering as it runs out
+            if P.star > 120 or (k // 4) % 2:
+                self.sprite(surf, 'glow_gold', 0, P.x + P.w / 2 - cam, P.y + P.h / 2,
+                            alpha=round((0.65 + 0.3 * math.sin(k * 0.4)) * 255))
+
         if w.state == 'dying' or (not P.on and w.state not in ('flag',)):
             pose, i = 'jump', k // 6
         elif P.skid:
@@ -402,7 +445,7 @@ class Renderer:
                 if w.rows[ty][tx] == 'C':
                     light(tx * T + 8 - cam, ty * T + 8, 14)
         for e in w.enemies:
-            if e.active:
+            if e.active and -24 < e.x - cam < W + 24:
                 light(e.x + e.w / 2 - cam, e.y + e.h / 2, 12)
         for m in w.mittens:
             if not m.dead:
@@ -441,14 +484,14 @@ class Renderer:
                 break
             self.sprite(surf, 'mitten', 0, 214 + i * 12, 18, alpha=255 if found else 140 if known else 50)
         self.text(surf, 'TIME', 260, 7, lab, size=6.5)
-        low = w.time < 60 and k % 30 < 15
+        low = (w.time < 60 or (w.hurry and w.L.time > 100)) and k % 30 < 15
         self.text(surf, str(w.time).rjust(3, '0'), 260, 15, (255, 122, 112) if low else (255, 255, 255), size=10)
         b = w.boss
         if b and b.state != 'wait':
             self.text(surf, b.name, W / 2, 34, (255, 224, 90), 'center', 8)
             bw = 120
             x, y = self.px(W / 2 - bw / 2), self.px(45)
-            pygame.draw.rect(surf, (14, 8, 32), (x - R, y - R, self.px(bw) + 2 * R, self.px(5) + 2 * R), border_radius=R * 2)
+            pygame.draw.rect(surf, UI.PANEL, (x - R, y - R, self.px(bw) + 2 * R, self.px(5) + 2 * R), border_radius=R * 2)
             fill = round(self.px(bw) * b.hp / b.hp_max)
             if fill:
                 pygame.draw.rect(surf, (255, 90, 90) if b.inv % 6 < 3 else (255, 255, 255), (x, y, fill, self.px(5)), border_radius=R)

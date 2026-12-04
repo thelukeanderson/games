@@ -6,6 +6,9 @@ per tile, read left to right. Tiles:
     .  empty            G  ground           B  brick (breaks when Dag is big)
     ?  gem box          P  power-up box     M  multi-gem brick    U  used box
     S  stone            I  ice              C  gem
+    N  star brick (looks like a brick; holds a Selbu star)
+    L  extra-life box (looks like a power-up box; holds Dag's bobble hat)
+    H  hidden extra-life box: invisible and see-through until Dag jumps into it from below
     [ ] { }  the top-left, top-right, left and right halves of a two-wide pillar
 
 Things placed on the map (the tile under them is empty):
@@ -13,6 +16,8 @@ Things placed on the map (the tile under them is empty):
     l  lemming          s  snail            h  hedgehog (never stomp it)    *  mitten (three per level)
     =  platform moving left and right       |  platform moving up and down
     y  icicle/stalactite that drops when Dag walks under it
+    j  springboard (hold jump as you land on it to go much higher)
+    f  salmon: leaps up out of the water below its column from time to time
     X  where a boss starts
 
 An enemy's character marks the tile it stands in. Settings: name, theme, time (seconds on
@@ -26,8 +31,8 @@ from . import paths
 from .consts import ROWS
 
 ENTITIES = {'l': 'lemming', 's': 'snail', 'h': 'hedgehog', '*': 'mitten', '=': 'platform_h', '|': 'platform_v',
-            'y': 'icicle', 'X': 'boss'}
-TILES = set('GBPMUSI?C[]{} ')
+            'y': 'icicle', 'X': 'boss', 'j': 'spring', 'f': 'salmon'}
+TILES = set('GBPMUSI?CLNH[]{} ')
 THEMES = ('meadow', 'cave', 'dusk', 'night', 'snow')
 INT_KEYS = ('time', 'start', 'checkpoint', 'flag', 'hut', 'arena')
 
@@ -74,10 +79,11 @@ def parse(text, level_id=''):
         if '=' not in ln:
             raise LevelError(f'{level_id}: cannot read setting {ln!r}')
         k, v = (s.strip() for s in ln.split('=', 1))
-        if k in INT_KEYS:
-            setattr(L, k, int(v))
-        elif k == 'wind':
-            L.wind = float(v)
+        if k in INT_KEYS or k == 'wind':
+            try:
+                setattr(L, k, int(v) if k in INT_KEYS else float(v))
+            except ValueError:
+                raise LevelError(f'{level_id}: {k} should be a number, not {v!r}') from None
         elif k == 'dark':
             L.dark = v.lower() in ('yes', 'true', '1')
         elif k in ('name', 'theme', 'boss'):
@@ -86,6 +92,10 @@ def parse(text, level_id=''):
             raise LevelError(f'{level_id}: unknown setting {k!r}')
     if L.theme not in THEMES:
         raise LevelError(f'{level_id}: unknown theme {L.theme!r}')
+    if L.boss is not None:
+        from .bosses import BOSSES
+        if L.boss not in BOSSES:
+            raise LevelError(f'{level_id}: unknown boss {L.boss!r} (one of {", ".join(BOSSES)})')
     grid = [ln.rstrip('\n') for ln in lines[m + 1:] if ln.strip()]
     if len(grid) != ROWS:
         raise LevelError(f'{level_id}: the map has {len(grid)} rows, not {ROWS}')

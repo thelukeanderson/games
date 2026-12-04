@@ -8,17 +8,12 @@ import math
 
 import pygame
 
-from . import campaign, level as level_mod, saves
+from . import campaign, level as level_mod, looks, saves
+from .looks import UI
 from .consts import H, T, W
 from .world import World
 
 TAU = math.pi * 2
-GOLD = (255, 224, 90)
-DIM = (165, 156, 200)
-SOFT = (216, 208, 240)
-ORANGE = (240, 138, 58)
-RED = (255, 122, 112)
-GREY = (138, 130, 170)
 
 
 class Scene:
@@ -46,6 +41,10 @@ class Scene:
     def focus_lost(self):
         pass
 
+    def quitting(self):
+        """The game is closing with this scene on top."""
+        pass
+
     def update(self):
         self.t += 1
 
@@ -57,24 +56,24 @@ class Scene:
         """The starry purple card behind menus and level cards."""
         bg = getattr(self.game, '_backdrop', None)
         R = self.r.R
-        if bg is None:
-            bg = pygame.Surface((W * R, H * R))
-            bg.fill((11, 8, 22))
+        if bg is None or bg[0] != UI.name:
+            img = pygame.Surface((W * R, H * R))
+            img.fill(UI.BG)
             steps = 40
             for i in range(steps):
                 k = i / steps
-                col = [round(a + (b - a) * k) for a, b in zip((11, 8, 22), (46, 36, 88))]
-                pygame.draw.circle(bg, col, (W * R // 2, H * R // 2), round(220 * R * (1 - k)))
-            self.game._backdrop = bg
-        surf.blit(bg, (0, 0))
+                col = [round(a + (b - a) * k) for a, b in zip(UI.BG, UI.GLOW)]
+                pygame.draw.circle(img, col, (W * R // 2, H * R // 2), round(220 * R * (1 - k)))
+            bg = self.game._backdrop = (UI.name, img)
+        surf.blit(bg[1], (0, 0))
         k = self.game.frame
-        for i in range(30):
+        for i in range(30 if UI.STARS else 0):
             a = 0.15 + 0.3 * abs(math.sin(k / 50 + i))
             self.r.dot(surf, (i * 97) % W, (i * 57) % H, 0.6, (255, 255, 255, round(a * 255)))
 
     def shade(self, surf, alpha=180):
         s = pygame.Surface(surf.get_size(), pygame.SRCALPHA)
-        s.fill((11, 8, 22, alpha))
+        s.fill(UI.BG + (alpha,))
         surf.blit(s, (0, 0))
 
 
@@ -109,7 +108,16 @@ class Menu:
         for i in range(len(self.items)):
             s = self.label(i)
             on = i == self.sel
-            r.text(surf, ('›  ' + s + '  ‹') if on and blink else s, W / 2, y + i * gap, GOLD if on else GREY, 'center', size)
+            r.text(surf, ('›  ' + s + '  ‹') if on and blink else s, W / 2, y + i * gap, UI.GOLD if on else UI.GREY, 'center', size)
+
+
+def mitten_row(surf, r, found, cx, y, bright=None):
+    """The level's three mittens, centred on cx: found ones solid, others faint. `bright`, if
+    given, is the ones found this time (the rest of `found` were found before)."""
+    for i in range(3):
+        on = i in found
+        alpha = 255 if on and (bright is None or i in bright) else 150 if on else 45
+        r.sprite(surf, 'mitten', 0, cx - 14 + i * 14, y, alpha=alpha)
 
 
 # ---------------------------------------------------------------- title
@@ -144,14 +152,14 @@ class TitleScene(Scene):
         self.r.draw_world(surf, w, hud=False)
         self.shade(surf, 150)
         r = self.r
-        r.text(surf, "DAG'S", W / 2, 24, GOLD, 'center', 18)
-        r.text(surf, 'DASH', W / 2, 40, ORANGE, 'center', 42)
+        r.text(surf, "DAG'S", W / 2, 24, UI.GOLD, 'center', 18)
+        r.text(surf, 'DASH', W / 2, 40, UI.ORANGE, 'center', 42)
         r.text(surf, 'A little Norwegian man, five worlds, one long run home to his hytte.', W / 2, 94, (255, 255, 255), 'center', 8.5)
         self.menu.draw(surf, 122, 17, 11)
         pad = self.c.pad_name()
         hint = 'D-PAD MOVE    UP / A JUMP    B RUN / SNOWBALLS' if pad else 'ARROWS MOVE    UP / Z JUMP    X RUN / SNOWBALLS    ENTER PAUSE'
-        r.text(surf, hint, W / 2, 196, SOFT, 'center', 7)
-        r.text(surf, 'F FULLSCREEN    M MUTE' if not pad else 'CONTROLLER: ' + pad[:28].upper(), W / 2, 210, GREY, 'center', 6.5)
+        r.text(surf, hint, W / 2, 196, UI.SOFT, 'center', 7)
+        r.text(surf, 'F FULLSCREEN    M MUTE' if not pad else 'CONTROLLER: ' + pad[:28].upper(), W / 2, 210, UI.GREY, 'center', 6.5)
 
 
 # ---------------------------------------------------------------- save slots
@@ -215,30 +223,30 @@ class SlotScene(Scene):
         self.backdrop(surf)
         r = self.r
         R = r.R
-        r.text(surf, 'CHOOSE A SAVE', W / 2, 16, GOLD, 'center', 14)
+        r.text(surf, 'CHOOSE A SAVE', W / 2, 16, UI.GOLD, 'center', 14)
         for i, s in enumerate(self.slots):
             y = 46 + i * 54
             on = i == self.sel
             box = pygame.Rect(r.px(40), r.px(y), r.px(240), r.px(46))
             pygame.draw.rect(surf, (46, 36, 88) if on else (28, 22, 54), box, border_radius=6 * R)
-            pygame.draw.rect(surf, GOLD if on else (58, 49, 96), box, width=max(1, R), border_radius=6 * R)
-            r.text(surf, f'SAVE {i + 1}', 50, y + 6, GOLD if on else SOFT, size=9)
+            pygame.draw.rect(surf, UI.GOLD if on else (58, 49, 96), box, width=max(1, R), border_radius=6 * R)
+            r.text(surf, f'SAVE {i + 1}', 50, y + 6, UI.GOLD if on else UI.SOFT, size=9)
             if s is None:
                 r.text(surf, 'NEW GAME', 50, y + 22, (255, 255, 255), size=11)
             else:
                 w = campaign.world_of(s['at'])
                 done = len(s['cleared'])
                 r.text(surf, f'WORLD {w.num}  {w.name.upper()}', 50, y + 20, (255, 255, 255), size=9)
-                r.text(surf, f'{done}/{len(campaign.ORDER)} CLEARED    LIVES {s["lives"]}', 50, y + 32, DIM, size=7)
+                r.text(surf, f'{done}/{len(campaign.ORDER)} CLEARED    LIVES {s["lives"]}', 50, y + 32, UI.DIM, size=7)
                 r.sprite(surf, 'mitten', 0, 238, y + 26)
                 r.text(surf, f'{saves.mitten_count(s)}', 248, y + 20, (255, 255, 255), size=10)
             if on and self.mode != 'pick':
                 opts = ('PLAY', 'DELETE') if self.mode == 'slot' else ('KEEP IT', 'YES, DELETE')
                 for j, o in enumerate(opts):
                     sel = j == self.opt
-                    col = (RED if j == 1 else GOLD) if sel else GREY
+                    col = (UI.RED if j == 1 else UI.GOLD) if sel else UI.GREY
                     r.text(surf, ('› ' + o) if sel else o, 182 if j == 0 else 236, y + 6, col, 'center', 7.5)
-        r.text(surf, 'A CHOOSE    B BACK', W / 2, 214, GREY, 'center', 7)
+        r.text(surf, 'A CHOOSE    B BACK', W / 2, 214, UI.GREY, 'center', 7)
 
 
 # ---------------------------------------------------------------- world map
@@ -314,7 +322,8 @@ class MapScene(Scene):
             elif c.confirm():
                 self.sfx('menu_ok')
                 self.game.save_slot()
-                self.game.replace(CardScene(self.game, self.at))
+                cp = slot['checkpoints'].get(self.at)
+                self.game.replace(CardScene(self.game, self.at, cp is not None, cp or ()))
             elif c.back():
                 self.sfx('menu_back')
                 self.game.save_slot()
@@ -345,7 +354,7 @@ class MapScene(Scene):
                     x += period
             surf.set_clip(None)
             r.text(surf, f'WORLD {w.num}', x0 + 10, 40, (255, 255, 255), size=8)
-            r.text(surf, w.name.upper(), x0 + 10, 50, GOLD, size=10)
+            r.text(surf, w.name.upper(), x0 + 10, 50, UI.GOLD, size=10)
             r.text(surf, w.norsk, x0 + 10, 62, (255, 255, 255), size=7)
         # the path
         order = campaign.ORDER
@@ -390,7 +399,7 @@ class MapScene(Scene):
                     im.fill((70, 64, 90, 255), special_flags=pygame.BLEND_RGBA_MULT)
                 surf.blit(im, (r.px(x + 2) - sx, r.px(y - 8 + math.sin(k * 0.05) * 1.5) - sy))
             elif not boss:
-                r.text(surf, lid, x, y + rad + 2, (255, 255, 255) if open_ else GREY, 'center', 6.5)
+                r.text(surf, lid, x, y + rad + 2, (255, 255, 255) if open_ else UI.GREY, 'center', 6.5)
             if not boss and done:
                 found = slot['mittens'].get(lid, [])
                 for j in range(3):
@@ -403,17 +412,17 @@ class MapScene(Scene):
         lid = self.at
         R2 = pygame.Rect(r.px(4), r.px(4), r.px(W - 8), r.px(27))
         panel = pygame.Surface(R2.size, pygame.SRCALPHA)
-        pygame.draw.rect(panel, (14, 8, 32, 150), panel.get_rect(), border_radius=7 * R)
+        pygame.draw.rect(panel, UI.PANEL + (150,), panel.get_rect(), border_radius=7 * R)
         surf.blit(panel, R2.topleft)
-        r.text(surf, campaign.title(lid) if not self.target else '…', 12, 8, GOLD, size=11)
+        r.text(surf, campaign.title(lid) if not self.target else '…', 12, 8, UI.GOLD, size=11)
         if lid in slot['cleared']:
-            r.text(surf, 'BEST ' + str(slot['best'].get(lid, 0)).rjust(6, '0'), 12, 21, SOFT, size=6.5)
+            r.text(surf, 'BEST ' + str(slot['best'].get(lid, 0)).rjust(6, '0'), 12, 21, UI.SOFT, size=6.5)
         else:
-            r.text(surf, 'BOSS' if campaign.is_boss(lid) else 'NOT CLEARED YET', 12, 21, SOFT, size=6.5)
+            r.text(surf, 'BOSS' if campaign.is_boss(lid) else 'NOT CLEARED YET', 12, 21, UI.SOFT, size=6.5)
         r.text(surf, f'LIVES {slot["lives"]}', 196, 9, (255, 255, 255), size=8)
         r.sprite(surf, 'mitten', 0, 258, 14)
         r.text(surf, f'{saves.mitten_count(slot)}/{campaign.MITTENS_PER_LEVEL * 20}', 266, 9, (255, 255, 255), size=8)
-        r.text(surf, 'A PLAY    B SAVE & QUIT', 196, 21, GREY, size=6.5)
+        r.text(surf, 'A PLAY    B SAVE & QUIT', 196, 21, UI.GREY, size=6.5)
 
 
 # ---------------------------------------------------------------- level card
@@ -440,13 +449,18 @@ class CardScene(Scene):
         boss = campaign.is_boss(self.level_id)
         w = campaign.world_of(self.level_id)
         if boss:
-            r.text(surf, 'BOSS', W / 2, 62, RED, 'center', 12)
+            r.text(surf, 'BOSS', W / 2, 62, UI.RED, 'center', 12)
             r.text(surf, w.boss_name.upper(), W / 2, 80, (255, 255, 255), 'center', 20)
         else:
             r.text(surf, 'WORLD ' + self.L.name, W / 2, 74, (255, 255, 255), 'center', 22)
-        r.text(surf, w.name.upper() + '  ·  ' + w.norsk, W / 2, 108, DIM, 'center', 10)
+        r.text(surf, w.name.upper() + '  ·  ' + w.norsk, W / 2, 108, UI.DIM, 'center', 10)
+        if not boss:
+            found = set(self.game.slot['mittens'].get(self.level_id, [])) | set(self.taken)
+            mitten_row(surf, r, found, W / 2, 124)
+            if self.from_checkpoint:
+                r.text(surf, 'FROM THE CHECKPOINT', W / 2, 200, UI.GOLD, 'center', 8)
         r.sprite(surf, 'hero_card_walk', int(self.game.frame * 0.15 / TAU * 8 * 2), W / 2 - 14, 165)
-        r.text(surf, '× ' + str(self.game.slot['lives']), W / 2 + 4, 141, ORANGE, 'left', 13)
+        r.text(surf, '× ' + str(self.game.slot['lives']), W / 2 + 4, 141, UI.ORANGE, 'left', 13)
 
 
 # ---------------------------------------------------------------- playing a level
@@ -455,16 +469,29 @@ class PlayScene(Scene):
         super().__init__(game)
         slot = game.slot
         self.L = L
+        # the level plays on the save itself (lives, gems, score, power-up), so remember what
+        # Dag came in with: quitting or restarting the level puts it back, so nothing is gained
+        # from an attempt that was given up
+        self.carried = saves.carried(slot)
         self.world = World(L, slot, from_checkpoint, slot['mittens'].get(L.id, []), taken)
         self.banner = None
         self.banner_t = 0
 
-    def enter(self):
-        w = campaign.world_of(self.L.id) if self.L.id else None
+    def song(self):
+        """The music that fits the moment: the level's song (faster once the clock says
+        hurry), or the Selbu star's while Dag has one."""
+        w = self.world
+        if w.P.star > 0:
+            return 'star'
+        cw = campaign.world_of(self.L.id) if self.L.id else None
         if self.L.boss:
-            self.game.audio.music('final' if self.L.boss == 'king' else 'boss')
+            name = 'final' if self.L.boss == 'king' else 'boss'
         else:
-            self.game.audio.music(w.theme if w else self.L.theme)
+            name = cw.theme if cw else self.L.theme
+        return name + '_fast' if w.hurry and self.L.time > 100 else name
+
+    def enter(self):
+        self.game.audio.music(self.song())
 
     def resume(self):
         self.enter()
@@ -472,6 +499,43 @@ class PlayScene(Scene):
     def focus_lost(self):
         if self.world.state == 'play':
             self.game.push(PauseScene(self.game, self))
+
+    def reached_checkpoint(self):
+        """Remember the checkpoint in the save, so it is still there after quitting. What Dag
+        picked up so far is not saved yet: that only counts once the level is cleared."""
+        slot = self.game.slot
+        if not self.L.id or campaign.is_boss(self.L.id):
+            return
+        slot['checkpoints'][self.L.id] = sorted(self.world.mittens_found)
+        self.game.save_slot(dict(slot, **self.carried))
+
+    def restart(self):
+        """Start the level again from the very beginning."""
+        self.abandon()
+        self.game.slot['checkpoints'].pop(self.L.id, None)
+        self.game.replace(CardScene(self.game, self.L.id, length=60))
+
+    def abandon(self):
+        """Leave the level unfinished: Dag keeps nothing he picked up in it."""
+        if self.world.result is None:
+            self.game.slot.update(self.carried)
+
+    def quitting(self):
+        """The game is closing. A level Dag has already finished (he is at the flag, or the
+        boss is beaten) still counts; anything else is given back."""
+        w = self.world
+        if w.result is None and w.state in ('flag', 'won'):
+            from .world import Input
+            for _ in range(5000):
+                if w.result:
+                    break
+                w.step(Input())
+        if w.result == 'cleared':
+            slot = self.game.slot
+            saves.record_clear(slot, self.L.id, w.level_score, sorted(w.mittens_found))
+            slot['at'] = self.L.id
+        else:
+            self.abandon()
 
     def update(self):
         super().update()
@@ -491,6 +555,10 @@ class PlayScene(Scene):
                     self.game.audio.music(None)
             elif ev[0] == 'banner':
                 self.banner, self.banner_t = ev[1], 150
+            elif ev[0] == 'checkpoint':
+                self.reached_checkpoint()
+        if w.state == 'play':
+            self.game.audio.music(self.song())
         if w.state == 'won' and self.game.audio.song is not None:
             self.game.audio.music(None)
             self.sfx('clear')
@@ -532,11 +600,11 @@ class PlayScene(Scene):
             k = min(1, (150 - self.banner_t) / 15, self.banner_t / 15)
             r = self.r
             band = pygame.Surface((W * r.R, r.px(34)), pygame.SRCALPHA)
-            band.fill((11, 8, 22, round(170 * k)))
+            band.fill(UI.BG + (round(170 * k),))
             surf.blit(band, (0, r.px(92)))
-            r.text(surf, self.banner, W / 2 + (1 - k) * 120, 100, GOLD, 'center', 16)
+            r.text(surf, self.banner, W / 2 + (1 - k) * 120, 100, UI.GOLD, 'center', 16)
         if self.world.state == 'won' and self.world.won_t < 170:
-            self.r.text(surf, 'BOSS DEFEATED!', W / 2, 96, GOLD, 'center', 18)
+            self.r.text(surf, 'BOSS DEFEATED!', W / 2, 96, UI.GOLD, 'center', 18)
 
 
 class PauseScene(Scene):
@@ -564,8 +632,9 @@ class PauseScene(Scene):
             if s == 0:
                 g.pop()
             elif s == 1:
-                g.replace(CardScene(g, self.play.L.id, length=60))
+                self.play.restart()
             elif s == 2:
+                self.play.abandon()
                 g.save_slot()
                 g.replace(MapScene(g))
             else:
@@ -574,9 +643,18 @@ class PauseScene(Scene):
     def draw(self, surf):
         self.play.draw(surf)
         self.shade(surf, 180)
-        self.r.text(surf, 'PAUSED', W / 2, 62, (255, 255, 255), 'center', 22)
+        r = self.r
+        w = self.play.world
+        r.text(surf, 'PAUSED', W / 2, 50, (255, 255, 255), 'center', 22)
+        if w.mittens:
+            mitten_row(surf, r, w.mittens_found | w.mittens_known, W / 2, 84, w.mittens_found)
         self.menu.draw(surf, 104, 18, 11)
-        self.r.text(surf, 'A CHOOSE    B / START RESUME', W / 2, 200, GREY, 'center', 7)
+        if self.c.pad_name():
+            hint = 'D-PAD MOVE    UP / A JUMP    B RUN, THROW SNOWBALLS    DOWN+A+B PAUSE'
+        else:
+            hint = 'ARROWS MOVE    UP / Z / SPACE JUMP    X / SHIFT RUN, THROW SNOWBALLS'
+        r.text(surf, hint, W / 2, 190, UI.SOFT, 'center', 6.5)
+        r.text(surf, 'A CHOOSE    B / START RESUME', W / 2, 204, UI.GREY, 'center', 7)
 
 
 # ---------------------------------------------------------------- options
@@ -587,6 +665,7 @@ class OptionsScene(Scene):
         self.menu = Menu(self, [lambda: f'MUSIC   {"▮" * s["music"]}{"▯" * (10 - s["music"])}',
                                 lambda: f'SOUNDS   {"▮" * s["sfx"]}{"▯" * (10 - s["sfx"])}',
                                 lambda: 'FULLSCREEN   ' + ('ON' if s['fullscreen'] else 'OFF'),
+                                lambda: 'THEME   ◂ ' + looks.NAMES[s['theme']] + ' ▸',
                                 lambda: f'DETAIL   {s["scale"]}×' + ('  (restart to apply)' if s['scale'] != game.scale else ''),
                                 'SET UP CONTROLLER', 'BACK'])
 
@@ -602,7 +681,10 @@ class OptionsScene(Scene):
             self.game.audio.apply_volume()
             self.sfx('coin' if sel == 1 else 'menu_move')
         elif d and sel == 3:
-            s['scale'] = max(2, min(4, s['scale'] + d))
+            self.game.set_look(looks.next_look(s['theme'], d))
+            self.sfx('menu_move')
+        elif d and sel == 4:
+            s['scale'] = max(1, min(4, s['scale'] + d))
             self.sfx('menu_move')
         if c.back():
             self.leave()
@@ -610,9 +692,11 @@ class OptionsScene(Scene):
         if self.menu.update() or (d and sel == 2):
             if sel == 2:
                 self.game.toggle_fullscreen()
-            elif sel == 4:
-                self.game.push(PadScene(self.game))
+            elif sel == 3 and not d:
+                self.game.set_look(looks.next_look(s['theme']))
             elif sel == 5:
+                self.game.push(PadScene(self.game))
+            elif sel == 6:
                 self.leave()
 
     def leave(self):
@@ -622,9 +706,9 @@ class OptionsScene(Scene):
 
     def draw(self, surf):
         self.backdrop(surf)
-        self.r.text(surf, 'OPTIONS', W / 2, 24, GOLD, 'center', 16)
-        self.menu.draw(surf, 64, 20, 10)
-        self.r.text(surf, 'UP / DOWN CHOOSE    LEFT / RIGHT CHANGE    B BACK', W / 2, 210, GREY, 'center', 6.5)
+        self.r.text(surf, 'OPTIONS', W / 2, 24, UI.GOLD, 'center', 16)
+        self.menu.draw(surf, 58, 19, 10)
+        self.r.text(surf, 'UP / DOWN CHOOSE    LEFT / RIGHT CHANGE    B BACK', W / 2, 210, UI.GREY, 'center', 6.5)
 
 
 class PadScene(Scene):
@@ -676,21 +760,21 @@ class PadScene(Scene):
     def draw(self, surf):
         self.backdrop(surf)
         r = self.r
-        r.text(surf, 'SET UP CONTROLLER', W / 2, 24, GOLD, 'center', 14)
+        r.text(surf, 'SET UP CONTROLLER', W / 2, 24, UI.GOLD, 'center', 14)
         if not self.c.joysticks:
             r.text(surf, 'No controller found.', W / 2, 90, (255, 255, 255), 'center', 11)
-            r.text(surf, 'Plug one in, then come back here.', W / 2, 108, DIM, 'center', 9)
+            r.text(surf, 'Plug one in, then come back here.', W / 2, 108, UI.DIM, 'center', 9)
             return
-        r.text(surf, (self.c.pad_name() or 'CONTROLLER')[:34], W / 2, 50, DIM, 'center', 8)
+        r.text(surf, (self.c.pad_name() or 'CONTROLLER')[:34], W / 2, 50, UI.DIM, 'center', 8)
         name = self.STEPS[min(self.step, 2)]
         r.text(surf, f'PRESS  {name}', W / 2, 90, (255, 255, 255), 'center', 20)
         if name == 'START':
-            r.text(surf, 'No Start button? Press A again.', W / 2, 122, DIM, 'center', 8)
-            r.text(surf, 'You can then pause with DOWN + A + B.', W / 2, 134, DIM, 'center', 8)
+            r.text(surf, 'No Start button? Press A again.', W / 2, 122, UI.DIM, 'center', 8)
+            r.text(surf, 'You can then pause with DOWN + A + B.', W / 2, 134, UI.DIM, 'center', 8)
         for i, s in enumerate(self.STEPS):
             got = self.got.get(s, '—') if s in self.got else '…'
-            r.text(surf, f'{s}: {"none" if got is None else got}', 110 + i * 50, 170, GOLD if i < self.step else GREY, 'center', 8)
-        r.text(surf, 'ESC ON THE KEYBOARD CANCELS', W / 2, 210, GREY, 'center', 6.5)
+            r.text(surf, f'{s}: {"none" if got is None else got}', 110 + i * 50, 170, UI.GOLD if i < self.step else UI.GREY, 'center', 8)
+        r.text(surf, 'ESC ON THE KEYBOARD CANCELS', W / 2, 210, UI.GREY, 'center', 6.5)
 
 
 # ---------------------------------------------------------------- game over and the end
@@ -706,10 +790,10 @@ class GameOverScene(Scene):
     def draw(self, surf):
         self.backdrop(surf)
         r = self.r
-        r.text(surf, 'GAME OVER', W / 2, 80, RED, 'center', 24)
+        r.text(surf, 'GAME OVER', W / 2, 80, UI.RED, 'center', 24)
         r.text(surf, 'Your progress is safe. Dag is ready to try again.', W / 2, 120, (255, 255, 255), 'center', 8.5)
         if self.game.frame % 60 < 40:
-            r.text(surf, 'PRESS A', W / 2, 170, ORANGE, 'center', 9)
+            r.text(surf, 'PRESS A', W / 2, 170, UI.ORANGE, 'center', 9)
 
 
 class EndingScene(Scene):
@@ -725,14 +809,14 @@ class EndingScene(Scene):
         self.backdrop(surf)
         r = self.r
         slot = self.game.slot
-        r.text(surf, 'DAG MADE IT HOME!', W / 2, 30, GOLD, 'center', 20)
+        r.text(surf, 'DAG MADE IT HOME!', W / 2, 30, UI.GOLD, 'center', 20)
         r.text(surf, 'The Mountain King is beaten and the hytte is warm.', W / 2, 60, (255, 255, 255), 'center', 9)
         r.text(surf, f'SCORE  {slot["score"]}', W / 2, 80, (255, 255, 255), 'center', 10)
         m = saves.mitten_count(slot)
-        r.text(surf, f'MITTENS FOUND  {m} / {campaign.MITTENS_PER_LEVEL * 20}', W / 2, 96, DIM, 'center', 9)
+        r.text(surf, f'MITTENS FOUND  {m} / {campaign.MITTENS_PER_LEVEL * 20}', W / 2, 96, UI.DIM, 'center', 9)
         mins = slot['frames'] // 3600
-        r.text(surf, f'TIME PLAYED  {mins // 60}h {mins % 60:02d}m', W / 2, 110, DIM, 'center', 9)
+        r.text(surf, f'TIME PLAYED  {mins // 60}h {mins % 60:02d}m', W / 2, 110, UI.DIM, 'center', 9)
         hop = abs(math.sin(self.game.frame * 0.08)) * 14
         r.sprite(surf, 'hero_card_jump' if hop > 2 else 'hero_card_stand', self.game.frame // 6, W / 2, 186 - hop)
         if self.t > 120 and self.game.frame % 60 < 40:
-            r.text(surf, 'PRESS A', W / 2, 206, ORANGE, 'center', 9)
+            r.text(surf, 'PRESS A', W / 2, 206, UI.ORANGE, 'center', 9)

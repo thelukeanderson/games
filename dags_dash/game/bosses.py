@@ -65,6 +65,7 @@ class Boss(Body):
         self.t = 0
         self.face = -1
         self.inv = 0
+        self.stomped = 0     # frames since a stomp in which bumping into it is harmless
         self.anim = 0.0
         self.shown = False   # visible on screen (the mole hides underground)
         self.count = 0
@@ -101,6 +102,8 @@ class Boss(Body):
         self.anim += 1
         if self.inv > 0:
             self.inv -= 1
+        if self.stomped > 0:
+            self.stomped -= 1
         if self.state == 'defeated':
             self.vy += 0.3
             self.x += self.vx
@@ -124,10 +127,18 @@ class Boss(Body):
         from_above = P.vy > 0 and P.y + P.h - self.y < 12
         if from_above and self.stompable():
             self.hit(world, 2)
+            self.stomped = 50
             P.vy = -6.4
+            world.left_ground()
             world.sfx('stomp')
-        elif from_above and self.state in self.SAFE:
+        elif from_above and (self.state in self.SAFE or self.inv > 0):
             P.vy = -4
+            world.left_ground()
+        elif self.stomped > 0:
+            # a boss that was just stomped is harmless for a moment: otherwise Dag, still coming
+            # down from his bounce, lands on it the moment it gets up and is hurt for his stomp.
+            # (A snowball or a shell does not buy this: the boss stays dangerous.)
+            P.x = self.x - P.w if P.x + P.w / 2 < self.x + self.w / 2 else self.x + self.w
         elif self.state not in self.SAFE:
             world.hurt()
             # push Dag away so he is not hit again the moment he blinks back in

@@ -83,6 +83,11 @@ SFX = {
     'hurt': [(700 - i * 180, 600 - i * 180, 0.09, 'square', 0.25, i * 0.08) for i in range(3)],
     'snowball': [(900, 260, 0.07, 'triangle', 0.3, 0), (2400, 1200, 0.03, 'square', 0.05, 0)],
     'kick': [(700, 200, 0.08, 'square', 0.3, 0)],
+    'pat': [(520, 300, 0.05, 'triangle', 0.22, 0)],      # a snowball bouncing: soft and short
+    'spring': [(180, 900, 0.18, 'triangle', 0.5, 0), (900, 1400, 0.06, 'square', 0.08, 0.12)],
+    'splash': [(1400, 300, 0.12, 'sawtooth', 0.12, 0), (500, 900, 0.08, 'triangle', 0.2, 0.02)],
+    'hurry': seq([84, 0, 84, 0, 88, 0, 88, 0, 91, 91], 0.07, vol=0.2),
+    'checkpoint': [(f, f, 0.1, 'triangle', 0.45, i * 0.08) for i, f in enumerate([587, 740, 880, 1175])],
     'die': [(f, f, 0.12, 'square', 0.25, 0.25 + i * 0.11) for i, f in enumerate([523, 494, 466, 440, 392, 349, 330, 262])],
     'flag': [(f, f, 0.12, 'square', 0.22, i * 0.1) for i, f in enumerate([523, 659, 784, 1047, 784, 1047])],
     'oneup': [(f, f, 0.09, 'square', 0.2, i * 0.08) for i, f in enumerate([659, 784, 1319, 1047, 1175, 1568])],
@@ -117,6 +122,8 @@ SONGS = {
     'boss': dict(mel=[57, 60, 64, 60, 57, 60, 65, 64, 57, 60, 64, 60, 56, 59, 64, 59, 57, 60, 64, 67, 69, 67, 64, 60, 62, 65, 69, 65, 64, 0, 64, 0], bass=[33, 33, 36, 32, 33, 33, 38, 40], step=0.14),
     # the last boss fights to Grieg's 'In the Hall of the Mountain King' (1875, public domain)
     'final': dict(mel=[59, 61, 62, 64, 66, 62, 66, 0, 65, 61, 65, 0, 64, 60, 64, 0, 59, 61, 62, 64, 66, 62, 66, 71, 69, 66, 62, 66, 69, 0, 0, 0], bass=[35, 35, 37, 36, 35, 35, 38, 42], step=0.12),
+    # a Selbu star's few seconds of invincibility: quick, bright and bouncing
+    'star': dict(mel=[72, 0, 72, 0, 72, 74, 0, 72, 0, 74, 72, 0, 76, 0, 76, 0, 76, 77, 0, 76, 0, 77, 76, 0, 79, 0, 79, 0, 81, 0, 79, 0], bass=[48, 48, 50, 50, 52, 52, 55, 53], step=0.09),
     'ending': dict(mel=[72, 0, 76, 0, 79, 0, 84, 0, 83, 79, 76, 79, 81, 0, 0, 0, 77, 0, 81, 0, 84, 0, 88, 0, 86, 84, 83, 81, 84, 0, 0, 0], bass=[48, 48, 45, 45, 41, 41, 43, 43], step=0.24),
 }
 
@@ -136,6 +143,9 @@ def render_song(song):
     return t
 
 
+HURRY_SONGS = ('meadow', 'cave', 'dusk', 'night', 'snow', 'boss', 'final')
+
+
 def main():
     for name, tones in SFX.items():
         length = max(d + dur for _, _, dur, _, _, d in tones) + 0.05
@@ -145,7 +155,10 @@ def main():
         t.write(os.path.join(ROOT, 'assets', 'sfx', name + '.wav'))
     for name, song in SONGS.items():
         render_song(song).write(os.path.join(ROOT, 'assets', 'music', name + '.wav'))
-    print(f'Wrote {len(SFX)} sound effects and {len(SONGS)} songs.')
+    # the level songs again, faster, for when the clock says hurry
+    for name in HURRY_SONGS:
+        render_song(dict(SONGS[name], step=SONGS[name]['step'] * 0.78)).write(os.path.join(ROOT, 'assets', 'music', name + '_fast.wav'))
+    print(f'Wrote {len(SFX)} sound effects and {len(SONGS) + len(HURRY_SONGS)} songs.')
 
 
 if __name__ == '__main__':

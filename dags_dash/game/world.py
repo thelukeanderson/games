@@ -12,6 +12,13 @@ from . import campaign
 from .consts import H, ROWS, SOLID, T, W
 
 TAU = math.pi * 2
+MAX_LIVES = 99
+COYOTE = 6          # frames after running off a ledge that a jump still counts
+JUMP_BUFFER = 6     # frames a jump pressed just before landing is remembered
+STAR_TIME = 600     # frames of the Selbu star's invincibility
+HURRY = 100         # seconds left when the clock warns Dag to hurry
+STOMP_POINTS = (100, 200, 400, 500, 800, 1000, 2000, 4000, 8000)    # then an extra life each
+SHELL_POINTS = (500, 800, 1000, 2000, 4000, 8000)                     # then an extra life each
 
 
 def sign(v):
@@ -52,6 +59,7 @@ class World:
         self.time = level.time
         self.checkpoint = from_checkpoint
         self.combo = 0
+        self.star_chain = 0     # enemies knocked out by this Selbu star, for the points
         self.bumps = {}
         self.multi = {}
         self.items = []
@@ -70,11 +78,13 @@ class World:
         self.rand = random.Random(level.id)
         sx = level.checkpoint if from_checkpoint else level.start
         self.P = self.new_player(sx, self.run['size'])
-        self.cam = max(0.0, sx * T - 100)
+        self.cam = max(0.0, self.P.x - ((W - self.P.w) / 2 - self.LOOK))
         self.enemies = []
         self.platforms = []
         self.mittens = []
+        self.springs = []
         self.boss = None
+        self.hurry = level.time <= HURRY       # short levels never warn
         mi = 0
         for kind, x, y in level.ents:
             if kind == 'mitten':
@@ -89,6 +99,15 @@ class World:
                     continue
                 self.enemies.append(Body(x * T + 1, (y + 1) * T - 14, 14, 14, type=kind, vx=-0.5, state='walk',
                                          active=False, t=0, grace=0, chain=0))
+            elif kind == 'salmon':
+                if from_checkpoint and x <= level.checkpoint + 10:
+                    continue
+                lo, hi = self.water(x)
+                self.enemies.append(Body(x * T + 1, H + 24, 14, 12, type='salmon', state='wait', active=False,
+                                         ox=x * T + 1, lo=lo * T, hi=(hi + 1) * T - 14, t=30 + (x * 37) % 60,
+                                         grace=0, chain=0))
+            elif kind == 'spring':
+                self.springs.append(Body(x * T + 1, (y + 1) * T - 14, 14, 14, t=0))
             elif kind in ('platform_h', 'platform_v'):
                 self.platforms.append(Body(x * T, y * T, 48, 8, axis='x' if kind == 'platform_h' else 'y',
                                            ox=x * T, oy=y * T, phase=x * 0.7, dx=0.0, dy=0.0))
@@ -99,12 +118,16 @@ class World:
                 self.boss = bosses.make(level.boss, x * T, (y + 1) * T)
         self.riding = None
         self.gate = False
+        self.coyote = 0
+        self.jump_buffer = 0
+        self.look = self.LOOK   # how far ahead the camera looks: + right, - left
+        self.cp_raise = 1.0 if from_checkpoint else 0.0     # how far up the checkpoint pennant is
 
     # ---------- helpers ----------
     def new_player(self, tx, size):
         h = 21 if size else 14
         return Body(tx * T + 2, 13 * T - h, 12, h, face=1, size=size, inv=0, anim=0.0, skid=False, freeze=0,
-                    hidden=False)
+                    hidden=False, star=0)
 
     def sfx(self, name):
         self.events.append(('sfx', name))
@@ -166,8 +189,21 @@ class World:
         self.add_score(200)
         if self.run['gems'] >= 100:
             self.run['gems'] -= 100
-            self.run['lives'] += 1
-            self.sfx('oneup')
+            self.one_up()
+
+    def one_up(self, x=None, y=None):
+        self.run['lives'] = min(MAX_LIVES, self.run['lives'] + 1)
+        self.sfx('oneup')
+        if x is not None:
+            self.parts.append(Body(x, y, 0, 0, k='txt', vy=-0.6, t=60, text='1UP'))
+
+    def award(self, table, i, x=None, y=None):
+        """Points from a chain (stomps without landing, a shell's run): each one is worth more,
+        and past the end of the table each one is an extra life."""
+        if i < len(table):
+            self.add_score(table[i], x, y)
+        else:
+            self.one_up(x, y)
 
     def set_size(self, n):
         p = self.P
@@ -197,6 +233,14 @@ class World:
             rows[ty][tx] = 'U'
             self.items.append(Body(tx * T + 1, ty * T + 1, 14, 14, type='berry' if self.P.size == 0 else 'crystal', rise=16))
             self.sfx('appear')
+        elif c in 'LH':
+            rows[ty][tx] = 'U'
+            self.items.append(Body(tx * T + 1, ty * T + 1, 14, 14, type='life', rise=16))
+            self.sfx('appear')
+        elif c == 'N':
+            rows[ty][tx] = 'U'
+            self.items.append(Body(tx * T + 1, ty * T + 1, 14, 14, type='star', rise=16))
+            self.sfx('appear')
         elif c == 'B':
             if self.P.size > 0:
                 rows[ty][tx] = ' '
@@ -212,7 +256,7 @@ class World:
         if rows[ty][tx] != ' ':
             self.bumps[key] = 8
         for e in self.enemies:
-            if e.active and e.state != 'flip' and e.x + e.w > tx * T and e.x < tx * T + T and abs(e.y + e.h - ty * T) < 4:
+            if e.active and e.state not in ('flip', 'wait') and e.x + e.w > tx * T and e.x < tx * T + T and abs(e.y + e.h - ty * T) < 4:
                 self.flip_kill(e)
         for it in self.items:
             if it.rise <= 0 and it.x + it.w > tx * T and it.x < tx * T + T and abs(it.y + it.h - ty * T) < 4:
@@ -232,11 +276,12 @@ class World:
         e.vy = -3.5
         e.vx = -1 if e.x < self.P.x else 1
         self.sfx('kick')
-        self.add_score(pts, e.x, e.y)
+        if pts:
+            self.add_score(pts, e.x, e.y)
 
     def hurt(self):
         p = self.P
-        if p.inv > 0 or self.state != 'play':
+        if p.inv > 0 or p.star > 0 or self.state != 'play':
             return
         if p.size > 0:
             # one step down: snowball Dag becomes big Dag, big Dag becomes small Dag
@@ -251,17 +296,24 @@ class World:
         self.state = 'dying'
         self.run['size'] = 0
         p.size = 0
+        p.star = 0
         p.vx = 0
         p.vy = 0 if pit else -6.5
         p.freeze = 999 if pit else 30
         self.die_t = 110 if pit else 170
         self.sfx('die')
 
-    def bounce(self, inp):
+    def left_ground(self):
+        """Dag was thrown into the air (a bounce, a spring): no late jump from the ground he
+        was on before, and no remembered press."""
+        self.coyote = self.jump_buffer = 0
+
+    def bounce(self, inp, x=None, y=None):
+        """Dag bounces off something he stomped; each stomp before he lands is worth more."""
         self.P.vy = -6.4 if inp.jump else -4
-        pts = (100, 200, 400, 500, 800, 1000, 2000, 4000, 8000)[min(self.combo, 8)]
+        self.left_ground()
+        self.award(STOMP_POINTS, self.combo, x, y)
         self.combo += 1
-        return pts
 
     # ---------- Dag ----------
     def on_ice(self, e):
@@ -299,9 +351,20 @@ class World:
         else:
             f = (0.012 if slip else 0.09) if p.on else 0.02
             p.vx = 0 if abs(p.vx) <= f else p.vx - sign(p.vx) * f
-        if inp.jump_pressed and p.on:
+        # forgiving jumps: a press just before landing is remembered, and a jump just after
+        # running off a ledge still counts
+        if p.on:
+            self.coyote = COYOTE
+        elif self.coyote > 0:
+            self.coyote -= 1
+        if inp.jump_pressed:
+            self.jump_buffer = JUMP_BUFFER
+        elif self.jump_buffer > 0:
+            self.jump_buffer -= 1
+        if self.jump_buffer and (p.on or self.coyote):
             p.vy = -(5.4 + abs(p.vx) * 0.25)
             p.on = False
+            self.coyote = self.jump_buffer = 0
             self.riding = None
             self.sfx('jump')
         p.vy += 0.22 if (inp.jump and p.vy < 0) else 0.6
@@ -328,12 +391,16 @@ class World:
             p.x = left
             if p.vx < 0:
                 p.vx = 0
+        self.push_out_of_springs(p)
         bottom_before = p.y + p.h
         p.y += p.vy
+        if p.vy < 0:
+            self.find_hidden_box(p, bottom_before - p.h)
         hit = self.collide_y(p)
         if hit:
             self.bump_tile(*hit)
         self.land_on_platforms(p, bottom_before)
+        self.land_on_springs(p, bottom_before, inp)
         if p.on:
             self.combo = 0
         # gems
@@ -351,14 +418,64 @@ class World:
                 self.parts.append(Body(m.x + 5, m.y + 6, 0, 0, k='sparkle', t=24))
         if p.inv > 0:
             p.inv -= 1
+        if p.star > 0:
+            p.star -= 1
+            if self.frame % 4 == 0:
+                self.parts.append(Body(p.x + self.rand.random() * p.w, p.y + self.rand.random() * p.h, 0, 0, k='sparkle', t=14))
+            if p.star == 0:
+                self.star_chain = 0
         p.anim += abs(p.vx) * 0.12
         if p.y > H + 8:
             self.kill(True)
             return
         if not self.checkpoint and self.L.checkpoint and p.x > self.L.checkpoint * T:
             self.checkpoint = True
+            self.sfx('checkpoint')
+            if p.size == 0:
+                # passing the checkpoint gives small Dag his strength back
+                self.set_size(1)
+                self.sfx('power')
+                self.parts.append(Body(p.x + p.w / 2, p.y + 4, 0, 0, k='sparkle', t=24))
+            self.events.append(('checkpoint',))
         if self.L.flag and p.x + p.w >= self.L.flag * T + 7 and self.state == 'play':
             self.start_flag()
+
+    def find_hidden_box(self, p, top_before):
+        """A hidden box (H) is found by jumping up into it from underneath."""
+        ty = int(p.y // T)
+        if not 0 <= ty < ROWS or top_before < (ty + 1) * T - 0.01:
+            return
+        cols = range(int(p.x // T), int((p.x + p.w - 1) // T) + 1)
+        hits = [tx for tx in cols if 0 <= tx < self.L.len and self.rows[ty][tx] == 'H']
+        if hits:
+            cc = int((p.x + p.w / 2) // T)
+            self.bump_tile(cc if cc in hits else hits[0], ty)
+            p.y = (ty + 1) * T
+            p.vy = 0
+
+    def push_out_of_springs(self, p):
+        """A springboard is a little obstacle from the side."""
+        for s in self.springs:
+            if p.overlaps(s) and p.y + p.h > s.y + 4:
+                if p.x + p.w / 2 < s.x + s.w / 2:
+                    p.x = s.x - p.w
+                else:
+                    p.x = s.x + s.w
+                p.vx = 0
+
+    def land_on_springs(self, p, bottom_before, inp):
+        if p.vy < 0:
+            return
+        for s in self.springs:
+            if p.x + p.w > s.x and p.x < s.x + s.w and bottom_before <= s.y + 4 and p.y + p.h >= s.y:
+                p.y = s.y - p.h
+                p.vy = -8.2 if inp.jump else -7.0
+                p.on = False
+                self.riding = None
+                self.left_ground()
+                s.t = 14
+                self.sfx('spring')
+                return
 
     def land_on_platforms(self, p, bottom_before):
         self.riding = None
@@ -404,6 +521,11 @@ class World:
                 if e.t <= 0:
                     e.dead = True
                 continue
+            if e.type == 'salmon':
+                self.update_salmon(e)
+                if self.state == 'play' and P.overlaps(e):
+                    self.touch_enemy(e, inp)
+                continue
             e.vy = min(e.vy + 0.4, 5)
             e.x += e.vx
             if self.collide_x(e):
@@ -423,8 +545,9 @@ class World:
                     e.vx = -0.5 if e.x > P.x else 0.5
             if e.state == 'kicked':
                 for o in self.enemies:
-                    if o is not e and o.active and o.state != 'flip' and not o.dead and e.overlaps(o):
-                        self.flip_kill(o, (500, 800, 1000, 2000, 4000)[min(e.chain, 4)])
+                    if o is not e and o.active and o.state not in ('flip', 'wait') and not o.dead and e.overlaps(o):
+                        self.flip_kill(o, 0)
+                        self.award(SHELL_POINTS, e.chain, o.x, o.y)
                         e.chain += 1
                 if self.boss and self.boss.vulnerable() and e.overlaps(self.boss):
                     self.boss.hit(self, 1)
@@ -448,17 +571,63 @@ class World:
                         b.vx = -abs(b.vx)
         self.enemies = [e for e in en if not e.dead]
 
+    def water(self, x):
+        """The first and last columns of the open water around column x."""
+        def open_(c):
+            return 0 <= c < self.L.len and self.rows[13][c] not in SOLID
+        lo = hi = x
+        while open_(lo - 1):
+            lo -= 1
+        while open_(hi + 1):
+            hi += 1
+        return lo, hi
+
+    def update_salmon(self, e):
+        """A salmon waits under the water, then leaps up in an arc when Dag is near."""
+        if e.state == 'wait':
+            e.t -= 1
+            if e.t <= 0 and abs(self.P.x - e.ox) < 150:
+                e.state = 'leap'
+                e.x, e.y = e.ox, H + 8
+                e.vx = -0.7 if self.P.x < e.ox else 0.7
+                e.vy = -7.6
+                self.sfx('splash')
+            return
+        e.vy += 0.2
+        e.x += e.vx
+        if not e.lo <= e.x <= e.hi:          # it leaps and lands in its own stretch of water
+            e.x = max(e.lo, min(e.x, e.hi))
+            e.vx = 0
+        e.y += e.vy
+        if e.y > H + 16:
+            e.state = 'wait'
+            e.t = 80 + self.rand.randrange(80)
+
     def touch_enemy(self, e, inp):
         P = self.P
         stomp = P.vy > 0 and (P.y + P.h - e.y) < 10
+        if P.star > 0:
+            # nothing stands up to a Selbu star
+            self.flip_kill(e, 0)
+            self.award(STOMP_POINTS, self.star_chain, e.x, e.y)
+            self.star_chain += 1
+            return
+        if e.type == 'salmon':
+            if stomp:
+                self.bounce(inp, e.x, e.y)
+                self.sfx('stomp')
+                e.state = 'flip'
+                e.vy, e.vx = -2, 0
+            else:
+                self.hurt()
+            return
         if e.type == 'hedgehog':
             self.hurt()
             return
         if e.state == 'walk':
             if stomp:
-                pts = self.bounce(inp)
+                self.bounce(inp, e.x, e.y)
                 self.sfx('stomp')
-                self.add_score(pts, e.x, e.y)
                 if e.type == 'lemming':
                     e.state = 'flat'
                     e.t = 30
@@ -477,6 +646,7 @@ class World:
             self.add_score(400, e.x, e.y)
             if stomp:
                 P.vy = -4
+                self.left_ground()
             else:
                 P.x = min(P.x, e.x - P.w) if e.vx > 0 else max(P.x, e.x + e.w)
         elif e.state == 'kicked':
@@ -495,10 +665,24 @@ class World:
             if it.rise > 0:
                 it.y -= 0.5
                 it.rise -= 0.5
-                if it.rise <= 0 and it.type == 'berry':
+                if it.rise <= 0 and it.type in ('berry', 'life'):
                     it.vx = 1.1
+                elif it.rise <= 0 and it.type == 'star':
+                    it.vx = 1.3
                 continue
-            if it.type == 'berry':
+            if it.type == 'star':
+                # the star bounds along, bouncing off the ground
+                it.vy = min(it.vy + 0.3, 5)
+                it.x += it.vx
+                if self.collide_x(it):
+                    it.vx = -it.vx
+                it.y += it.vy
+                self.collide_y(it)
+                if it.on:
+                    it.vy = -4.6
+                if it.y > H + 16:
+                    it.dead = True
+            if it.type in ('berry', 'life'):
                 it.vy = min(it.vy + 0.4, 5)
                 it.x += it.vx
                 if self.collide_x(it):
@@ -509,9 +693,15 @@ class World:
                     it.dead = True
             if P.overlaps(it):
                 it.dead = True
+                if it.type == 'life':
+                    self.one_up(it.x, it.y)
+                    continue
                 self.sfx('power')
                 self.add_score(1000, it.x, it.y)
-                if it.type == 'berry':
+                if it.type == 'star':
+                    P.star = STAR_TIME
+                    self.star_chain = 0
+                elif it.type == 'berry':
                     if P.size == 0:
                         self.set_size(1)
                 else:
@@ -530,20 +720,29 @@ class World:
             if self.collide_x(f):
                 self.snowball_done(f)
                 continue
+            bottom = f.y + f.h
             f.y += f.vy
             if self.collide_y(f):            # a ceiling
                 self.snowball_done(f)
                 continue
+            if not f.on and f.vy > 0:
+                # moving platforms are ground to bounce on too
+                for pl in self.platforms:
+                    if f.x + f.w > pl.x and f.x < pl.x + pl.w and bottom <= pl.y + 1 and f.y + f.h >= pl.y:
+                        f.y = pl.y - f.h
+                        f.on = True
+                        break
             if f.on:
                 f.vy = -3.4
                 f.bounces += 1
+                self.sfx('pat')
                 if f.bounces > self.SNOWBALL_BOUNCES:
                     self.snowball_done(f)
                     continue
             if f.x < self.cam - 16 or f.x > self.cam + W + 16 or f.y > H:
                 f.dead = True
             for e in self.enemies:
-                if not f.dead and e.active and e.state != 'flip' and f.overlaps(e):
+                if not f.dead and e.active and e.state not in ('flip', 'wait') and f.overlaps(e):
                     self.flip_kill(e)
                     self.snowball_done(f)
             if not f.dead and self.boss and self.boss.vulnerable() and f.overlaps(self.boss):
@@ -605,6 +804,19 @@ class World:
                 self.bumps[k] -= 1
         for m in self.mittens:
             m.t += 1
+        for s in self.springs:
+            if s.t > 0:
+                s.t -= 1
+        if self.checkpoint and self.cp_raise < 1:
+            self.cp_raise = min(1.0, self.cp_raise + 0.03)
+
+    def checkpoint_ground(self):
+        """Where the checkpoint pole stands: the top of the ground in the checkpoint's column."""
+        col = self.L.checkpoint
+        for y in range(ROWS - 1, 0, -1):
+            if self.rows[y][col] in SOLID and self.rows[y - 1][col] not in SOLID:
+                return y * T
+        return ROWS * T
 
     def max_cam(self):
         if self.L.boss:
@@ -617,13 +829,29 @@ class World:
     def min_cam(self):
         return self.L.arena * T if self.gate else 0
 
+    LOOK = 20           # how far ahead of Dag the camera looks, in units
+    LOOK_RATE = 0.25    # how fast the look-ahead swings round when he turns, in units a frame
+    CAM_SLACK = 12      # how far Dag can move either way before the camera follows
+    CAM_EDGE = 40       # never closer than this to either edge
+
     def update_camera(self):
-        """Keep Dag between 100 and 130 units from the left of the screen, either way he runs."""
-        x = self.P.x
-        if x - self.cam > 130:
-            self.cam = math.floor(x - 130)
-        elif x - self.cam < 100:
-            self.cam = math.floor(x - 100)
+        """Show a little more of the level ahead of Dag. When he turns, the look-ahead swings
+        round slowly, and only while he keeps running the new way, so a quick turn barely
+        moves the view."""
+        P = self.P
+        x = P.x
+        if abs(P.vx) > 1:
+            want = self.LOOK if P.vx > 0 else -self.LOOK
+            self.look += max(-self.LOOK_RATE, min(self.LOOK_RATE, want - self.look))
+        spot = (W - P.w) / 2 - self.look        # where Dag sits on the screen
+        target = self.cam
+        if x - self.cam > spot + self.CAM_SLACK:
+            target = x - spot - self.CAM_SLACK
+        elif x - self.cam < spot - self.CAM_SLACK:
+            target = x - spot + self.CAM_SLACK
+        limit = max(3.0, abs(P.vx) + 1.5)
+        self.cam += max(-limit, min(limit, target - self.cam))
+        self.cam = max(x - (W - self.CAM_EDGE - P.w), min(x - self.CAM_EDGE, self.cam))
         self.cam = max(self.min_cam(), min(self.cam, self.max_cam()))
         if self.L.boss and not self.gate and self.arena_locked():
             # a stone wall rises just off the left of the screen, shutting Dag in with the boss
@@ -706,6 +934,10 @@ class World:
         if self.state == 'play':
             if self.frame % 24 == 0:
                 self.time -= 1
+                if self.time <= HURRY and not self.hurry:
+                    self.hurry = True
+                    self.sfx('hurry')
+                    self.events.append(('banner', 'HURRY!'))
                 if self.time <= 0:
                     self.time = 0
                     self.kill(False)
