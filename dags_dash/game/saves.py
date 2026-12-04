@@ -10,7 +10,8 @@ VERSION = 1
 
 def new_slot():
     return {'version': VERSION, 'cleared': [], 'mittens': {}, 'best': {}, 'lives': 3, 'gems': 0,
-            'score': 0, 'size': 0, 'at': campaign.ORDER[0], 'frames': 0}
+            'score': 0, 'size': 0, 'at': campaign.ORDER[0], 'frames': 0,
+            'checkpoints': {}}      # level id -> mittens found before reaching its checkpoint
 
 
 def path(i):
@@ -43,24 +44,33 @@ def tidy(raw):
         s['size'] = raw['size']
     if isinstance(raw.get('frames'), int):
         s['frames'] = max(0, raw['frames'])
+    if isinstance(raw.get('checkpoints'), dict):
+        for lid, found in raw['checkpoints'].items():
+            if lid in known and not campaign.is_boss(lid) and campaign.unlocked(s['cleared'], lid) and isinstance(found, list):
+                s['checkpoints'][lid] = sorted({i for i in found if isinstance(i, int) and 0 <= i < campaign.MITTENS_PER_LEVEL})
     at = raw.get('at')
     s['at'] = at if at in known and campaign.unlocked(s['cleared'], at) else campaign.ORDER[0]
     return s
 
 
 def load(i):
-    return tidy(storage.read_json(path(i)))
+    """Slot i, or None if it is empty. If the save file is damaged, the one before it is used."""
+    s = tidy(storage.read_json(path(i)))
+    if s is None:
+        s = tidy(storage.read_json(storage.backup_path(path(i))))
+    return s
 
 
 def save(i, slot):
-    storage.write_json(path(i), slot)
+    storage.write_json(path(i), slot, backup=True)
 
 
 def delete(i):
-    try:
-        os.remove(path(i))
-    except OSError:
-        pass
+    for p in (path(i), storage.backup_path(path(i))):
+        try:
+            os.remove(p)
+        except OSError:
+            pass
 
 
 def mitten_count(slot):
@@ -74,14 +84,25 @@ def record_clear(slot, level_id, score, mittens_found):
     if first:
         slot['cleared'] = [c for c in campaign.ORDER if c in slot['cleared'] or c == level_id]
     slot['best'][level_id] = max(slot['best'].get(level_id, 0), score)
+    slot['checkpoints'].pop(level_id, None)
     if mittens_found:
         slot['mittens'][level_id] = sorted(set(slot['mittens'].get(level_id, [])) | set(mittens_found))
     return first
 
 
+LEVEL_KEEPS = ('lives', 'gems', 'score', 'size')
+
+
+def carried(slot):
+    """What Dag brings into a level, to put back if the level is abandoned."""
+    return {k: slot[k] for k in LEVEL_KEEPS}
+
+
 def game_over(slot):
-    """Out of lives: progress stays, but Dag starts again with fresh lives and no power-up."""
+    """Out of lives: cleared levels stay, but Dag starts again with fresh lives, no power-up and
+    no checkpoints."""
     slot['lives'] = 3
     slot['gems'] = 0
     slot['score'] = 0
     slot['size'] = 0
+    slot['checkpoints'] = {}

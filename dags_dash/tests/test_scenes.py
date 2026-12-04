@@ -2,7 +2,7 @@
 import unittest
 
 from tests.helpers import T, game
-from game import campaign, level as level_mod, saves, scenes
+from game import campaign, level as level_mod, looks, saves, scenes
 
 
 def press(g, *actions, frames=1):
@@ -99,7 +99,7 @@ class Flow(unittest.TestCase):
         w.P.x = w.L.checkpoint * T + 40
         g.step()
         self.assertTrue(w.checkpoint)
-        w.hurt()
+        w.kill(False)
         wait(g, 200)
         self.assertEqual(g.slot['lives'], 2)
         self.assertIsInstance(g.scene, scenes.CardScene)
@@ -195,6 +195,212 @@ class Flow(unittest.TestCase):
         self.assertIsNone(saves.load(1))
 
 
+    # ---- giving up on a level, and keeping progress safe
+    def gain_in_level(self, play):
+        w = play.world
+        for _ in range(100):
+            w.add_gem()                    # 100 gems: an extra life
+        w.add_score(5000)
+        w.set_size(2)
+
+    def test_restarting_a_level_keeps_nothing_picked_up_in_it(self):
+        play = self.play('1-1')
+        g = self.g
+        before = saves.carried(g.slot)
+        self.gain_in_level(play)
+        press(g, 'START')
+        press(g, 'DOWN')
+        press(g, 'A')                      # RESTART LEVEL
+        self.assertIsInstance(g.scene, scenes.CardScene)
+        self.assertEqual(saves.carried(g.slot), before)
+
+    def test_going_back_to_the_map_keeps_nothing_picked_up_in_the_level(self):
+        play = self.play('1-1')
+        g = self.g
+        before = saves.carried(g.slot)
+        self.gain_in_level(play)
+        press(g, 'START')
+        press(g, 'DOWN')
+        press(g, 'DOWN')
+        press(g, 'A')                      # BACK TO MAP
+        self.assertIsInstance(g.scene, scenes.MapScene)
+        self.assertEqual(saves.carried(saves.load(0)), before)
+
+    def test_closing_the_game_mid_level_saves_what_dag_came_in_with(self):
+        play = self.play('1-1')
+        g = self.g
+        before = saves.carried(g.slot)
+        self.gain_in_level(play)
+        g.save_on_exit()
+        self.assertEqual(saves.carried(saves.load(0)), before)
+
+    def test_closing_the_game_from_options_over_the_pause_menu_too(self):
+        play = self.play('1-1')
+        g = self.g
+        before = saves.carried(g.slot)
+        self.gain_in_level(play)
+        press(g, 'START')
+        for _ in range(3):
+            press(g, 'DOWN')
+        press(g, 'A')                      # OPTIONS, on top of the pause menu and the level
+        self.assertIsInstance(g.scene, scenes.OptionsScene)
+        g.save_on_exit()
+        self.assertEqual(saves.carried(saves.load(0)), before)
+
+    def test_closing_the_game_on_the_map_keeps_everything(self):
+        g = self.start_new()
+        g.slot['lives'] = 9
+        g.save_on_exit()
+        self.assertEqual(saves.load(0)['lives'], 9)
+
+    def test_what_dag_gains_in_a_cleared_level_is_kept(self):
+        play = self.play('1-1')
+        g = self.g
+        self.gain_in_level(play)
+        play.world.result = 'cleared'
+        g.step()
+        s = saves.load(0)
+        self.assertEqual((s['lives'], s['size']), (4, 2))
+        self.assertGreaterEqual(s['score'], 5000)
+
+    def test_a_failed_save_warns_instead_of_crashing(self):
+        self.play('1-1')
+        g = self.g
+        real = saves.save
+
+        def full_disk(i, slot):
+            raise OSError(28, 'No space left on device')
+        saves.save = full_disk
+        try:
+            g.save_slot()
+        finally:
+            saves.save = real
+        self.assertGreater(g.save_failed, 0)
+        g.draw()
+
+    def test_losing_window_focus_pauses_the_level(self):
+        import pygame
+        self.play('1-1')
+        g = self.g
+        pygame.event.clear()
+        pygame.event.post(pygame.event.Event(pygame.WINDOWFOCUSLOST))
+        g.handle_events()
+        self.assertIsInstance(g.scene, scenes.PauseScene)
+
+    def test_options_from_the_pause_menu_come_back_to_it(self):
+        self.play('1-1')
+        g = self.g
+        press(g, 'START')
+        for _ in range(3):
+            press(g, 'DOWN')
+        press(g, 'A')                      # OPTIONS
+        self.assertIsInstance(g.scene, scenes.OptionsScene)
+        press(g, 'B')
+        self.assertIsInstance(g.scene, scenes.PauseScene)
+
+    def test_a_skips_the_level_card(self):
+        g = self.start_new()
+        press(g, 'A')
+        wait(g, 21)
+        press(g, 'A')
+        self.assertIsInstance(g.scene, scenes.PlayScene)
+
+    def test_the_ending_goes_back_to_the_title(self):
+        g = self.g
+        g.slot_i, g.slot = 0, saves.new_slot()
+        g.replace(scenes.EndingScene(g))
+        wait(g, 121)
+        press(g, 'A')
+        self.assertIsInstance(g.scene, scenes.TitleScene)
+
+    # ---- checkpoints are remembered in the save
+    def reach_checkpoint(self, lid='1-1'):
+        play = self.play(lid)
+        g = self.g
+        w = play.world
+        w.mittens_found.add(0)
+        w.add_gem()                        # picked up on the way: not saved until the level is cleared
+        w.P.x = w.L.checkpoint * T + 4
+        g.step()
+        self.assertTrue(w.checkpoint)
+        return play
+
+    def test_reaching_the_checkpoint_saves_it_straight_away(self):
+        self.reach_checkpoint()
+        s = saves.load(0)
+        self.assertEqual(s['checkpoints'], {'1-1': [0]})
+        self.assertEqual(s['gems'], 0, 'what was picked up is not saved yet')
+        self.assertGreater(self.g.saved_t, 0, 'and the game says it saved')
+
+    def test_after_quitting_the_level_starts_again_from_its_checkpoint(self):
+        self.reach_checkpoint()
+        g = self.g
+        g.save_on_exit()
+        g.slot = saves.load(0)             # as if the game was started again
+        g.replace(scenes.MapScene(g))
+        press(g, 'A')
+        self.assertIsInstance(g.scene, scenes.CardScene)
+        self.assertTrue(g.scene.from_checkpoint)
+        draws(g)
+        wait(g, 131)
+        w = g.scene.world
+        self.assertGreater(w.P.x, w.L.checkpoint * T - T)
+        self.assertIn(0, w.mittens_found, 'the mitten found before the checkpoint is still found')
+
+    def test_restarting_the_level_forgets_its_checkpoint(self):
+        self.reach_checkpoint()
+        g = self.g
+        press(g, 'START')
+        press(g, 'DOWN')
+        press(g, 'A')                      # RESTART LEVEL
+        self.assertFalse(g.scene.from_checkpoint)
+        self.assertNotIn('1-1', g.slot['checkpoints'])
+
+    def test_clearing_the_level_forgets_its_checkpoint(self):
+        play = self.reach_checkpoint()
+        play.world.result = 'cleared'
+        self.g.step()
+        self.assertEqual(saves.load(0)['checkpoints'], {})
+
+    def test_boss_stages_have_no_checkpoint_to_remember(self):
+        self.g.slot_i, self.g.slot = 0, saves.new_slot()
+        play = self.play('1-B')
+        play.reached_checkpoint()
+        self.assertEqual(self.g.slot['checkpoints'], {})
+
+    # ---- music for the moment, and drawing the extras
+    def test_the_music_follows_the_star_and_the_clock(self):
+        play = self.play('1-2')
+        g = self.g
+        w = play.world
+        self.assertEqual(play.song(), 'meadow')
+        w.time = 101
+        wait(g, 30)
+        self.assertEqual(play.song(), 'meadow_fast')
+        w.P.star = 100
+        self.assertEqual(play.song(), 'star')
+        w.P.star = 0
+        self.assertEqual(play.song(), 'meadow_fast')
+
+    def test_springs_salmon_stars_and_hats_can_all_be_drawn(self):
+        play = self.play('1-2')
+        g = self.g
+        w = play.world
+        w.P.star = 50
+        s = w.springs[0]
+        s.t = 7
+        w.P.x = s.x - 40
+        for e in w.enemies:
+            if e.type == 'salmon':
+                e.active, e.state, e.y, e.vy = True, 'leap', 8 * T, -2
+        from game.world import Body
+        w.items += [Body(w.P.x + 20, 10 * T, 14, 14, type=t, rise=0) for t in ('star', 'life')]
+        for _ in range(3):
+            w.cam = max(0, w.P.x - 100)
+            draws(g)
+            for e in w.enemies:
+                e.vy = 2
+
 class Options(unittest.TestCase):
     def setUp(self):
         self.g = game()
@@ -213,11 +419,45 @@ class Options(unittest.TestCase):
         self.assertEqual(settings.load()['music'], before - 1)
         self.assertIsInstance(g.scene, scenes.TitleScene)
 
+    def test_the_theme_changes_straight_away_and_is_saved(self):
+        from game import settings
+        from game.looks import UI
+        g = self.g
+        for _ in range(3):
+            press(g, 'DOWN')
+        self.assertTrue(g.scene.menu.label(3).startswith('THEME'))
+        hero = g.assets.sprite('hero_small_stand')
+        press(g, 'RIGHT')
+        self.assertEqual(g.settings['theme'], 'colorful')
+        self.assertEqual((UI.name, g.assets.look), ('colorful', 'colorful'))
+        self.assertIsNot(g.assets.sprite('hero_small_stand'), hero, "Dag's art was swapped")
+        draws(g)
+        press(g, 'A')
+        self.assertEqual(g.settings['theme'], 'dark')
+        draws(g)
+        press(g, 'LEFT')
+        press(g, 'LEFT')
+        self.assertEqual(g.settings['theme'], 'norway')
+        press(g, 'LEFT')
+        press(g, 'B')
+        self.assertEqual(settings.load()['theme'], 'dark')
+
+    def test_every_theme_can_draw_every_world(self):
+        g = self.g
+        for look in looks.LOOKS:
+            g.set_look(look)
+            for lid in ('1-1', '2-1', '3-1', '4-1', '5-B'):
+                g.slot_i, g.slot = 0, saves.new_slot()
+                g.replace(scenes.PlayScene(g, level_mod.load(lid)))
+                g.scene.world.checkpoint = True
+                g.scene.draw(g.screen)
+        g.set_look('norway')
+
     def test_controller_setup_learns_a_b_and_no_start(self):
         g = self.g
         g.controls.joysticks[99] = type('Pad', (), {'get_name': lambda self: 'Test Pad'})()
         try:
-            for _ in range(4):
+            for _ in range(5):
                 press(g, 'DOWN')
             press(g, 'A')
             self.assertIsInstance(g.scene, scenes.PadScene)
@@ -278,6 +518,36 @@ class Drawing(unittest.TestCase):
             g.scene.cam = g.scene.cam_for(g.scene.x)
             draws(g)
 
+
+    def test_everything_that_can_be_on_screen_draws(self):
+        """Every enemy state, item, snowball, effect and size of Dag, so a misspelt sprite
+        name fails here rather than in the middle of a game."""
+        from game.world import Body
+        g = game()
+        g.slot_i, g.slot = None, saves.new_slot()
+        for lid in ('1-1', '2-1'):          # 2-1 is dark
+            g.replace(scenes.PlayScene(g, level_mod.load(lid)))
+            w = g.scene.world
+            w.cam = 0
+            y = 13 * T - 14
+            w.enemies = []
+            for i, (kind, state) in enumerate((('lemming', 'walk'), ('lemming', 'flat'), ('lemming', 'flip'),
+                                               ('snail', 'walk'), ('snail', 'shell'), ('snail', 'kicked'),
+                                               ('hedgehog', 'walk'), ('hedgehog', 'flip'))):
+                w.enemies.append(Body(20 + i * 30, y, 14, 14, type=kind, state=state, vx=-0.5, active=True, t=50,
+                                      grace=0, chain=0))
+            w.items = [Body(40, 100, 14, 14, type='berry', rise=0), Body(80, 100, 14, 14, type='crystal', rise=0),
+                       Body(120, 100, 14, 14, type='berry', rise=8)]
+            w.snowballs = [Body(60, 150, 6, 6, t=3, bounces=0, vx=3.4), Body(90, 150, 6, 6, t=3, bounces=0, vx=-3.4)]
+            w.parts = [Body(100, 80, 0, 0, k=k, t=10, vx=1, vy=0, text='200') for k in ('debris', 'gem', 'puff', 'sparkle', 'txt')]
+            w.shake = 10
+            for size in (0, 1, 2):
+                w.set_size(size)
+                for state in ('play', 'dying', 'flag'):
+                    w.state = state
+                    w.P.on = state == 'play'
+                    w.P.vx = 1 if size else 0
+                    draws(g)
 
 if __name__ == '__main__':
     unittest.main()

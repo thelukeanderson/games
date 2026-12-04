@@ -96,6 +96,13 @@ class Gamepad(unittest.TestCase):
         frame(c, pygame.event.Event(pygame.JOYHATMOTION, hat=0, value=(0, -1), joy=0, instance_id=0), button(1))
         self.assertEqual(frame(c, button(2)), {'START'})
 
+    def test_unplugging_the_pad_lets_go_of_its_buttons(self):
+        c = Controls(dict(PAD))
+        frame(c, button(1), pygame.event.Event(pygame.JOYHATMOTION, hat=0, value=(1, 0), joy=0, instance_id=0))
+        self.assertTrue(c.held('A') and c.held('RIGHT'))
+        frame(c, pygame.event.Event(pygame.JOYDEVICEREMOVED, instance_id=0))
+        self.assertFalse(c.held('A') or c.held('RIGHT'))
+
     def test_the_controller_screen_can_capture_a_raw_button(self):
         c = Controls(dict(PAD))
         c.capture = True

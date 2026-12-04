@@ -56,6 +56,19 @@ class LevelFiles(unittest.TestCase):
         with self.assertRaises(level_mod.LevelError):
             flat_level(colour='red')
 
+    def test_a_setting_that_should_be_a_number_is_reported_clearly(self):
+        with self.assertRaises(level_mod.LevelError) as e:
+            flat_level(time='3o0')
+        self.assertIn('time', str(e.exception))
+        with self.assertRaises(level_mod.LevelError):
+            flat_level(wind='strong')
+
+    def test_an_unknown_boss_is_reported(self):
+        text = open(os.path.join(paths.LEVELS, '1-B.txt')).read().replace('boss = moose', 'boss = mooose')
+        with self.assertRaises(level_mod.LevelError) as e:
+            level_mod.parse(text, '1-B')
+        self.assertIn('mooose', str(e.exception))
+
     def test_a_map_must_have_fifteen_even_rows(self):
         with self.assertRaises(level_mod.LevelError):
             level_mod.parse('name = x\ntheme = meadow\nflag = 5\n[map]\n' + 'G' * 10 + '\n', 'x')

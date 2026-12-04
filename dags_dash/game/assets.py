@@ -8,7 +8,7 @@ import os
 
 import pygame
 
-from . import paths
+from . import looks, paths
 from .consts import ART_SCALE, OUT, T
 
 GFX = os.path.join(paths.ASSETS, 'gfx')
@@ -40,16 +40,30 @@ class Sprite:
 
 
 class Assets:
-    def __init__(self, scale):
+    """Art for one look at a time. Sprites that are the same in every look (enemies, bosses,
+    items) are shared; Dag, flags, huts, platforms, tiles and backgrounds come from the look."""
+
+    def __init__(self, scale, look=looks.DEFAULT):
         self.scale = scale
         with open(os.path.join(GFX, 'manifest.json')) as f:
             self.manifest = json.load(f)
-        self.themes = self.manifest['themes']
         self._sprites = {}
-        self._tiles = {}
-        self._bgs = {}
+        self.use_look(look)
         self._fonts = {}
         self._text = {}
+
+    def use_look(self, look):
+        """Switch to another look's art. What the look changes is reloaded on next use."""
+        self.look = looks.valid(look)
+        self.style = self.manifest['styles'][self.look]
+        self.themes = self.style['themes']
+        for name in self.style['sprites']:
+            self._sprites.pop(name, None)
+        self._tiles = {}
+        self._bgs = {}
+
+    def _entry(self, name):
+        return self.style['sprites'].get(name) or self.manifest['sprites'][name]
 
     def _load(self, rel, size=None):
         img = pygame.image.load(os.path.join(GFX, rel)).convert_alpha()
@@ -63,7 +77,7 @@ class Assets:
     def sprite(self, name):
         s = self._sprites.get(name)
         if s is None:
-            m = self.manifest['sprites'][name]
+            m = self._entry(name)
             strip = pygame.image.load(os.path.join(GFX, m['file'])).convert_alpha()
             k = self.scale / ART_SCALE
             fw, fh = max(1, round(m['w'] * k)), max(1, round(m['h'] * k))
@@ -75,13 +89,13 @@ class Assets:
         return s
 
     def has_sprite(self, name):
-        return name in self.manifest['sprites']
+        return name in self.manifest['sprites'] or name in self.style['sprites']
 
     def tiles(self, theme):
         t = self._tiles.get(theme)
         if t is None:
             size = (T * self.scale, T * self.scale)
-            src = self.manifest['tiles'][theme]
+            src = self.style['tiles'][theme]
             t = {k: [self._load(f, size) for f in files] for k, files in src.items()}
             # the JS names pillar halves by their map characters
             self._tiles[theme] = t
@@ -90,14 +104,14 @@ class Assets:
     def background(self, theme):
         b = self._bgs.get(theme)
         if b is None:
-            m = self.manifest['backgrounds'][theme]
+            m = self.style['backgrounds'][theme]
             sky = self._load(m['sky']).convert()
             layers = [(self._load(l['file']), l['f'], l['y0'], l['period']) for l in m['layers']]
             b = self._bgs[theme] = {'sky': sky, 'layers': layers, 'live_first': m['liveFirst']}
         return b
 
     def preload(self):
-        for name in self.manifest['sprites']:
+        for name in list(self.manifest['sprites']) + list(self.style['sprites']):
             self.sprite(name)
         for theme in self.themes:
             self.tiles(theme)

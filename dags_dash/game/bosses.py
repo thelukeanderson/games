@@ -126,8 +126,12 @@ class Boss(Body):
             self.hit(world, 2)
             P.vy = -6.4
             world.sfx('stomp')
-        elif from_above and self.state in self.SAFE:
+        elif from_above and (self.state in self.SAFE or self.inv > 0):
             P.vy = -4
+        elif self.inv > 0:
+            # a boss that was just hit is harmless while it flashes: otherwise Dag, still coming
+            # down from his bounce, lands on it the moment it gets up and is hurt for his stomp
+            P.x = self.x - P.w if P.x + P.w / 2 < self.x + self.w / 2 else self.x + self.w
         elif self.state not in self.SAFE:
             world.hurt()
             # push Dag away so he is not hit again the moment he blinks back in

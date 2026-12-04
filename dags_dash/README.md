@@ -10,7 +10,14 @@ Eagle), the Northern Lights Forest (the Forest Troll) and Jotunheimen (the Mount
 fought to Grieg's *In the Hall of the Mountain King*). That's 20 levels and 5 bosses in all,
 three hidden mittens per level, a world map and three save slots. A waffle heart makes Dag
 big; a frost crystal lets him throw snowballs that bounce along the ground. Lemmings and
-snails can be stomped; hedgehogs can't.
+snails can be stomped; hedgehogs can't. Salmon leap out of the fjord gaps (stomp them or keep clear).
+
+Hidden around the levels: a gold Selbu star in some bricks (a few seconds of invincibility,
+knocking out anything Dag touches), Dag's red bobble hat for an extra life (in some boxes,
+and in hidden boxes that only show up when Dag jumps into them from below) and springboards
+(hold jump as you land to go much higher). Passing a level's checkpoint makes small Dag big
+again. Stomping many enemies without landing, or knocking out many with one kicked shell,
+earns extra lives. At 100 seconds left the clock warns you to hurry and the music speeds up.
 
 ## Playing
 
@@ -31,11 +38,33 @@ python3 main.py --level 2-3 # jump into one level to try it (nothing is saved)
 
 Any USB gamepad works. Cheap pads number their buttons differently, so if A and B are
 wrong, set them in **Options → Set up controller**. Everything can be played with only a
-D-pad and two buttons.
+D-pad and two buttons. Jumps are forgiving: a jump pressed just before landing, or just
+after running off a ledge, still counts. The pause menu shows the controls and the mittens
+found so far.
+
+**Options → Theme** picks the look, and it changes straight away:
+
+- **Norway** (the default): fjords, red cabins, birch, stave churches and the Norwegian flag.
+- **Colorful**: the original bright look, with sunny hills, crystal caves and sunset mesas.
+- **Dark**: Norway at night, with dark skies, dimmed scenery and near-black menus. Dag and
+  everything that can hurt him keep their colours, so they stay easy to see.
 
 Saves and settings live in `~/Library/Application Support/DagsDash` (macOS) or
-`~/.local/share/dagsdash` (Linux). The game saves when you clear a level, lose a life, or
-leave the map. Running out of lives sends you back to the map with your progress kept.
+`~/.local/share/dagsdash` (Linux), one file per slot (`slot1.json` ...). The game saves when
+you start a new game, clear a level, lose a life, leave the map, and when it closes (even if
+it crashes). Each save is written safely (a power cut mid-save leaves the old file), and the
+save before it is kept as `slotN.json.bak`, which the game falls back to if a save file is
+ever damaged. A small "SAVED" note shows each time; if a save cannot be written (a full
+disk), the game says so instead and keeps going.
+
+Passing a level's checkpoint raises a little pennant and is saved straight away, so after
+closing the game the level starts again from the checkpoint (with any mittens found before
+it). Restarting the level from the pause menu, clearing it, or running out of lives forgets
+it.
+
+A level only counts once it is cleared: quitting, restarting or closing the game mid-level
+puts back the lives, gems, score and power-up Dag came in with. Running out of lives sends
+you back to the map with your progress kept.
 
 ## How it is put together
 
@@ -71,9 +100,12 @@ python3 main.py --level 1-3        # play it
 
 ### Art and sound
 
-All the art is drawn with code in `tools/art.js` (from the browser version) and
-`tools/art_more.js` (bosses, mittens, platforms). `python3 tools/export_art.py` draws it in
-headless Chrome and writes PNG strips and `manifest.json` to `assets/gfx`. Sounds and songs
+All the art is drawn with code in `tools/art.js` (from the browser version),
+`tools/art_more.js` (bosses, mittens, platforms) and `tools/art_styles.js` (the three looks).
+`python3 tools/export_art.py` draws it in headless Chrome and writes PNG strips and
+`manifest.json` to `assets/gfx`. Art that is the same in every look goes in
+`assets/gfx/sprites`; each look's Dag, flags, huts, tiles and backgrounds go in
+`assets/gfx/<look>/`. Menu and HUD colours for each look are in `game/looks.py`. Sounds and songs
 are note lists in `tools/make_audio.py`, which writes WAV files. Rerun either script after
 changing them.
 

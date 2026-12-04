@@ -2,7 +2,8 @@
 
 The reachability check is rough on purpose: can Dag get from the start to the goal by
 hopping between places he can stand? Jumps reach 4 tiles up and clear a 4-5 tile gap (more
-when dropping); moving platforms count as standing room anywhere along their track.
+when dropping); moving platforms count as standing room anywhere along their track, and
+a springboard launches Dag up to 8 tiles.
 Ceilings are ignored, so it catches impossible gaps and walls, not every awkward ceiling.
 """
 from collections import deque
@@ -24,9 +25,14 @@ def platform_cells(L):
     return cells
 
 
+def spring_cells(L):
+    """Where Dag stands on top of each springboard."""
+    return {(x, y - 1) for kind, x, y in L.ents if kind == 'spring'}
+
+
 def standable(L):
     rows = L.rows
-    extra = platform_cells(L)
+    extra = platform_cells(L) | spring_cells(L)
 
     def solid(x, y):
         if y < 0 or y >= ROWS:
@@ -45,6 +51,7 @@ def standable(L):
 def reachable(L, start=None):
     """Every tile Dag can stand in, starting from the level's start."""
     stand = standable(L)
+    springs = spring_cells(L)
     sx = L.start if start is None else start
     first = (sx, 12)
     seen = {first}
@@ -53,9 +60,10 @@ def reachable(L, start=None):
         x, y = q.popleft()
         for y2 in range(0, ROWS - 1):
             rise = y - y2
-            if rise > 4:
+            boost = 4 if (x, y) in springs else 0
+            if rise > 4 + boost:
                 continue
-            reach = 4 if rise >= 3 else 5 if rise > 0 else 5 + min(2, -rise // 2)
+            reach = 4 if rise >= 3 + boost else 5 if rise > 0 else 5 + min(2, -rise // 2)
             for x2 in range(x - reach, x + reach + 1):
                 if (x2, y2) not in seen and stand(x2, y2):
                     seen.add((x2, y2))
@@ -107,8 +115,10 @@ def problems(L):
         if n != 3:
             out.append(f'there are {n} mittens, not 3')
     for k, x, y in L.ents:
-        if k in ('lemming', 'snail', 'hedgehog') and not sol(x, y + 1):
+        if k in ('lemming', 'snail', 'hedgehog', 'spring') and not sol(x, y + 1):
             out.append(f'the {k} at column {x}, row {y} starts over nothing')
+        if k == 'salmon' and any(sol(x, yy) for yy in range(ROWS)):
+            out.append(f'the salmon at column {x} has no open water to leap from')
     if not reaches_goal(L):
         out.append('no route from the start to the ' + ('arena' if L.boss else 'flag'))
     seen = reachable(L)

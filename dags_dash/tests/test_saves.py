@@ -52,6 +52,19 @@ class Slots(unittest.TestCase):
         self.assertEqual((s['lives'], s['gems'], s['score'], s['size']), (1, 99, 0, 0))
         self.assertEqual(s['at'], '1-1', 'a locked level is not a valid place to stand')
 
+    def test_checkpoints_in_a_save_are_tidied_up(self):
+        raw = saves.new_slot()
+        raw['cleared'] = ['1-1']
+        raw['checkpoints'] = {'1-2': [0, 2, 7, 'x'], '1-4': [0], '1-B': [], 'zz': [1], '1-1': 'odd'}
+        s = saves.tidy(raw)
+        self.assertEqual(s['checkpoints'], {'1-2': [0, 2]}, 'only open, non-boss levels with real mittens')
+
+    def test_game_over_forgets_checkpoints(self):
+        s = saves.new_slot()
+        s['checkpoints'] = {'1-1': [0]}
+        saves.game_over(s)
+        self.assertEqual(s['checkpoints'], {})
+
     def test_clearing_a_level_records_it_once_and_keeps_the_best_score(self):
         s = saves.new_slot()
         self.assertTrue(saves.record_clear(s, '1-1', 500, [1]))
@@ -91,6 +104,47 @@ class Slots(unittest.TestCase):
         self.assertEqual(storage.read_json(saves.path(0)), {'lives': 7})
 
 
+    def test_saving_keeps_the_previous_save_as_a_backup(self):
+        s = saves.new_slot()
+        s['lives'] = 4
+        saves.save(0, s)
+        s['lives'] = 6
+        saves.save(0, s)
+        self.assertEqual(storage.read_json(storage.backup_path(saves.path(0)))['lives'], 4)
+        self.assertEqual(saves.load(0)['lives'], 6)
+
+    def test_a_damaged_save_falls_back_to_the_one_before(self):
+        s = saves.new_slot()
+        saves.record_clear(s, '1-1', 100, [0])
+        saves.save(0, s)
+        saves.record_clear(s, '1-2', 100, [])
+        saves.save(0, s)
+        with open(saves.path(0), 'w') as f:
+            f.write('{"cleared": ["1-1", "1-')      # cut off half way
+        loaded = saves.load(0)
+        self.assertIsNotNone(loaded, 'the slot must not look empty, or a new game would overwrite it')
+        self.assertEqual(loaded['cleared'], ['1-1'])
+
+    def test_a_damaged_save_does_not_replace_a_good_backup(self):
+        s = saves.new_slot()
+        s['lives'] = 5
+        saves.save(0, s)
+        s['lives'] = 6
+        saves.save(0, s)                   # the backup now holds lives 5
+        with open(saves.path(0), 'w') as f:
+            f.write('nonsense')
+        s['lives'] = 7
+        saves.save(0, s)
+        self.assertEqual(storage.read_json(storage.backup_path(saves.path(0)))['lives'], 5)
+        self.assertEqual(saves.load(0)['lives'], 7)
+
+    def test_deleting_a_slot_removes_its_backup_too(self):
+        saves.save(0, saves.new_slot())
+        saves.save(0, saves.new_slot())
+        saves.delete(0)
+        self.assertIsNone(saves.load(0))
+        self.assertFalse(os.path.exists(storage.backup_path(saves.path(0))))
+
 class Settings(unittest.TestCase):
     def setUp(self):
         try:
@@ -116,6 +170,15 @@ class Settings(unittest.TestCase):
         self.assertEqual(s['pad']['A'], settings.DEFAULTS['pad']['A'])
         self.assertEqual(s['pad']['B'], 5)
         self.assertNotIn('Z', s['pad'])
+
+    def test_the_theme_is_kept_and_an_unknown_one_means_norway(self):
+        s = settings.load()
+        self.assertEqual(s['theme'], 'norway')
+        s['theme'] = 'dark'
+        settings.save(s)
+        self.assertEqual(settings.load()['theme'], 'dark')
+        storage.write_json(settings.path(), {'theme': 'neon'})
+        self.assertEqual(settings.load()['theme'], 'norway')
 
     def test_loading_settings_never_changes_the_defaults(self):
         s = settings.load()

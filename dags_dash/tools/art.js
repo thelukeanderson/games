@@ -19,8 +19,8 @@ function fs(g,fill,stroke=OUT,lw=0.55){g.fillStyle=fill;g.fill();if(stroke){g.st
 function shade(c,k){const n=parseInt(c.slice(1),16),f=v=>Math.round(k<0?v*(1+k):v+(255-v)*k);
   return '#'+[n>>16,n>>8&255,n&255].map(v=>f(v).toString(16).padStart(2,'0')).join('')}
 
-const PAL_HERO={skin:'#f6c9a0',beard:'#f2cd6a',beardD:'#c8963a',wool:'#1d2f63',woolD:'#111c40',yoke:'#f4efe2',hat:'#f4efe2',hatD:'#c8202e',pants:'#4a4038',sock:'#e6dcc8',boot:'#3a2418'};
-const PAL_FROST={skin:'#f6c9a0',beard:'#f2cd6a',beardD:'#c8963a',wool:'#eef4fa',woolD:'#bccde2',yoke:'#c8202e',hat:'#ffffff',hatD:'#2f6fd0',pants:'#33415e',sock:'#ffffff',boot:'#2a1830'};
+let PAL_HERO={skin:'#f6c9a0',beard:'#f2cd6a',beardD:'#c8963a',wool:'#1d2f63',woolD:'#111c40',yoke:'#f4efe2',hat:'#f4efe2',hatD:'#c8202e',pants:'#4a4038',sock:'#e6dcc8',boot:'#3a2418'};
+let PAL_FROST={skin:'#f6c9a0',beard:'#f2cd6a',beardD:'#c8963a',wool:'#eef4fa',woolD:'#bccde2',yoke:'#c8202e',hat:'#ffffff',hatD:'#2f6fd0',pants:'#33415e',sock:'#ffffff',boot:'#2a1830'};
 // Dag, a little Norwegian man, with feet at (0,0), facing +x. pose: stand|walk|jump|skid; t: stride phase; k: frame count for idle motion
 function drawHero(g,pose,t,k,pal){
   g.lineJoin=g.lineCap='round';
@@ -169,7 +169,7 @@ function pine(g,x,base,h,col,snow){g.fillStyle=shade(col,-0.3);g.fillRect(x-h*0.
     if(snow){poly(g,[[x-w*0.5,y1+h*0.2],[x,y1],[x+w*0.5,y1+h*0.2],[x+w*0.18,y1+h*0.15],[x,y1+h*0.22],[x-w*0.18,y1+h*0.15]]);g.fillStyle='#f4fbff';g.fill()}}}
 
 /* ---------- themes & tiles ---------- */
-const THEMES={
+let THEMES={
  meadow:{sky:['#4f9fe0','#d2ecff'],ground:'#7a5236',gDark:'#4a301e',gLight:'#a37653',grass:'#4cae4c',grassDark:'#2c7a32',grassLight:'#8fd66c',
    brick:'#a8322a',brickLight:'#d25a48',mortar:'#4a1410',pillar:'#ecebe4',pDark:'#aeab9c',pLight:'#ffffff',bark:'birch',stone:'#8a8c88',sDark:'#4e504c',sLight:'#c4c6c0',hut:'#a8322a',roof:'#4f8a36',banner:'#ba0c2f',song:0,label:'FJORD MEADOWS'},
  cave:{sky:['#080a14','#18202e'],ground:'#4e5a6e',gDark:'#262c3a',gLight:'#7e8aa0',grass:null,
@@ -184,9 +184,9 @@ const THEMES={
 // tiles are pre-drawn once per theme and screen scale; G and Gtop come in three variants to break up repeats
 const tileCache={};
 function tilesFor(name){
-  const key=name+'@'+S;if(tileCache[key])return tileCache[key];
+  const key=(STYLE?STYLE.name:'')+name+'@'+S;if(tileCache[key])return tileCache[key];
   const th=THEMES[name],t={},N=Math.ceil(16*S);
-  const mk=f=>{const c=mkCanvas(N,N),g=c.getContext('2d');g.scale(N/16,N/16);g.lineJoin='round';f(g);return c};
+  const mk=f=>{const c=mkCanvas(N,N),g=c.getContext('2d');g.scale(N/16,N/16);g.lineJoin='round';f(g);return tint(c,STYLE&&STYLE.tileTint)};
   const dirt=(g,v)=>{
     g.fillStyle=th.ground;g.fillRect(0,0,16,16);
     const r=rng(v*7919+name.length*31+1);
@@ -284,7 +284,7 @@ function stave(g,x,base,s){
   g.strokeStyle=roof;g.lineWidth=0.5*s;for(const [w,y,h] of [[7.5,-11,4.5],[5,-14.6,4]])for(const d of [-1,1]){
     g.beginPath();g.moveTo(x+d*w*0.5*s,base+(y-h*0.5)*s);g.quadraticCurveTo(x+d*w*0.9*s,base+(y-h*1.2)*s,x+d*w*1.05*s,base+(y-h*0.9)*s);g.stroke()}
   g.fillStyle='#ffd890';g.fillRect(x-1*s,base-4*s,2*s,4*s)}
-const BG={
+let BG={
   // Fjord Meadows: steep blue mountains with snow on top, a fjord with red boathouses, birch hills
   meadow:{
     sky(g){g.fillStyle=rgrad(g,64,46,60,['rgba(255,252,220,.95)','rgba(255,246,200,.35)','rgba(255,246,200,0)']);g.fillRect(0,0,140,120);
@@ -363,9 +363,9 @@ const BG={
 function copies(span,f,m,fn){const o=camX*f,n0=Math.floor(o/span);for(let i=-1;i*span-o%span<W+span;i++)fn(i*span-o%span,(((n0+i)%m)+m)%m)}
 const bgCache={};
 function bgFor(name){
-  const key=name+'@'+S;if(bgCache[key])return bgCache[key];
+  const key=(STYLE?STYLE.name:'')+name+'@'+S;if(bgCache[key])return bgCache[key];
   const th=THEMES[name],def=BG[name],out={};
-  const mk=(w,h,y0,f)=>{const c=mkCanvas(Math.ceil(w*S),Math.ceil(h*S)),g=c.getContext('2d');g.scale(S,S);g.translate(0,-y0);g.lineJoin='round';f(g);return c};
+  const mk=(w,h,y0,f)=>{const c=mkCanvas(Math.ceil(w*S),Math.ceil(h*S)),g=c.getContext('2d');g.scale(S,S);g.translate(0,-y0);g.lineJoin='round';f(g);return tint(c,STYLE&&STYLE.bgTint)};
   out.sky=mk(W,H,0,g=>{g.fillStyle=grad(g,0,0,0,H,th.sky);g.fillRect(0,0,W,H);def.sky&&def.sky(g)});
   out.layers=def.layers.map(l=>{const P=l.span*l.m;
     return {l,P,c:mk(P,l.y1-l.y0,l.y0,g=>{for(let i=-2;i<=l.m+1;i++)l.piece(g,i*l.span,((i%l.m)+l.m)%l.m)})}});
@@ -390,7 +390,6 @@ function drawPole(g){
   g.fillStyle=grad(g,-1.2,0,1.2,0,['#8a8aa0','#ffffff','#b8b8cc','#5a5a70']);g.fillRect(-1.2,-10*T,2.4,10*T);
   ell(g,0,-10*T-3,3.2,3.2);fs(g,rgrad(g,-1,-10*T-4,4.5,['#fffbe0','#ffd040','#b07a10']),OUT,0.5);
 }
-// the pennant hanging from the pole at (0,0), waving with phase k
 // the Norwegian flag hanging from the pole at (0,0), waving with phase k; banner is its red
 function drawPennant(g,k,banner){
   const wv=n=>Math.sin(k+n)*1.2;
@@ -405,7 +404,6 @@ function drawPennant(g,k,banner){
   g.restore();
   shape();g.strokeStyle=OUT;g.lineWidth=0.5;g.stroke();
 }
-// Dag's hut, its left edge and the ground at (0,0); the chimney smoke is drawn live by the game
 // Dag's hytte: a red board-and-batten cabin with white trim and a turf roof; its left edge and
 // the ground at (0,0). The chimney smoke is drawn live by the game.
 function drawHut(g,th){

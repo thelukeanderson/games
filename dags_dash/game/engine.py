@@ -10,7 +10,7 @@ import time
 
 import pygame
 
-from . import saves, settings as settings_mod
+from . import looks, saves, settings as settings_mod
 from .assets import Assets
 from .audio import Audio
 from .consts import H, STEP_MS, W
@@ -28,11 +28,12 @@ class Game:
         pygame.display.set_caption("Dag's Dash")
         self.size = (W * self.scale, H * self.scale)
         self.screen = self._open_window()
-        self.assets = Assets(self.scale)
+        looks.use(settings['theme'])
+        self.assets = Assets(self.scale, settings['theme'])
         self.renderer = Renderer(self.assets)
         # load all the art now (about a second on a Raspberry Pi) so nothing stutters mid-level
-        self.screen.fill((11, 8, 22))
-        self.renderer.text(self.screen, 'LOADING…', W / 2, H / 2 - 6, (165, 156, 200), 'center', 10)
+        self.screen.fill(looks.UI.BG)
+        self.renderer.text(self.screen, 'LOADING…', W / 2, H / 2 - 6, looks.UI.DIM, 'center', 10)
         pygame.display.flip()
         self.assets.preload()
         self.audio = Audio(settings)
@@ -48,7 +49,17 @@ class Game:
         self.fps = 0.0
         self.running = True
         self.scenes = []
+        self.save_failed = 0        # frames left to show the "could not save" warning
+        self.saved_t = 0            # frames left to show "saved"
         pygame.mouse.set_visible(False)
+
+    def set_look(self, look):
+        """Change the look (the THEME option) straight away, art and colours both."""
+        look = looks.valid(look)
+        self.settings['theme'] = look
+        looks.use(look)
+        self.assets.use_look(look)
+        self.renderer.restyle()
 
     def _open_window(self):
         flags = pygame.SCALED | (pygame.FULLSCREEN if self.settings['fullscreen'] else pygame.RESIZABLE)
@@ -77,12 +88,22 @@ class Game:
         self.push(scene)
 
     # ---------- saving ----------
-    def save_slot(self):
+    def save_slot(self, data=None):
+        """Write the current save (or `data` in its place). A failed write (a full disk, a
+        read-only folder) must not crash the game and lose the session: it shows a warning
+        and the game carries on."""
         if self.slot is not None and self.slot_i is not None:
-            saves.save(self.slot_i, self.slot)
+            try:
+                saves.save(self.slot_i, self.slot if data is None else data)
+                self.saved_t = 100
+            except OSError:
+                self.save_failed = 300
 
     def save_settings(self):
-        settings_mod.save(self.settings)
+        try:
+            settings_mod.save(self.settings)
+        except OSError:
+            self.save_failed = 300
 
     def toggle_fullscreen(self):
         self.settings['fullscreen'] = not self.settings['fullscreen']
@@ -119,12 +140,35 @@ class Game:
 
     def draw(self):
         self.scene.draw(self.screen)
+        if self.saved_t and not self.save_failed:
+            self.saved_t -= 1
+            a = min(1.0, self.saved_t / 30)
+            col = tuple(round(c * a) for c in (216, 236, 216))
+            self.renderer.text(self.screen, 'SAVED', W - 6, H - 13, col, 'right', 7)
+        if self.save_failed:
+            self.save_failed -= 1
+            self.renderer.text(self.screen, 'COULD NOT SAVE: IS THE DISK FULL?', W / 2, H - 14, (255, 122, 112), 'center', 8)
         if self.show_fps:
             self.renderer.text(self.screen, f'{self.fps:.0f} FPS', W - 4, H - 12, (160, 255, 160), 'right', 7)
         pygame.display.flip()
 
     def run(self, first_scene):
         self.push(first_scene)
+        try:
+            self.loop()
+        finally:
+            # whatever ended the game, even a crash, keep the player's progress
+            self.save_on_exit()
+            pygame.quit()
+
+    def save_on_exit(self):
+        """Tell every screen the game is closing (a level under the pause menu and its
+        options must still give back what it picked up), then save."""
+        for scene in reversed(self.scenes):
+            scene.quitting()
+        self.save_slot()
+
+    def loop(self):
         clock = pygame.time.Clock()
         acc = 0.0
         last = time.perf_counter()
@@ -134,11 +178,9 @@ class Game:
             acc += min((now - last) * 1000, 100)
             last = now
             self.handle_events()
-            steps = 0
             while acc >= STEP_MS and self.running:
                 self.step()
                 acc -= STEP_MS
-                steps += 1
             if not self.scenes:
                 break
             self.draw()
@@ -147,8 +189,6 @@ class Game:
                 self.fps = frames / (now - fps_t)
                 frames, fps_t = 0, now
             clock.tick(120)
-        self.save_slot()
-        pygame.quit()
 
 
 def headless():

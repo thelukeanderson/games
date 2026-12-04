@@ -5,7 +5,13 @@ import os
 import tempfile
 
 
-def write_json(path, data):
+def backup_path(path):
+    return path + '.bak'
+
+
+def write_json(path, data, backup=False):
+    """Write data to path. With backup, the file it replaces is kept as path.bak, so a file
+    that goes bad later still leaves the save before it."""
     folder = os.path.dirname(path)
     fd, tmp = tempfile.mkstemp(prefix='.tmp-', dir=folder)
     try:
@@ -13,6 +19,8 @@ def write_json(path, data):
             json.dump(data, f, indent=1)
             f.flush()
             os.fsync(f.fileno())
+        if backup and read_json(path) is not None:
+            os.replace(path, backup_path(path))
         os.replace(tmp, path)
     except BaseException:
         try:
