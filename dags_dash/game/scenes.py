@@ -521,7 +521,21 @@ class PlayScene(Scene):
             self.game.slot.update(self.carried)
 
     def quitting(self):
-        self.abandon()
+        """The game is closing. A level Dag has already finished (he is at the flag, or the
+        boss is beaten) still counts; anything else is given back."""
+        w = self.world
+        if w.result is None and w.state in ('flag', 'won'):
+            from .world import Input
+            for _ in range(5000):
+                if w.result:
+                    break
+                w.step(Input())
+        if w.result == 'cleared':
+            slot = self.game.slot
+            saves.record_clear(slot, self.L.id, w.level_score, sorted(w.mittens_found))
+            slot['at'] = self.L.id
+        else:
+            self.abandon()
 
     def update(self):
         super().update()

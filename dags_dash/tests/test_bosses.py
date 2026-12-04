@@ -160,13 +160,36 @@ class Bosses(unittest.TestCase):
     def test_a_boss_that_was_just_hit_pushes_dag_aside_instead_of_hurting_him(self):
         w = enter_arena('4-B')
         b = w.boss
-        b.state, b.t, b.inv = 'walk', 100, 30
+        b.state, b.t, b.inv, b.stomped = 'walk', 100, 30, 30
         w.set_size(1)
         P = w.P
         P.x, P.y = b.x - 4, 13 * T - P.h
         w.step(inp(right=True))
         self.assertEqual(P.size, 1)
         self.assertLessEqual(P.x + P.w, b.x + 0.01)
+
+    def test_a_boss_hit_by_a_snowball_is_still_dangerous_to_bump(self):
+        w = enter_arena('4-B')
+        b = w.boss
+        b.state, b.t = 'dazed', 200
+        w.snowballs = [Body(b.x + 4, b.y + 10, 6, 6, t=0, bounces=0)]
+        w.update_snowballs()
+        self.assertGreater(b.inv, 0, 'the snowball hit it')
+        b.state, b.t = 'walk', 100
+        w.set_size(1)
+        P = w.P
+        P.x, P.y = b.x - 4, 13 * T - P.h
+        w.step(inp(right=True))
+        self.assertEqual(P.size, 0)
+
+    def test_a_stomp_on_a_boss_leaves_no_ground_jump_behind(self):
+        w = enter_arena('1-B')
+        b = w.boss
+        b.state, b.t = 'dazed', 100
+        drop_on_boss(w)
+        w.coyote = 5                      # he had only just left the ground
+        w.step(inp())
+        self.assertEqual(w.coyote, 0)
 
     def test_a_kicked_shell_hurts_a_boss_that_is_open_to_it(self):
         w = enter_arena('4-B')

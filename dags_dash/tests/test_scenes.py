@@ -401,6 +401,29 @@ class Flow(unittest.TestCase):
             for e in w.enemies:
                 e.vy = 2
 
+    # ---- closing the game during the finish still counts the level
+    def test_closing_the_game_at_the_flag_still_clears_the_level(self):
+        play = self.play('1-1')
+        g = self.g
+        w = play.world
+        w.add_gem()
+        gems = g.slot['gems']
+        w.P.x = w.L.flag * T + 8 - w.P.w
+        w.P.y = 8 * T
+        g.step()
+        self.assertEqual(w.state, 'flag')
+        g.save_on_exit()
+        s = saves.load(0)
+        self.assertIn('1-1', s['cleared'])
+        self.assertEqual(s['gems'], gems)
+
+    def test_changing_the_theme_redraws_the_little_dag_in_the_hud(self):
+        g = self.g
+        g.renderer.life_icon = ('old',)
+        g.set_look('colorful')
+        self.assertIsNone(g.renderer.life_icon)
+        g.set_look('norway')
+
 class Options(unittest.TestCase):
     def setUp(self):
         self.g = game()

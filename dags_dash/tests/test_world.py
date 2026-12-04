@@ -3,7 +3,8 @@ import unittest
 
 from game.consts import W
 from tests.helpers import Body, T, critter, flat_level, inp, run, stand, world
-from game import level as level_mod
+from game import campaign, level as level_mod
+from game.world import World
 
 
 class Movement(unittest.TestCase):
@@ -124,6 +125,19 @@ class Movement(unittest.TestCase):
         while not P.on:
             w.step(inp())
         self.assertGreaterEqual(P.vy, 0)
+
+    def test_a_stomp_leaves_no_ground_jump_behind(self):
+        w = world()
+        P = stand(w, 6)
+        P.y -= 20
+        P.vy, P.on = 2, False
+        w.coyote = 5                      # he had only just stepped off a ledge
+        w.enemies = [critter(P.x, P.y + P.h - 4)]
+        w.step(inp())
+        self.assertLess(P.vy, 0, 'bounced')
+        vy = P.vy
+        w.step(inp(jump=True, jump_pressed=True))
+        self.assertGreater(P.vy, vy, 'no second, full jump in mid-air')
 
     def test_the_camera_looks_ahead_the_way_dag_runs(self):
         w = world()
@@ -660,6 +674,20 @@ class Goal(unittest.TestCase):
         w.step(inp(run=True, run_pressed=True))
         run(w, 40)
         self.assertIn(('sfx', 'pat'), w.events)
+
+    def test_the_checkpoint_pole_stands_on_the_floor_not_a_ceiling_or_a_box(self):
+        w = world(flat_level(rows={0: 'G' * 60, 1: 'G' * 60, 9: '.' * 20 + '?'}))
+        self.assertEqual(w.checkpoint_ground(), 13 * T)
+        for lid in campaign.ORDER:
+            L = level_mod.load(lid)
+            if L.checkpoint and not L.boss:
+                self.assertEqual(World(L).checkpoint_ground(), 13 * T, lid)
+
+    def test_starting_from_the_checkpoint_the_camera_is_already_settled(self):
+        w = world(from_checkpoint=True)
+        cam = w.cam
+        run(w, 30)
+        self.assertEqual(w.cam, cam)
 
     def test_starting_from_the_checkpoint_shows_its_pennant_up(self):
         self.assertEqual(world(from_checkpoint=True).cp_raise, 1)

@@ -45,6 +45,7 @@ class Renderer:
         R = self.R
         self.hud = pygame.Surface((round((W - 8) * R), round(27 * R)), pygame.SRCALPHA)
         pygame.draw.rect(self.hud, UI.PANEL + (107,), self.hud.get_rect(), border_radius=round(7 * R))
+        self.life_icon = None       # Dag's look changed too
 
     def make_aurora(self, seed):
         """One curtain of the northern lights, two screens wide so it can scroll and wrap:

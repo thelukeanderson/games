@@ -78,7 +78,7 @@ class World:
         self.rand = random.Random(level.id)
         sx = level.checkpoint if from_checkpoint else level.start
         self.P = self.new_player(sx, self.run['size'])
-        self.cam = max(0.0, sx * T - 100)
+        self.cam = max(0.0, self.P.x - ((W - self.P.w) / 2 - self.LOOK))
         self.enemies = []
         self.platforms = []
         self.mittens = []
@@ -102,8 +102,10 @@ class World:
             elif kind == 'salmon':
                 if from_checkpoint and x <= level.checkpoint + 10:
                     continue
+                lo, hi = self.water(x)
                 self.enemies.append(Body(x * T + 1, H + 24, 14, 12, type='salmon', state='wait', active=False,
-                                         ox=x * T + 1, t=30 + (x * 37) % 60, grace=0, chain=0))
+                                         ox=x * T + 1, lo=lo * T, hi=(hi + 1) * T - 14, t=30 + (x * 37) % 60,
+                                         grace=0, chain=0))
             elif kind == 'spring':
                 self.springs.append(Body(x * T + 1, (y + 1) * T - 14, 14, 14, t=0))
             elif kind in ('platform_h', 'platform_v'):
@@ -254,7 +256,7 @@ class World:
         if rows[ty][tx] != ' ':
             self.bumps[key] = 8
         for e in self.enemies:
-            if e.active and e.state != 'flip' and e.x + e.w > tx * T and e.x < tx * T + T and abs(e.y + e.h - ty * T) < 4:
+            if e.active and e.state not in ('flip', 'wait') and e.x + e.w > tx * T and e.x < tx * T + T and abs(e.y + e.h - ty * T) < 4:
                 self.flip_kill(e)
         for it in self.items:
             if it.rise <= 0 and it.x + it.w > tx * T and it.x < tx * T + T and abs(it.y + it.h - ty * T) < 4:
@@ -301,9 +303,15 @@ class World:
         self.die_t = 110 if pit else 170
         self.sfx('die')
 
+    def left_ground(self):
+        """Dag was thrown into the air (a bounce, a spring): no late jump from the ground he
+        was on before, and no remembered press."""
+        self.coyote = self.jump_buffer = 0
+
     def bounce(self, inp, x=None, y=None):
         """Dag bounces off something he stomped; each stomp before he lands is worth more."""
         self.P.vy = -6.4 if inp.jump else -4
+        self.left_ground()
         self.award(STOMP_POINTS, self.combo, x, y)
         self.combo += 1
 
@@ -464,7 +472,7 @@ class World:
                 p.vy = -8.2 if inp.jump else -7.0
                 p.on = False
                 self.riding = None
-                self.coyote = self.jump_buffer = 0
+                self.left_ground()
                 s.t = 14
                 self.sfx('spring')
                 return
@@ -537,7 +545,7 @@ class World:
                     e.vx = -0.5 if e.x > P.x else 0.5
             if e.state == 'kicked':
                 for o in self.enemies:
-                    if o is not e and o.active and o.state != 'flip' and not o.dead and e.overlaps(o):
+                    if o is not e and o.active and o.state not in ('flip', 'wait') and not o.dead and e.overlaps(o):
                         self.flip_kill(o, 0)
                         self.award(SHELL_POINTS, e.chain, o.x, o.y)
                         e.chain += 1
@@ -563,6 +571,17 @@ class World:
                         b.vx = -abs(b.vx)
         self.enemies = [e for e in en if not e.dead]
 
+    def water(self, x):
+        """The first and last columns of the open water around column x."""
+        def open_(c):
+            return 0 <= c < self.L.len and self.rows[13][c] not in SOLID
+        lo = hi = x
+        while open_(lo - 1):
+            lo -= 1
+        while open_(hi + 1):
+            hi += 1
+        return lo, hi
+
     def update_salmon(self, e):
         """A salmon waits under the water, then leaps up in an arc when Dag is near."""
         if e.state == 'wait':
@@ -576,6 +595,9 @@ class World:
             return
         e.vy += 0.2
         e.x += e.vx
+        if not e.lo <= e.x <= e.hi:          # it leaps and lands in its own stretch of water
+            e.x = max(e.lo, min(e.x, e.hi))
+            e.vx = 0
         e.y += e.vy
         if e.y > H + 16:
             e.state = 'wait'
@@ -624,6 +646,7 @@ class World:
             self.add_score(400, e.x, e.y)
             if stomp:
                 P.vy = -4
+                self.left_ground()
             else:
                 P.x = min(P.x, e.x - P.w) if e.vx > 0 else max(P.x, e.x + e.w)
         elif e.state == 'kicked':
@@ -719,7 +742,7 @@ class World:
             if f.x < self.cam - 16 or f.x > self.cam + W + 16 or f.y > H:
                 f.dead = True
             for e in self.enemies:
-                if not f.dead and e.active and e.state != 'flip' and f.overlaps(e):
+                if not f.dead and e.active and e.state not in ('flip', 'wait') and f.overlaps(e):
                     self.flip_kill(e)
                     self.snowball_done(f)
             if not f.dead and self.boss and self.boss.vulnerable() and f.overlaps(self.boss):
@@ -790,8 +813,8 @@ class World:
     def checkpoint_ground(self):
         """Where the checkpoint pole stands: the top of the ground in the checkpoint's column."""
         col = self.L.checkpoint
-        for y in range(ROWS):
-            if self.rows[y][col] in SOLID:
+        for y in range(ROWS - 1, 0, -1):
+            if self.rows[y][col] in SOLID and self.rows[y - 1][col] not in SOLID:
                 return y * T
         return ROWS * T
 

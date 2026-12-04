@@ -157,9 +157,15 @@ class Game:
         try:
             self.loop()
         finally:
-            # whatever ended the game, even a crash, keep the player's progress
-            self.save_on_exit()
-            pygame.quit()
+            # whatever ended the game, even a crash, keep the player's progress; a problem
+            # saving must not hide the crash that got us here, nor leave the window open
+            try:
+                self.save_on_exit()
+            except Exception:
+                import traceback
+                traceback.print_exc()
+            finally:
+                pygame.quit()
 
     def save_on_exit(self):
         """Tell every screen the game is closing (a level under the pause menu and its

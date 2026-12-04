@@ -2,7 +2,7 @@
 hidden boxes, springboards, leaping salmon, the hurry-up clock and chains worth a life."""
 import unittest
 
-from tests.helpers import T, critter, flat_level, inp, run, stand, world
+from tests.helpers import Body, T, critter, flat_level, inp, run, stand, world
 from game import level as level_mod, levelcheck
 from game.consts import H
 from game.world import HURRY, SHELL_POINTS, STAR_TIME, STOMP_POINTS
@@ -227,19 +227,43 @@ class Salmon(unittest.TestCase):
 
     def test_touching_it_hurts_and_stomping_it_knocks_it_out(self):
         w = self.pond()
-        P = stand(w, 15, size=1)
+        P = stand(w, 19, size=1)
+        P.x = 20 * T - P.w + 4            # at the water's edge
         s = w.enemies[0]
-        s.active, s.state, s.x, s.y, s.vy = True, 'leap', P.x, P.y + 2, -1
+        s.active, s.state, s.x, s.y, s.vy = True, 'leap', s.lo, P.y + 2, -1
         w.step(inp())
         self.assertEqual(P.size, 0)
         w = self.pond()
         P = stand(w, 15)
         s = w.enemies[0]
-        P.y, P.vy, P.on = 8 * T, 3, False
-        s.active, s.state, s.x, s.y, s.vy = True, 'leap', P.x, P.y + P.h - 2, 0
+        P.x, P.y, P.vy, P.on = s.lo, 8 * T, 3, False
+        s.active, s.state, s.x, s.y, s.vy = True, 'leap', s.lo, P.y + P.h - 2, 0
         w.step(inp())
         self.assertEqual(s.state, 'flip')
         self.assertLess(P.vy, 0)
+
+    def test_it_always_comes_down_in_its_own_water(self):
+        w = self.pond()
+        P = stand(w, 30)                  # far to the right: it leaps that way
+        P.inv = 9999
+        s = w.enemies[0]
+        s.active = True
+        for _ in range(400):
+            w.step(inp())
+            if s.state == 'leap':
+                self.assertTrue(20 * T <= s.x and s.x + s.w <= 24 * T, s.x)
+
+    def test_a_waiting_salmon_cannot_be_hit(self):
+        w = self.pond()
+        s = w.enemies[0]
+        s.active = True
+        shell = critter(s.x, s.y, 'snail')
+        shell.state, shell.vx = 'kicked', 0.1
+        w.snowballs = [Body(s.x, s.y, 6, 6, t=0, bounces=0)]
+        w.enemies.append(shell)
+        w.update_snowballs()
+        w.update_enemies(inp())
+        self.assertEqual(s.state, 'wait')
 
     def test_the_checker_wants_open_water_under_a_salmon(self):
         L = flat_level(rows={14: '.' * 10 + 'f' + 'G' * 49})
