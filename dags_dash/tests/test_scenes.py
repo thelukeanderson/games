@@ -106,6 +106,27 @@ class Flow(unittest.TestCase):
         self.assertTrue(g.scene.from_checkpoint)
         self.assertEqual(saves.load(0)['lives'], 2)
 
+    def test_after_dying_past_the_checkpoint_dag_starts_there_big(self):
+        play = self.play('1-1')
+        g = self.g
+        w = play.world
+        w.P.x = w.L.checkpoint * T + 40
+        g.step()
+        w.kill(False)                        # dying leaves him small
+        wait(g, 200)
+        wait(g, 200)
+        self.assertIsInstance(g.scene, scenes.PlayScene)
+        P = g.scene.world.P
+        self.assertEqual(P.size, 1)
+        self.assertEqual(P.h, 21)
+        self.assertEqual(g.slot['size'], 1)
+
+    def test_dag_keeps_a_better_power_up_at_the_checkpoint_and_starts_small_without_one(self):
+        from game.world import World
+        L = level_mod.load('1-1')
+        self.assertEqual(World(L, dict(saves.carried(saves.new_slot()), size=2), True).P.size, 2)
+        self.assertEqual(World(L, saves.carried(saves.new_slot())).P.size, 0, 'from the start: small')
+
     def test_mittens_found_before_dying_are_kept_for_the_retry(self):
         play = self.play('1-1')
         g = self.g

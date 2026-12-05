@@ -81,6 +81,8 @@ class World:
         self.level_score = 0    # points scored in this attempt, for the level's best
         self.rand = random.Random(level.id)
         sx = level.checkpoint if from_checkpoint else level.start
+        if from_checkpoint and self.run['size'] == 0:
+            self.run['size'] = 1    # starting again at the checkpoint, Dag has his strength back
         self.P = self.new_player(sx, self.run['size'])
         self.cam = max(0.0, self.P.x - ((W - self.P.w) / 2 - self.LOOK))
         self.boss = None

@@ -16,7 +16,7 @@ Hidden around the levels: a gold Selbu star in some bricks (a few seconds of inv
 knocking out anything Dag touches), Dag's red bobble hat for an extra life (in some boxes,
 and in hidden boxes that only show up when Dag jumps into them from below) and springboards
 (hold jump as you land to go much higher). Passing a level's checkpoint makes small Dag big
-again. Stomping many enemies without landing, or knocking out many with one kicked shell,
+again, and he is big when he starts again from it. Stomping many enemies without landing, or knocking out many with one kicked shell,
 earns extra lives. At 100 seconds left the clock warns you to hurry and the music speeds up.
 
 Some levels hide a root cellar: stand on a wooden hatch in the ground and press Down to
