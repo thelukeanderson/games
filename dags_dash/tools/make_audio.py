@@ -86,6 +86,9 @@ SFX = {
     'pat': [(520, 300, 0.05, 'triangle', 0.22, 0)],      # a snowball bouncing: soft and short
     'spring': [(180, 900, 0.18, 'triangle', 0.5, 0), (900, 1400, 0.06, 'square', 0.08, 0.12)],
     'splash': [(1400, 300, 0.12, 'sawtooth', 0.12, 0), (500, 900, 0.08, 'triangle', 0.2, 0.02)],
+    'hatch': [(220, 120, 0.12, 'triangle', 0.5, 0), (160, 90, 0.1, 'square', 0.12, 0.08)],     # a wooden trapdoor
+    'door': [(330, 330, 0.06, 'triangle', 0.4, 0), (247, 247, 0.12, 'triangle', 0.4, 0.07)],
+    'stroke': [(300, 520, 0.1, 'triangle', 0.25, 0)],        # a swim stroke: a soft whoosh up
     'hurry': seq([84, 0, 84, 0, 88, 0, 88, 0, 91, 91], 0.07, vol=0.2),
     'checkpoint': [(f, f, 0.1, 'triangle', 0.45, i * 0.08) for i, f in enumerate([587, 740, 880, 1175])],
     'die': [(f, f, 0.12, 'square', 0.25, 0.25 + i * 0.11) for i, f in enumerate([523, 494, 466, 440, 392, 349, 330, 262])],
@@ -124,6 +127,8 @@ SONGS = {
     'final': dict(mel=[59, 61, 62, 64, 66, 62, 66, 0, 65, 61, 65, 0, 64, 60, 64, 0, 59, 61, 62, 64, 66, 62, 66, 71, 69, 66, 62, 66, 69, 0, 0, 0], bass=[35, 35, 37, 36, 35, 35, 38, 42], step=0.12),
     # a Selbu star's few seconds of invincibility: quick, bright and bouncing
     'star': dict(mel=[72, 0, 72, 0, 72, 74, 0, 72, 0, 74, 72, 0, 76, 0, 76, 0, 76, 77, 0, 76, 0, 77, 76, 0, 79, 0, 79, 0, 81, 0, 79, 0], bass=[48, 48, 50, 50, 52, 52, 55, 53], step=0.09),
+    # under the fjord: slow and rolling, in three
+    'underwater': dict(mel=[64, 67, 71, 72, 71, 67, 64, 0, 62, 66, 69, 71, 69, 66, 62, 0, 60, 64, 67, 69, 67, 64, 60, 0, 62, 66, 69, 74, 72, 71, 67, 0], bass=[40, 40, 38, 38, 36, 36, 38, 43], step=0.26),
     'ending': dict(mel=[72, 0, 76, 0, 79, 0, 84, 0, 83, 79, 76, 79, 81, 0, 0, 0, 77, 0, 81, 0, 84, 0, 88, 0, 86, 84, 83, 81, 84, 0, 0, 0], bass=[48, 48, 45, 45, 41, 41, 43, 43], step=0.24),
 }
 
@@ -143,7 +148,7 @@ def render_song(song):
     return t
 
 
-HURRY_SONGS = ('meadow', 'cave', 'dusk', 'night', 'snow', 'boss', 'final')
+HURRY_SONGS = ('meadow', 'cave', 'dusk', 'night', 'snow', 'boss', 'final', 'underwater')
 
 
 def main():

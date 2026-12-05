@@ -19,6 +19,17 @@ and in hidden boxes that only show up when Dag jumps into them from below) and s
 again. Stomping many enemies without landing, or knocking out many with one kicked shell,
 earns extra lives. At 100 seconds left the clock warns you to hurry and the music speeds up.
 
+Some levels hide a root cellar: stand on a wooden hatch in the ground and press Down to
+climb in. It's full of gems, and its door lets you out of another hatch further along.
+Big Dag can crouch (Down) to duck, slide under low overhangs and crawl through them.
+
+In water Dag swims: every press of jump is a stroke, he sinks slowly in between, and a
+stroke at the surface lifts him out. Nothing can be stomped under water, and lion's mane
+jellyfish sting from every side (snowballs and the Selbu star still work). Level 3-3 is
+now **Under the Fjord**, a swim along the bottom of the fjord to a beach, and the 3-1
+cellar is half flooded. (A save that had cleared the old 3-3, a windy ridge, keeps it
+cleared.)
+
 ## Playing
 
 ```
@@ -33,12 +44,14 @@ python3 main.py --level 2-3 # jump into one level to try it (nothing is saved)
 | Jump | Up / Z / Space | Up / A |
 | Choose (menus) | Z / Space / Enter | A |
 | Run, throw snowballs, back | X / Shift | B |
-| Pause | Enter / Esc | Start (or Down + A + B) |
+| Crouch (when big): duck, slide, crawl | Down / S | D-pad down |
+| Pause | Enter / Esc | Start (or hold Down + A + B) |
 | Fullscreen / mute / FPS | F / M / F3 | |
 
 Any USB gamepad works. Cheap pads number their buttons differently, so if A and B are
 wrong, set them in **Options → Set up controller**. Everything can be played with only a
-D-pad and two buttons. Jumps are forgiving: a jump pressed just before landing, or just
+D-pad and two buttons. On a pad with no Start button, hold Down + A + B for a second and a
+half to pause. Jumps are forgiving: a jump pressed just before landing, or just
 after running off a ledge, still counts. The pause menu shows the controls and the mittens
 found so far.
 

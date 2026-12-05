@@ -228,8 +228,9 @@ class SlotScene(Scene):
             y = 46 + i * 54
             on = i == self.sel
             box = pygame.Rect(r.px(40), r.px(y), r.px(240), r.px(46))
-            pygame.draw.rect(surf, (46, 36, 88) if on else (28, 22, 54), box, border_radius=6 * R)
-            pygame.draw.rect(surf, UI.GOLD if on else (58, 49, 96), box, width=max(1, R), border_radius=6 * R)
+            dim = tuple((a + b) // 2 for a, b in zip(UI.BG, UI.GLOW))     # the look's colours
+            pygame.draw.rect(surf, UI.GLOW if on else dim, box, border_radius=6 * R)
+            pygame.draw.rect(surf, UI.GOLD if on else UI.GREY, box, width=max(1, R), border_radius=6 * R)
             r.text(surf, f'SAVE {i + 1}', 50, y + 6, UI.GOLD if on else UI.SOFT, size=9)
             if s is None:
                 r.text(surf, 'NEW GAME', 50, y + 22, (255, 255, 255), size=11)
@@ -486,6 +487,8 @@ class PlayScene(Scene):
         cw = campaign.world_of(self.L.id) if self.L.id else None
         if self.L.boss:
             name = 'final' if self.L.boss == 'king' else 'boss'
+        elif self.L.water is not None and self.L.water <= 3:
+            name = 'underwater'
         else:
             name = cw.theme if cw else self.L.theme
         return name + '_fast' if w.hurry and self.L.time > 100 else name
@@ -622,7 +625,9 @@ class PauseScene(Scene):
     def update(self):
         super().update()
         c = self.c
-        if c.was_pressed('START') or c.back():
+        # B / Esc resumes. Start (Enter on a keyboard) chooses the highlighted option, like A:
+        # RESUME is highlighted when the pause opens, so pressing Start again still resumes.
+        if c.back():
             self.sfx('pause')
             self.game.pop()
             return
@@ -646,7 +651,7 @@ class PauseScene(Scene):
         r = self.r
         w = self.play.world
         r.text(surf, 'PAUSED', W / 2, 50, (255, 255, 255), 'center', 22)
-        if w.mittens:
+        if w.mitten_count:
             mitten_row(surf, r, w.mittens_found | w.mittens_known, W / 2, 84, w.mittens_found)
         self.menu.draw(surf, 104, 18, 11)
         if self.c.pad_name():
@@ -654,7 +659,7 @@ class PauseScene(Scene):
         else:
             hint = 'ARROWS MOVE    UP / Z / SPACE JUMP    X / SHIFT RUN, THROW SNOWBALLS'
         r.text(surf, hint, W / 2, 190, UI.SOFT, 'center', 6.5)
-        r.text(surf, 'A CHOOSE    B / START RESUME', W / 2, 204, UI.GREY, 'center', 7)
+        r.text(surf, 'A / START CHOOSE    B RESUME', W / 2, 204, UI.GREY, 'center', 7)
 
 
 # ---------------------------------------------------------------- options
@@ -692,8 +697,16 @@ class OptionsScene(Scene):
         if self.menu.update() or (d and sel == 2):
             if sel == 2:
                 self.game.toggle_fullscreen()
+            elif sel in (0, 1) and not d:
+                # A / Enter turns a volume up a step, wrapping round from full to silent
+                k = ('music', 'sfx')[sel]
+                s[k] = (s[k] + 1) % 11
+                self.game.audio.apply_volume()
+                self.sfx('coin' if sel == 1 else 'menu_move')
             elif sel == 3 and not d:
                 self.game.set_look(looks.next_look(s['theme']))
+            elif sel == 4 and not d:
+                s['scale'] = s['scale'] % 4 + 1
             elif sel == 5:
                 self.game.push(PadScene(self.game))
             elif sel == 6:

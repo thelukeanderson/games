@@ -24,8 +24,9 @@ let PAL_FROST={skin:'#f6c9a0',beard:'#f2cd6a',beardD:'#c8963a',wool:'#eef4fa',wo
 // Dag, a little Norwegian man, with feet at (0,0), facing +x. pose: stand|walk|jump|skid; t: stride phase; k: frame count for idle motion
 function drawHero(g,pose,t,k,pal){
   g.lineJoin=g.lineCap='round';
-  const sw=pose==='walk'?Math.sin(t):0,air=pose==='jump';
-  const bob=pose==='walk'?-Math.abs(Math.cos(t))*0.5:pose==='stand'?Math.sin(k*0.06)*0.15:0;
+  const swim=pose==='swim',sw=pose==='walk'||swim?Math.sin(t):0,air=pose==='jump',crouch=pose==='crouch';
+  // crouching lowers everything and folds the legs out to the sides in a squat
+  const bob=crouch?3.3:pose==='walk'?-Math.abs(Math.cos(t))*0.5:pose==='stand'?Math.sin(k*0.06)*0.15:0;
   const leg=(x,a,far)=>{g.save();g.translate(x,-4.4+bob);g.rotate(a);
     rrect(g,-1.5,-0.4,3,3,1);fs(g,far?shade(pal.pants,-0.3):pal.pants);
     rrect(g,-1.15,1.9,2.3,1.4,0.4);fs(g,far?shade(pal.sock,-0.2):pal.sock,null);
@@ -33,8 +34,9 @@ function drawHero(g,pose,t,k,pal){
   const arm=(x,a,far)=>{g.save();g.translate(x,-7.8+bob);g.rotate(a);
     rrect(g,-1.1,-0.4,2.2,4,1);fs(g,far?pal.woolD:pal.wool);
     ell(g,0,3.8,1.2,1.15);fs(g,far?shade(pal.hatD,-0.3):pal.hatD);g.restore()};
-  const A=air?[0.8,-0.7]:pose==='skid'?[0.35,-0.55]:[sw*0.65,-sw*0.65];
-  const H=air?[-2.3,1.9]:pose==='skid'?[-1.1,1.1]:[-sw*0.8,sw*0.8];
+  // swimming: arms sweep from overhead down to the sides, legs flutter-kick behind
+  const A=swim?[0.5+sw*0.45,0.5-sw*0.45]:crouch?[1.25,-1.25]:air?[0.8,-0.7]:pose==='skid'?[0.35,-0.55]:[sw*0.65,-sw*0.65];
+  const H=swim?[-2.6+sw*1.1,-2.6-sw*1.1]:crouch?[-1.3,-0.9]:air?[-2.3,1.9]:pose==='skid'?[-1.1,1.1]:[-sw*0.8,sw*0.8];
   arm(2.6,H[1],1);leg(1,-A[0],1);
   // knitted sweater: dark wool with a pale patterned yoke and hem
   const body=()=>rrect(g,-4.3,-9.6+bob,8.6,6.4,2.6);
@@ -46,7 +48,7 @@ function drawHero(g,pose,t,k,pal){
   // head
   g.save();g.translate(1.2,-11+bob*1.2);if(air)g.rotate(-0.08);
   // long knitted hat flopping out behind, with a pompom on the end
-  const fl=Math.sin(k*0.25)*0.7,lift=air?-2.6:pose==='walk'?-0.7:1.2;
+  const fl=Math.sin(k*0.25)*0.7,lift=air||swim?-2.6:pose==='walk'?-0.7:crouch?2.4:1.2;
   const hx=-8.2,hy=-1.4+lift+fl;
   g.beginPath();g.moveTo(1,-5.6);g.quadraticCurveTo(-5,-6.4,hx,hy);g.quadraticCurveTo(-4.6,-2.2,-3.6,-1.8);g.closePath();
   fs(g,grad(g,1,0,hx,0,[pal.hat,pal.hatD,pal.hat,pal.hatD]));
@@ -255,6 +257,20 @@ function tilesFor(name){
       if(th.snowcap){g.beginPath();g.moveTo(0,3.2);for(let x=0;x<=16;x+=2)g.quadraticCurveTo(x+1,4.6+((x+ox)%6===0?1.2:0),x+2,3.2);g.lineTo(16,0);g.lineTo(0,0);g.closePath();g.fillStyle='#ffffff';g.fill()}
       g.fillStyle=OUT;g.fillRect(0,0,16,0.5);g.fillRect(0,5.6,16,0.4)}};
   t['[']=mk(g=>pil(g,1,1));t[']']=mk(g=>pil(g,0,1));t['{']=mk(g=>pil(g,1,0));t['}']=mk(g=>pil(g,0,0));
+  // a cellar hatch set into the ground: a wooden trapdoor with iron straps and a ring
+  t.K=mk(g=>{dirt(g,1);
+    g.fillStyle=th.gDark;g.fillRect(0.6,0,14.8,4.6);
+    rrect(g,1.4,0.2,13.2,3.8,0.8);fs(g,grad(g,0,0,0,4,['#c08a52','#8a5a2e']),OUT,0.4);
+    g.strokeStyle='rgba(60,30,10,.5)';g.lineWidth=0.35;for(const x of [4.6,8,11.4]){g.beginPath();g.moveTo(x,0.4);g.lineTo(x,3.8);g.stroke()}
+    g.fillStyle='#4a4a52';g.fillRect(2.4,0.9,11.2,0.7);g.fillRect(2.4,2.6,11.2,0.7);
+    ell(g,8,2.1,1.2,0.8);g.strokeStyle='#d0c8b0';g.lineWidth=0.45;g.stroke()});
+  // the bonus room's door out: planks in a frame, the top half with a little window of daylight
+  const door=(g,top)=>{g.fillStyle=th.sDark;g.fillRect(0,0,16,16);
+    rrect(g,1.6,top?1.4:0,12.8,top?14.6:16,top?3:0);fs(g,grad(g,0,0,16,0,['#7a4a24','#a8703c','#7a4a24']),OUT,0.45);
+    g.strokeStyle='rgba(50,24,8,.5)';g.lineWidth=0.4;for(const x of [4.8,8,11.2]){g.beginPath();g.moveTo(x,top?2:0);g.lineTo(x,16);g.stroke()}
+    if(top){rrect(g,5.4,4,5.2,4.4,1);fs(g,rgrad(g,8,6.2,4,['#fff8d0','#ffd060']),OUT,0.35);g.fillStyle=OUT;g.fillRect(7.8,4,0.4,4.4);g.fillRect(5.4,6,5.2,0.4)}
+    else{g.fillStyle='#3a3a42';g.fillRect(1.6,3,12.8,0.9);ell(g,12,8,0.9,0.9);g.fillStyle='#ffd040';g.fill()}};
+  t.Dt=mk(g=>door(g,true));t.D=mk(g=>door(g,false));
   return tileCache[key]=t;
 }
 

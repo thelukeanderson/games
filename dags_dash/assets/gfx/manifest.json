@@ -121,6 +121,14 @@
    "h": 64,
    "w": 40
   },
+  "jelly": {
+   "ax": 32,
+   "ay": 32,
+   "file": "sprites/jelly.png",
+   "frames": 4,
+   "h": 72,
+   "w": 64
+  },
   "king_dazed": {
    "ax": 136,
    "ay": 304,
@@ -559,6 +567,14 @@
      "h": 120,
      "w": 112
     },
+    "hero_big_crouch": {
+     "ax": 56,
+     "ay": 112,
+     "file": "colorful/sprites/hero_big_crouch.png",
+     "frames": 1,
+     "h": 120,
+     "w": 112
+    },
     "hero_big_jump": {
      "ax": 56,
      "ay": 112,
@@ -579,6 +595,14 @@
      "ax": 56,
      "ay": 112,
      "file": "colorful/sprites/hero_big_stand.png",
+     "frames": 8,
+     "h": 120,
+     "w": 112
+    },
+    "hero_big_swim": {
+     "ax": 56,
+     "ay": 112,
+     "file": "colorful/sprites/hero_big_swim.png",
      "frames": 8,
      "h": 120,
      "w": 112
@@ -623,6 +647,14 @@
      "h": 152,
      "w": 144
     },
+    "hero_card_swim": {
+     "ax": 72,
+     "ay": 144,
+     "file": "colorful/sprites/hero_card_swim.png",
+     "frames": 8,
+     "h": 152,
+     "w": 144
+    },
     "hero_card_walk": {
      "ax": 72,
      "ay": 144,
@@ -635,6 +667,14 @@
      "ax": 56,
      "ay": 112,
      "file": "colorful/sprites/hero_frost_blink.png",
+     "frames": 1,
+     "h": 120,
+     "w": 112
+    },
+    "hero_frost_crouch": {
+     "ax": 56,
+     "ay": 112,
+     "file": "colorful/sprites/hero_frost_crouch.png",
      "frames": 1,
      "h": 120,
      "w": 112
@@ -659,6 +699,14 @@
      "ax": 56,
      "ay": 112,
      "file": "colorful/sprites/hero_frost_stand.png",
+     "frames": 8,
+     "h": 120,
+     "w": 112
+    },
+    "hero_frost_swim": {
+     "ax": 56,
+     "ay": 112,
+     "file": "colorful/sprites/hero_frost_swim.png",
      "frames": 8,
      "h": 120,
      "w": 112
@@ -699,6 +747,14 @@
      "ax": 40,
      "ay": 76,
      "file": "colorful/sprites/hero_small_stand.png",
+     "frames": 8,
+     "h": 84,
+     "w": 80
+    },
+    "hero_small_swim": {
+     "ax": 40,
+     "ay": 76,
+     "file": "colorful/sprites/hero_small_swim.png",
      "frames": 8,
      "h": 84,
      "w": 80
@@ -1007,6 +1063,12 @@
      "B": [
       "colorful/tiles/cave_B.png"
      ],
+     "D": [
+      "colorful/tiles/cave_D.png"
+     ],
+     "Dt": [
+      "colorful/tiles/cave_Dt.png"
+     ],
      "G": [
       "colorful/tiles/cave_G0.png",
       "colorful/tiles/cave_G1.png",
@@ -1019,6 +1081,9 @@
      ],
      "I": [
       "colorful/tiles/cave_I.png"
+     ],
+     "K": [
+      "colorful/tiles/cave_K.png"
      ],
      "Q": [
       "colorful/tiles/cave_Q0.png",
@@ -1048,6 +1113,12 @@
      "B": [
       "colorful/tiles/dusk_B.png"
      ],
+     "D": [
+      "colorful/tiles/dusk_D.png"
+     ],
+     "Dt": [
+      "colorful/tiles/dusk_Dt.png"
+     ],
      "G": [
       "colorful/tiles/dusk_G0.png",
       "colorful/tiles/dusk_G1.png",
@@ -1060,6 +1131,9 @@
      ],
      "I": [
       "colorful/tiles/dusk_I.png"
+     ],
+     "K": [
+      "colorful/tiles/dusk_K.png"
      ],
      "Q": [
       "colorful/tiles/dusk_Q0.png",
@@ -1089,6 +1163,12 @@
      "B": [
       "colorful/tiles/meadow_B.png"
      ],
+     "D": [
+      "colorful/tiles/meadow_D.png"
+     ],
+     "Dt": [
+      "colorful/tiles/meadow_Dt.png"
+     ],
      "G": [
       "colorful/tiles/meadow_G0.png",
       "colorful/tiles/meadow_G1.png",
@@ -1101,6 +1181,9 @@
      ],
      "I": [
       "colorful/tiles/meadow_I.png"
+     ],
+     "K": [
+      "colorful/tiles/meadow_K.png"
      ],
      "Q": [
       "colorful/tiles/meadow_Q0.png",
@@ -1130,6 +1213,12 @@
      "B": [
       "colorful/tiles/night_B.png"
      ],
+     "D": [
+      "colorful/tiles/night_D.png"
+     ],
+     "Dt": [
+      "colorful/tiles/night_Dt.png"
+     ],
      "G": [
       "colorful/tiles/night_G0.png",
       "colorful/tiles/night_G1.png",
@@ -1142,6 +1231,9 @@
      ],
      "I": [
       "colorful/tiles/night_I.png"
+     ],
+     "K": [
+      "colorful/tiles/night_K.png"
      ],
      "Q": [
       "colorful/tiles/night_Q0.png",
@@ -1171,6 +1263,12 @@
      "B": [
       "colorful/tiles/snow_B.png"
      ],
+     "D": [
+      "colorful/tiles/snow_D.png"
+     ],
+     "Dt": [
+      "colorful/tiles/snow_Dt.png"
+     ],
      "G": [
       "colorful/tiles/snow_G0.png",
       "colorful/tiles/snow_G1.png",
@@ -1183,6 +1281,9 @@
      ],
      "I": [
       "colorful/tiles/snow_I.png"
+     ],
+     "K": [
+      "colorful/tiles/snow_K.png"
      ],
      "Q": [
       "colorful/tiles/snow_Q0.png",
@@ -1382,6 +1483,14 @@
      "h": 120,
      "w": 112
     },
+    "hero_big_crouch": {
+     "ax": 56,
+     "ay": 112,
+     "file": "dark/sprites/hero_big_crouch.png",
+     "frames": 1,
+     "h": 120,
+     "w": 112
+    },
     "hero_big_jump": {
      "ax": 56,
      "ay": 112,
@@ -1402,6 +1511,14 @@
      "ax": 56,
      "ay": 112,
      "file": "dark/sprites/hero_big_stand.png",
+     "frames": 8,
+     "h": 120,
+     "w": 112
+    },
+    "hero_big_swim": {
+     "ax": 56,
+     "ay": 112,
+     "file": "dark/sprites/hero_big_swim.png",
      "frames": 8,
      "h": 120,
      "w": 112
@@ -1446,6 +1563,14 @@
      "h": 152,
      "w": 144
     },
+    "hero_card_swim": {
+     "ax": 72,
+     "ay": 144,
+     "file": "dark/sprites/hero_card_swim.png",
+     "frames": 8,
+     "h": 152,
+     "w": 144
+    },
     "hero_card_walk": {
      "ax": 72,
      "ay": 144,
@@ -1458,6 +1583,14 @@
      "ax": 56,
      "ay": 112,
      "file": "dark/sprites/hero_frost_blink.png",
+     "frames": 1,
+     "h": 120,
+     "w": 112
+    },
+    "hero_frost_crouch": {
+     "ax": 56,
+     "ay": 112,
+     "file": "dark/sprites/hero_frost_crouch.png",
      "frames": 1,
      "h": 120,
      "w": 112
@@ -1482,6 +1615,14 @@
      "ax": 56,
      "ay": 112,
      "file": "dark/sprites/hero_frost_stand.png",
+     "frames": 8,
+     "h": 120,
+     "w": 112
+    },
+    "hero_frost_swim": {
+     "ax": 56,
+     "ay": 112,
+     "file": "dark/sprites/hero_frost_swim.png",
      "frames": 8,
      "h": 120,
      "w": 112
@@ -1522,6 +1663,14 @@
      "ax": 40,
      "ay": 76,
      "file": "dark/sprites/hero_small_stand.png",
+     "frames": 8,
+     "h": 84,
+     "w": 80
+    },
+    "hero_small_swim": {
+     "ax": 40,
+     "ay": 76,
+     "file": "dark/sprites/hero_small_swim.png",
      "frames": 8,
      "h": 84,
      "w": 80
@@ -1836,6 +1985,12 @@
      "B": [
       "dark/tiles/cave_B.png"
      ],
+     "D": [
+      "dark/tiles/cave_D.png"
+     ],
+     "Dt": [
+      "dark/tiles/cave_Dt.png"
+     ],
      "G": [
       "dark/tiles/cave_G0.png",
       "dark/tiles/cave_G1.png",
@@ -1848,6 +2003,9 @@
      ],
      "I": [
       "dark/tiles/cave_I.png"
+     ],
+     "K": [
+      "dark/tiles/cave_K.png"
      ],
      "Q": [
       "dark/tiles/cave_Q0.png",
@@ -1877,6 +2035,12 @@
      "B": [
       "dark/tiles/dusk_B.png"
      ],
+     "D": [
+      "dark/tiles/dusk_D.png"
+     ],
+     "Dt": [
+      "dark/tiles/dusk_Dt.png"
+     ],
      "G": [
       "dark/tiles/dusk_G0.png",
       "dark/tiles/dusk_G1.png",
@@ -1889,6 +2053,9 @@
      ],
      "I": [
       "dark/tiles/dusk_I.png"
+     ],
+     "K": [
+      "dark/tiles/dusk_K.png"
      ],
      "Q": [
       "dark/tiles/dusk_Q0.png",
@@ -1918,6 +2085,12 @@
      "B": [
       "dark/tiles/meadow_B.png"
      ],
+     "D": [
+      "dark/tiles/meadow_D.png"
+     ],
+     "Dt": [
+      "dark/tiles/meadow_Dt.png"
+     ],
      "G": [
       "dark/tiles/meadow_G0.png",
       "dark/tiles/meadow_G1.png",
@@ -1930,6 +2103,9 @@
      ],
      "I": [
       "dark/tiles/meadow_I.png"
+     ],
+     "K": [
+      "dark/tiles/meadow_K.png"
      ],
      "Q": [
       "dark/tiles/meadow_Q0.png",
@@ -1959,6 +2135,12 @@
      "B": [
       "dark/tiles/night_B.png"
      ],
+     "D": [
+      "dark/tiles/night_D.png"
+     ],
+     "Dt": [
+      "dark/tiles/night_Dt.png"
+     ],
      "G": [
       "dark/tiles/night_G0.png",
       "dark/tiles/night_G1.png",
@@ -1971,6 +2153,9 @@
      ],
      "I": [
       "dark/tiles/night_I.png"
+     ],
+     "K": [
+      "dark/tiles/night_K.png"
      ],
      "Q": [
       "dark/tiles/night_Q0.png",
@@ -2000,6 +2185,12 @@
      "B": [
       "dark/tiles/snow_B.png"
      ],
+     "D": [
+      "dark/tiles/snow_D.png"
+     ],
+     "Dt": [
+      "dark/tiles/snow_Dt.png"
+     ],
      "G": [
       "dark/tiles/snow_G0.png",
       "dark/tiles/snow_G1.png",
@@ -2012,6 +2203,9 @@
      ],
      "I": [
       "dark/tiles/snow_I.png"
+     ],
+     "K": [
+      "dark/tiles/snow_K.png"
      ],
      "Q": [
       "dark/tiles/snow_Q0.png",
@@ -2211,6 +2405,14 @@
      "h": 120,
      "w": 112
     },
+    "hero_big_crouch": {
+     "ax": 56,
+     "ay": 112,
+     "file": "norway/sprites/hero_big_crouch.png",
+     "frames": 1,
+     "h": 120,
+     "w": 112
+    },
     "hero_big_jump": {
      "ax": 56,
      "ay": 112,
@@ -2231,6 +2433,14 @@
      "ax": 56,
      "ay": 112,
      "file": "norway/sprites/hero_big_stand.png",
+     "frames": 8,
+     "h": 120,
+     "w": 112
+    },
+    "hero_big_swim": {
+     "ax": 56,
+     "ay": 112,
+     "file": "norway/sprites/hero_big_swim.png",
      "frames": 8,
      "h": 120,
      "w": 112
@@ -2275,6 +2485,14 @@
      "h": 152,
      "w": 144
     },
+    "hero_card_swim": {
+     "ax": 72,
+     "ay": 144,
+     "file": "norway/sprites/hero_card_swim.png",
+     "frames": 8,
+     "h": 152,
+     "w": 144
+    },
     "hero_card_walk": {
      "ax": 72,
      "ay": 144,
@@ -2287,6 +2505,14 @@
      "ax": 56,
      "ay": 112,
      "file": "norway/sprites/hero_frost_blink.png",
+     "frames": 1,
+     "h": 120,
+     "w": 112
+    },
+    "hero_frost_crouch": {
+     "ax": 56,
+     "ay": 112,
+     "file": "norway/sprites/hero_frost_crouch.png",
      "frames": 1,
      "h": 120,
      "w": 112
@@ -2311,6 +2537,14 @@
      "ax": 56,
      "ay": 112,
      "file": "norway/sprites/hero_frost_stand.png",
+     "frames": 8,
+     "h": 120,
+     "w": 112
+    },
+    "hero_frost_swim": {
+     "ax": 56,
+     "ay": 112,
+     "file": "norway/sprites/hero_frost_swim.png",
      "frames": 8,
      "h": 120,
      "w": 112
@@ -2351,6 +2585,14 @@
      "ax": 40,
      "ay": 76,
      "file": "norway/sprites/hero_small_stand.png",
+     "frames": 8,
+     "h": 84,
+     "w": 80
+    },
+    "hero_small_swim": {
+     "ax": 40,
+     "ay": 76,
+     "file": "norway/sprites/hero_small_swim.png",
      "frames": 8,
      "h": 84,
      "w": 80
@@ -2665,6 +2907,12 @@
      "B": [
       "norway/tiles/cave_B.png"
      ],
+     "D": [
+      "norway/tiles/cave_D.png"
+     ],
+     "Dt": [
+      "norway/tiles/cave_Dt.png"
+     ],
      "G": [
       "norway/tiles/cave_G0.png",
       "norway/tiles/cave_G1.png",
@@ -2677,6 +2925,9 @@
      ],
      "I": [
       "norway/tiles/cave_I.png"
+     ],
+     "K": [
+      "norway/tiles/cave_K.png"
      ],
      "Q": [
       "norway/tiles/cave_Q0.png",
@@ -2706,6 +2957,12 @@
      "B": [
       "norway/tiles/dusk_B.png"
      ],
+     "D": [
+      "norway/tiles/dusk_D.png"
+     ],
+     "Dt": [
+      "norway/tiles/dusk_Dt.png"
+     ],
      "G": [
       "norway/tiles/dusk_G0.png",
       "norway/tiles/dusk_G1.png",
@@ -2718,6 +2975,9 @@
      ],
      "I": [
       "norway/tiles/dusk_I.png"
+     ],
+     "K": [
+      "norway/tiles/dusk_K.png"
      ],
      "Q": [
       "norway/tiles/dusk_Q0.png",
@@ -2747,6 +3007,12 @@
      "B": [
       "norway/tiles/meadow_B.png"
      ],
+     "D": [
+      "norway/tiles/meadow_D.png"
+     ],
+     "Dt": [
+      "norway/tiles/meadow_Dt.png"
+     ],
      "G": [
       "norway/tiles/meadow_G0.png",
       "norway/tiles/meadow_G1.png",
@@ -2759,6 +3025,9 @@
      ],
      "I": [
       "norway/tiles/meadow_I.png"
+     ],
+     "K": [
+      "norway/tiles/meadow_K.png"
      ],
      "Q": [
       "norway/tiles/meadow_Q0.png",
@@ -2788,6 +3057,12 @@
      "B": [
       "norway/tiles/night_B.png"
      ],
+     "D": [
+      "norway/tiles/night_D.png"
+     ],
+     "Dt": [
+      "norway/tiles/night_Dt.png"
+     ],
      "G": [
       "norway/tiles/night_G0.png",
       "norway/tiles/night_G1.png",
@@ -2800,6 +3075,9 @@
      ],
      "I": [
       "norway/tiles/night_I.png"
+     ],
+     "K": [
+      "norway/tiles/night_K.png"
      ],
      "Q": [
       "norway/tiles/night_Q0.png",
@@ -2829,6 +3107,12 @@
      "B": [
       "norway/tiles/snow_B.png"
      ],
+     "D": [
+      "norway/tiles/snow_D.png"
+     ],
+     "Dt": [
+      "norway/tiles/snow_Dt.png"
+     ],
      "G": [
       "norway/tiles/snow_G0.png",
       "norway/tiles/snow_G1.png",
@@ -2841,6 +3125,9 @@
      ],
      "I": [
       "norway/tiles/snow_I.png"
+     ],
+     "K": [
+      "norway/tiles/snow_K.png"
      ],
      "Q": [
       "norway/tiles/snow_Q0.png",

@@ -191,6 +191,16 @@ class Bosses(unittest.TestCase):
         w.step(inp())
         self.assertEqual(w.coyote, 0)
 
+    def test_dag_shoved_against_the_end_wall_stays_on_the_map_and_can_jump(self):
+        # a crash seen in play: pushed past the arena's end, his head hit the wall beyond the map
+        w = enter_arena('1-B')
+        P = w.P
+        P.x = w.L.len * T                    # where a boss shove left him
+        w.step(inp(jump=True, jump_pressed=True))
+        run(w, 30, jump=True)
+        self.assertLessEqual(P.x + P.w, w.L.len * T)
+        w.bump_tile(w.L.len, 5)              # and bumping off the map does nothing
+
     def test_a_kicked_shell_hurts_a_boss_that_is_open_to_it(self):
         w = enter_arena('4-B')
         b = w.boss

@@ -424,6 +424,37 @@ class Flow(unittest.TestCase):
         self.assertIsNone(g.renderer.life_icon)
         g.set_look('norway')
 
+    # ---- the pause menu: Start (Enter) picks the highlighted option, as A does
+    def pause_and_pick(self, downs):
+        self.play('1-1')
+        g = self.g
+        press(g, 'START')
+        self.assertIsInstance(g.scene, scenes.PauseScene)
+        for _ in range(downs):
+            press(g, 'DOWN')
+        press(g, 'START')
+        return g
+
+    def test_start_on_resume_resumes(self):
+        self.assertIsInstance(self.pause_and_pick(0).scene, scenes.PlayScene)
+
+    def test_start_on_restart_restarts(self):
+        self.assertIsInstance(self.pause_and_pick(1).scene, scenes.CardScene)
+
+    def test_start_on_back_to_map_goes_to_the_map(self):
+        self.assertIsInstance(self.pause_and_pick(2).scene, scenes.MapScene)
+
+    def test_start_on_options_opens_the_options(self):
+        self.assertIsInstance(self.pause_and_pick(3).scene, scenes.OptionsScene)
+
+    def test_b_still_resumes_from_anywhere_in_the_pause_menu(self):
+        self.play('1-1')
+        g = self.g
+        press(g, 'START')
+        press(g, 'DOWN')
+        press(g, 'B')
+        self.assertIsInstance(g.scene, scenes.PlayScene)
+
 class Options(unittest.TestCase):
     def setUp(self):
         self.g = game()
@@ -475,6 +506,26 @@ class Options(unittest.TestCase):
                 g.scene.world.checkpoint = True
                 g.scene.draw(g.screen)
         g.set_look('norway')
+
+    def test_a_turns_volumes_and_detail_up_and_wraps_round(self):
+        g = self.g
+        s = g.settings
+        s['music'], s['sfx'], s['scale'] = 9, 3, 4
+        press(g, 'A')
+        self.assertEqual(s['music'], 10)
+        press(g, 'START')                    # Enter works the same as A
+        self.assertEqual(s['music'], 0, 'from full it wraps round to silent')
+        press(g, 'DOWN')
+        press(g, 'A')
+        self.assertEqual(s['sfx'], 4)
+        for _ in range(3):
+            press(g, 'DOWN')
+        self.assertTrue(g.scene.menu.label(4).startswith('DETAIL'))
+        press(g, 'A')
+        self.assertEqual(s['scale'], 1, 'detail wraps from 4 to 1')
+        press(g, 'A')
+        self.assertEqual(s['scale'], 2)
+        s['music'], s['sfx'], s['scale'] = 7, 8, 3
 
     def test_controller_setup_learns_a_b_and_no_start(self):
         g = self.g

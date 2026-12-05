@@ -7,4 +7,4 @@ FPS = 60
 STEP_MS = 1000 / FPS
 ART_SCALE = 4            # assets/gfx is exported at 4 pixels per unit
 OUT = (28, 16, 48)       # the dark outline colour used for text and shapes
-SOLID = frozenset('GBPMUSI?LN[]{}')     # H (a hidden box) is not solid until it is found
+SOLID = frozenset('GBPMUSI?LNK[]{}')    # H (a hidden box) is not solid until found; D (a door) never
