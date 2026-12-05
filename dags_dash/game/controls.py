@@ -165,6 +165,7 @@ class Controls:
         i.run = self.held('B')
         i.jump_pressed = self.was_pressed('A') or self.was_pressed('UP')
         i.run_pressed = self.was_pressed('B')
+        i.a_pressed = self.was_pressed('A')
         return i
 
     def pad_name(self):

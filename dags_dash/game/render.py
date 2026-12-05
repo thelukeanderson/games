@@ -19,6 +19,12 @@ def h1(n):
     return x - math.floor(x)
 
 
+# tiles drawn as shared sprites (the same in every look)
+SPRITE_TILES = {'O': 'cannon', 'A': 'cloud_tile', 'Z': 'rune_hatch'}
+# fireworks in the Norwegian flag's red, white and blue, and the northern lights' green
+FIREWORK_COLOURS = [(239, 43, 45), (255, 255, 255), (60, 110, 230), (110, 240, 170)]
+
+
 def frame_of(t, n):
     """Which of n frames shows phase t (radians, one full turn per loop)."""
     return int(t / TAU * n) % n
@@ -82,7 +88,7 @@ class Renderer:
             img.set_alpha(alpha)
         surf.blit(img, (round(x * self.R - ax) + self.ox, round(y * self.R - ay) + self.oy))
         if alpha is not None:
-            img.set_alpha(None)
+            img.set_alpha(255)        # not None: on pygame 2.6 that strips the art's own transparency
 
     def dot(self, surf, x, y, r, color):
         pygame.gfxdraw.filled_circle(surf, self.px(x) + self.ox, self.px(y) + self.oy, max(1, self.px(r)), color)
@@ -121,7 +127,7 @@ class Renderer:
             fn(i * span - o % span, (n0 + i) % m)
             i += 1
 
-    def background(self, surf, theme, cam, k, wind=0.0):
+    def background(self, surf, theme, cam, k, wind=0.0, sky_only=False):
         b = self.A.background(theme)
         surf.blit(b['sky'], (0, 0))
         if theme == 'night':
@@ -138,7 +144,14 @@ class Renderer:
                 while x < W * self.R:
                     surf.blit(img, (round(x), 0))
                     x += span
-                img.set_alpha(None)
+                img.set_alpha(255)        # not None: on pygame 2.6 that strips the art's own transparency
+        if sky_only:
+            # a sky garden: high above the hills, only clouds drifting by below
+            for i in range(7):
+                x = (i * 83 - cam * 0.3 - k * 0.05) % (W + 80) - 40
+                y = 150 + (i * 37) % 70
+                self.ellipse(surf, x, y, 30 + (i * 13) % 20, 9, (255, 255, 255, 90 if theme == 'night' else 150))
+            return
         for i, (img, f, y0, period) in enumerate(b['layers']):
             if i == b['live_first']:
                 self.live(surf, theme, cam, k, wind)
@@ -165,7 +178,7 @@ class Renderer:
                 img, ax, ay = self.A.sprite('glow_crystal').get(0)
                 img.set_alpha(round(a * 255))
                 surf.blit(img, (self.px(cx) - ax, self.px(by - 10) - ay), pygame.Rect(0, 0, img.get_width(), round(ay + 10 * self.R)))
-                img.set_alpha(None)
+                img.set_alpha(255)        # not None: on pygame 2.6 that strips the art's own transparency
             self.copies(cam, 110, 0.5, 3, glow)
             for i in range(16):
                 x = (i * 97 - cam * 0.5) % (W + 40) - 20
@@ -200,7 +213,7 @@ class Renderer:
         k = w.frame
         theme = w.L.theme
         self.ox = self.oy = 0
-        self.background(surf, theme, cam, k, w.gust() if w.L.wind else 0)
+        self.background(surf, theme, cam, k, w.gust() if w.L.wind else 0, sky_only=w.L.sky)
         if w.shake:
             amp = min(3, w.shake / 6)
             self.ox = round(math.sin(k * 2.1) * amp * R)
@@ -209,9 +222,9 @@ class Renderer:
         self.tiles(surf, w, cam, k)
         self.checkpoint(surf, w, cam, k)
         self.goal(surf, w, cam, k)
-        for pl in w.platforms:
-            if -60 < pl.x - cam < W + 10:
-                self.sprite(surf, 'platform_' + theme, 0, pl.x - cam, pl.y)
+        self.platforms(surf, w, cam, k)
+        self.vines(surf, w, cam)
+        self.dens(surf, w, cam)
         self.items(surf, w, cam, behind=False, k=k)
         self.mittens(surf, w, cam)
         for sp in w.springs:
@@ -240,6 +253,55 @@ class Renderer:
         if hud:
             self.draw_hud(surf, w, k)
 
+    def platforms(self, surf, w, cam, k):
+        theme = w.L.theme
+        R = self.R
+        for pl in w.platforms:
+            if pl.axis == 'pair' and pl.lead and pl.state == 'rope':
+                # the rope: up from each plank to its pulley, and across between them
+                b = pl.mate
+                ax, bx = pl.x + 24 - cam, b.x + 24 - cam
+                top = self.ROPE_Y
+                col = (232, 214, 160)
+                for x, y in ((ax, pl.y), (bx, b.y)):
+                    pygame.draw.line(surf, col, (self.px(x) + self.ox, self.px(top) + self.oy),
+                                     (self.px(x) + self.ox, self.px(y) + self.oy), max(1, R // 2 + 1))
+                pygame.draw.line(surf, col, (self.px(ax) + self.ox, self.px(top - 5) + self.oy),
+                                 (self.px(bx) + self.ox, self.px(top - 5) + self.oy), max(1, R // 2 + 1))
+                for x in (ax, bx):
+                    self.sprite(surf, 'pulley', 0, x, top)
+            if not -60 < pl.x - cam < W + 10 or pl.state == 'gone':
+                continue
+            if pl.axis == 'fall':
+                jig = math.sin(k * 2.3) * 0.8 if pl.state == 'shake' else 0
+                self.sprite(surf, 'plank', 0, pl.x - cam + jig, pl.y)
+            elif pl.axis == 'pair':
+                self.sprite(surf, 'crate_plank', 0, pl.x - cam, pl.y)
+            else:
+                self.sprite(surf, 'platform_' + theme, 0, pl.x - cam, pl.y)
+
+    ROPE_Y = 3 * T - 10     # where the balance lifts' pulleys hang: just under the HUD
+
+    def vines(self, surf, w, cam):
+        for v in w.vines:
+            x = v.x + v.w / 2 - cam
+            if not -20 < x < W + 20 or v.bottom - v.top < 2:
+                continue
+            surf.set_clip((0, 0, surf.get_width(), self.px(v.bottom) + self.oy))
+            y = v.bottom - T
+            i = 0
+            while y > v.top:
+                self.sprite(surf, 'vine', i % 2, x, y)
+                y -= T
+                i += 1
+            self.sprite(surf, 'vine_top', 0, x, v.top - 1)
+            surf.set_clip(None)
+
+    def dens(self, surf, w, cam):
+        for kind, x, y in w.L.ents:
+            if kind == 'fox' and -20 < x * T - cam < W + 20:
+                self.sprite(surf, 'den', 0, x * T + 8 - cam, (y + 1) * T)
+
     def tiles(self, surf, w, cam, k):
         tiles = self.A.tiles(w.L.theme)
         R = self.R
@@ -248,6 +310,7 @@ class Renderer:
         qf = (0, 0, 1, 2, 1, 0)[(k // 8) % 6]
         rows = w.rows
         gems = []
+        sprites = []
         for ty in range(ROWS):
             row = rows[ty]
             for tx in range(x0, x1 + 1):
@@ -267,6 +330,15 @@ class Renderer:
                     img = tiles['B'][0]
                 elif c == 'H':
                     continue                # hidden until found
+                elif c in SPRITE_TILES:
+                    sprites.append((c, tx, ty))
+                    continue
+                elif c == 'V':
+                    img = tiles['Q'][qf]    # a vine box looks like any other box
+                elif c == 'D' and w.L.sky:
+                    if ty + 1 < ROWS and rows[ty + 1][tx] != 'D':
+                        sprites.append(('gate', tx, ty))
+                    continue
                 elif c == 'D':
                     img = tiles['Dt' if ty == 0 or rows[ty - 1][tx] != 'D' else 'D'][0]
                 else:
@@ -274,6 +346,10 @@ class Renderer:
                 b = w.bumps.get((tx, ty))
                 oy = -math.sin((8 - b) / 8 * math.pi) * 5 if b else 0
                 surf.blit(img, (round((tx * T - cam) * R) + self.ox, round((ty * T + oy) * R) + self.oy))
+        for c, tx, ty in sprites:
+            b = w.bumps.get((tx, ty))
+            oy = -math.sin((8 - b) / 8 * math.pi) * 5 if b else 0
+            self.sprite(surf, SPRITE_TILES.get(c, 'sky_gate'), 0, tx * T + 8 - cam, (ty + 1) * T + oy)
         for tx, ty in gems:
             t = k * 0.07 + tx * 0.6
             self.sprite(surf, 'gem', frame_of(t, 12), tx * T + 8 - cam, ty * T + 8 + math.sin(k * 0.06 + tx) * 0.8)
@@ -339,6 +415,27 @@ class Renderer:
             if e.type == 'jelly':
                 self.sprite(surf, 'jelly', frame_of(k * 0.1, 4), x, e.y + e.h / 2, False, flip)
                 continue
+            if e.type == 'fox':
+                if e.state == 'hide':
+                    continue
+                if not flip:
+                    # half out of its den: what is still underground doesn't show
+                    surf.set_clip((0, 0, surf.get_width(), self.px(e.den) + self.oy))
+                left = w.P.x + w.P.w / 2 < e.x + e.w / 2
+                self.sprite(surf, 'fox', frame_of(k * 0.05, 4), x, y, left, flip)
+                surf.set_clip(None)
+                continue
+            if e.type == 'fish':
+                self.sprite(surf, 'fish', frame_of(k * 0.2, 2), x, e.y + e.h / 2, e.vx < 0, flip)
+                continue
+            if e.type == 'gull':
+                self.sprite(surf, 'gull', frame_of(k * 0.15, 4), x, e.y + e.h / 2, e.vx < 0, flip)
+                continue
+            if e.type == 'urchin':
+                self.sprite(surf, 'urchin', frame_of(e.x * 0.12, 8), x, y, False, flip)
+                continue
+            if getattr(e, 'wings', False):
+                self.sprite(surf, 'wings', frame_of(k * 0.3, 4), x, y, face, flip)
             if e.type == 'salmon':
                 if e.state != 'wait':
                     up = e.vy < 0 and e.state != 'flip'
@@ -367,6 +464,10 @@ class Renderer:
             if not -40 < x < W + 40:
                 continue
             kind = h.kind
+            if kind == 'wisps':
+                for lx, ly in h.lights():
+                    self.sprite(surf, 'wisp', frame_of(k * 0.25 + lx, 4), lx - cam, ly)
+                continue
             if kind == 'icicle':
                 jig = math.sin(k * 1.7) * 0.8 if h.state == 'shake' else 0
                 self.sprite(surf, 'icicle_cave' if theme in ('cave', 'night') else 'icicle_snow', 0, x + jig, h.y)
@@ -409,6 +510,16 @@ class Renderer:
                 self.sprite(surf, 'glow_gold', 0, P.x + P.w / 2 - cam, P.y + P.h / 2,
                             alpha=round((0.65 + 0.3 * math.sin(k * 0.4)) * 255))
 
+        if P.climb:
+            # climbing: the jumping pose, turning side to side as he goes
+            pose, i = 'jump', 0
+            if int(P.y // 6) % 2:
+                P_face = -P.face
+            else:
+                P_face = P.face
+            base = 'hero_frost' if P.size == 2 else 'hero_big' if P.size else 'hero_small'
+            self.sprite(surf, f'{base}_{pose}', i, P.x + P.w / 2 - cam, P.y + P.h, P_face < 0)
+            return
         if P.crouch:
             pose, i = 'crouch', 0
         elif w.state == 'play' and not P.on and w.in_water(P):
@@ -449,6 +560,14 @@ class Renderer:
                     self.dot(surf, p.x - cam + math.cos(a) * r, p.y + math.sin(a) * r, 1.2, (255, 240, 200, round(p.t / 24 * 255)))
             elif p.k == 'txt':
                 self.text(surf, p.text, p.x - cam, p.y, size=8)
+            elif p.k == 'firework':
+                age = 50 - p.t
+                r = 34 * (1 - (1 - min(age, 30) / 30) ** 2)        # flies out fast, then slows
+                col = FIREWORK_COLOURS[p.col]
+                a = round(255 * min(1, p.t / 20))
+                for j in range(24):
+                    ang = j * TAU / 24
+                    self.dot(surf, p.x - cam + math.cos(ang) * r, p.y + math.sin(ang) * r + age * 0.15, 1.4, col + (a,))
             elif p.k == 'bubble':
                 r = 1.4 if p.t > 40 else 1.0
                 pygame.draw.circle(surf, (220, 240, 255), (self.px(p.x - cam) + self.ox, self.px(p.y) + self.oy),
@@ -529,7 +648,7 @@ class Renderer:
                 break
             self.sprite(surf, 'mitten', 0, 214 + i * 12, 18, alpha=255 if found else 140 if known else 50)
         self.text(surf, 'TIME', 260, 7, lab, size=6.5)
-        low = (w.time < 60 or (w.hurry and w.L.time > 100)) and k % 30 < 15
+        low = (w.time < 60 or (w.hurry and w.start_time > 100)) and k % 30 < 15
         self.text(surf, str(w.time).rjust(3, '0'), 260, 15, (255, 122, 112) if low else (255, 255, 255), size=10)
         b = w.boss
         if b and b.state != 'wait':

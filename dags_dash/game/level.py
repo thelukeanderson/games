@@ -11,6 +11,10 @@ per tile, read left to right. Tiles:
     H  hidden extra-life box: invisible and see-through until Dag jumps into it from below
     K  a cellar hatch in the ground: press Down on it to climb into the level's bonus room
     D  the bonus room's door out (two tiles tall): walk into it
+    O  a tørrfisk cannon: fires dried cod at Dag
+    V  a vine box (looks like a gem box): bumped from below, a rowan vine grows to the sky
+    A  cloud (solid), for sky gardens
+    Z  a troll tunnel: press Down on it to take the secret shortcut in the `warp` setting
     [ ] { }  the top-left, top-right, left and right halves of a two-wide pillar
 
 Things placed on the map (the tile under them is empty):
@@ -37,18 +41,34 @@ a flooded room). Boss levels have no rooms.
 Water: `water = <row>` floods every row from that one down (0 is a level entirely under
 water), and `shore = <column>` is where the water ends, so a level can finish on dry land.
     m  jellyfish: bobs up and down in the water; it can't be stomped
+    v  an arctic fox den: the fox pops out from time to time (never while Dag is right by it)
+    w  winged lemming: hops along; a stomp knocks its wings off
+    g  herring gull: follows Dag along the top of the screen, throwing sea urchins
+    r R  will-o'-the-wisps circling a stone (r clockwise, R anticlockwise); leaves a stone (S)
+    _  falling platform: drops soon after Dag lands on it, and comes back later
+    b  balance lift: two b's on a row, 3 to 12 columns apart, hang on one rope
+
+A sky garden: a `[sky]` map instead of a `[room]`, reached by climbing the vine from a V
+box off the top of the screen. It needs a `D` gate out, `sky_exit` (the column Dag drops
+back into the main map at); optional sky_start (default 2) and sky_theme (default meadow).
+
+A secret shortcut: a Z tunnel and `warp = <level>`, the first level of a later world.
 """
 import os
 
-from . import paths
+from . import campaign, paths
 from .consts import ROWS
 
 ENTITIES = {'l': 'lemming', 's': 'snail', 'h': 'hedgehog', '*': 'mitten', '=': 'platform_h', '|': 'platform_v',
-            'y': 'icicle', 'X': 'boss', 'j': 'spring', 'f': 'salmon', 'm': 'jelly'}
-TILES = set('GBPMUSI?CLNHKD[]{} ')
+            'y': 'icicle', 'X': 'boss', 'j': 'spring', 'f': 'salmon', 'm': 'jelly', 'v': 'fox',
+            'w': 'winglemming', 'g': 'gull', 'r': 'wisps', 'R': 'wisps_ccw', '_': 'platform_fall',
+            'b': 'platform_pair'}
+LEAVES = {'r': 'S', 'R': 'S'}       # entities that leave a tile behind them (the wisps' stone)
+TILES = set('GBPMUSI?CLNHKD[]{}OVAZ ')
+PAIR_GAP = (3, 12)  # how far apart the two planks of a balance lift may be, in columns
 THEMES = ('meadow', 'cave', 'dusk', 'night', 'snow')
 INT_KEYS = ('time', 'start', 'checkpoint', 'flag', 'hut', 'arena', 'exit', 'room_start', 'water', 'shore',
-            'room_water')
+            'room_water', 'sky_start', 'sky_exit')
 ROOM_MIN = 20       # a bonus room is at least a screen wide
 
 
@@ -80,6 +100,15 @@ class Level:
         self.water = None   # the row the water's surface is on (everything below is water), or None
         self.shore = 0      # the column the water ends at (0: it never does)
         self.room_water = None
+        self.sky = False    # this map is a sky garden (only ever true of a level's second map)
+        self.sky_start = 2
+        self.sky_exit = 0
+        self.sky_theme = 'meadow'
+        self.warp = None    # where the Z troll tunnel leads
+
+    def pairs(self):
+        """The balance lifts: ((x1, y), (x2, y)) for each pair of b's."""
+        return pairs_of(self.ents)
 
     def mittens(self):
         """The mittens' positions, numbered in reading order (left to right)."""
@@ -108,11 +137,11 @@ def parse(text, level_id=''):
                 raise LevelError(f'{level_id}: {k} should be a number, not {v!r}') from None
         elif k == 'dark':
             L.dark = v.lower() in ('yes', 'true', '1')
-        elif k in ('name', 'theme', 'boss', 'room_theme'):
+        elif k in ('name', 'theme', 'boss', 'room_theme', 'sky_theme', 'warp'):
             setattr(L, k, v)
         else:
             raise LevelError(f'{level_id}: unknown setting {k!r}')
-    for k in ('theme', 'room_theme'):
+    for k in ('theme', 'room_theme', 'sky_theme'):
         if getattr(L, k) not in THEMES:
             raise LevelError(f'{level_id}: unknown {k} {getattr(L, k)!r}')
     if L.boss is not None:
@@ -120,16 +149,57 @@ def parse(text, level_id=''):
         if L.boss not in BOSSES:
             raise LevelError(f'{level_id}: unknown boss {L.boss!r} (one of {", ".join(BOSSES)})')
     r = next((i for i, ln in enumerate(lines) if ln.strip() == '[room]'), None)
+    s = next((i for i, ln in enumerate(lines) if ln.strip() == '[sky]'), None)
+    if r is not None and s is not None:
+        raise LevelError(f'{level_id}: a level can have a [room] or a [sky], not both')
     if r is not None and r < m:
         raise LevelError(f'{level_id}: [room] must come after [map]')
-    read_grid(L, lines[m + 1:r], level_id, 'map')
+    if s is not None and s < m:
+        raise LevelError(f'{level_id}: [sky] must come after [map]')
+    second = r if r is not None else s
+    read_grid(L, lines[m + 1:second], level_id, 'map')
     if not L.boss and not 0 < L.flag < L.len:
         raise LevelError(f'{level_id}: the flag column is outside the map')
     if r is not None:
         read_room(L, lines[r + 1:], level_id)
     elif L.exit:
         raise LevelError(f'{level_id}: exit is set but there is no [room]')
+    if s is not None:
+        read_sky(L, lines[s + 1:], level_id)
+    elif L.sky_exit:
+        raise LevelError(f'{level_id}: sky_exit is set but there is no [sky]')
+    read_warp(L, level_id)
     return L
+
+
+def read_warp(L, level_id):
+    has_z = any(c == 'Z' for row in L.rows for c in row)
+    if not has_z:
+        if L.warp:
+            raise LevelError(f'{level_id}: warp is set but there is no Z tunnel')
+        return
+    firsts = [w.levels[0] for w in campaign.WORLDS]
+    if L.warp not in firsts:
+        raise LevelError(f'{level_id}: a Z tunnel needs warp = the first level of a world (one of {", ".join(firsts)})')
+    if level_id in campaign.ORDER and campaign.ORDER.index(L.warp) <= campaign.ORDER.index(level_id):
+        raise LevelError(f'{level_id}: a shortcut must lead further on, not to {L.warp}')
+
+
+def pairs_of(ents):
+    rows = {}
+    for kind, x, y in ents:
+        if kind == 'platform_pair':
+            rows.setdefault(y, []).append(x)
+    out = []
+    for y, xs in rows.items():
+        xs.sort()
+        if len(xs) % 2:
+            return None
+        for a, b in zip(xs[::2], xs[1::2]):
+            if not PAIR_GAP[0] <= b - a <= PAIR_GAP[1]:
+                return None
+            out.append(((a, y), (b, y)))
+    return out
 
 
 def read_grid(L, lines, level_id, what):
@@ -147,12 +217,15 @@ def read_grid(L, lines, level_id, what):
                 c = ' '
             if c in ENTITIES:
                 ents.append((ENTITIES[c], x, y))
-                c = ' '
+                c = LEAVES.get(c, ' ')
             elif c not in TILES:
                 raise LevelError(f'{level_id}: unknown {what} character {c!r} at column {x}, row {y}')
             row.append(c)
         L.rows.append(row)
     L.ents = sorted(ents, key=lambda e: (e[1], e[2]))
+    if pairs_of(L.ents) is None:
+        raise LevelError(f'{level_id}: the {what}\'s balance lifts (b) must come in pairs on a row, '
+                         f'{PAIR_GAP[0]} to {PAIR_GAP[1]} columns apart')
 
 
 def read_room(L, lines, level_id):
@@ -174,6 +247,28 @@ def read_room(L, lines, level_id):
         raise LevelError(f'{level_id}: exit should be the column of a K hatch on the main map')
     if not any(c == 'K' for row in L.rows for x, c in enumerate(row) if x != L.exit):
         raise LevelError(f'{level_id}: there is no K hatch to go into the room by')
+    L.room = R
+
+
+def read_sky(L, lines, level_id):
+    """The sky garden: like a bonus room, but up a vine and out through a gate, dropping
+    Dag back into the main map at sky_exit."""
+    if L.boss:
+        raise LevelError(f'{level_id}: boss levels cannot have a sky garden')
+    R = Level()
+    R.id, R.name, R.time = L.id, L.name, L.time
+    R.theme = L.sky_theme
+    R.start = L.sky_start
+    R.sky = True
+    read_grid(R, lines, level_id, 'sky')
+    if R.len < ROOM_MIN:
+        raise LevelError(f'{level_id}: the sky is {R.len} columns wide; it needs at least {ROOM_MIN}')
+    if not any(c == 'D' for row in R.rows for c in row):
+        raise LevelError(f'{level_id}: the sky has no D gate out')
+    if not 0 < L.sky_exit < L.len:
+        raise LevelError(f'{level_id}: sky_exit should be a column of the main map')
+    if not any(c == 'V' for row in L.rows for c in row):
+        raise LevelError(f'{level_id}: there is no V vine box to climb to the sky by')
     L.room = R
 
 

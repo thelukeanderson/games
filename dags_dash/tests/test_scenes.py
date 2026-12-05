@@ -1,6 +1,8 @@
 """The game's screens, driven through the real game loop on a hidden display."""
 import unittest
 
+import pygame
+
 from tests.helpers import T, game
 from game import campaign, level as level_mod, looks, saves, scenes
 
@@ -326,13 +328,34 @@ class Flow(unittest.TestCase):
         press(g, 'A')
         self.assertIsInstance(g.scene, scenes.PlayScene)
 
-    def test_the_ending_goes_back_to_the_title(self):
+    def test_the_first_ending_starts_the_second_round(self):
         g = self.g
         g.slot_i, g.slot = 0, saves.new_slot()
+        g.slot['cleared'] = list(campaign.ORDER)
+        g.slot['mittens'] = {'1-1': [0, 2]}
+        g.slot['best'] = {'1-1': 900}
+        g.slot['opened'] = ['3-1']
+        g.slot['at'] = campaign.ORDER[-1]
+        saves.record_win(g.slot)
+        g.replace(scenes.EndingScene(g))
+        wait(g, 121)
+        press(g, 'A')
+        self.assertIsInstance(g.scene, scenes.MapScene)
+        s = saves.load(0)
+        self.assertEqual((s['round'], s['won'], s['cleared'], s['opened'], s['at']), (2, 1, [], [], '1-1'))
+        self.assertEqual(s['mittens'], {'1-1': [0, 2]}, 'mittens found stay found')
+        self.assertEqual(s['best'], {'1-1': 900})
+
+    def test_the_second_ending_goes_back_to_the_title(self):
+        g = self.g
+        g.slot_i, g.slot = 0, dict(saves.new_slot(), round=2)
+        saves.record_win(g.slot)
+        self.assertEqual(g.slot['won'], 2)
         g.replace(scenes.EndingScene(g))
         wait(g, 121)
         press(g, 'A')
         self.assertIsInstance(g.scene, scenes.TitleScene)
+        self.assertEqual(g.slot['round'], 2, 'no third round')
 
     # ---- checkpoints are remembered in the save
     def reach_checkpoint(self, lid='1-1'):
@@ -568,6 +591,20 @@ class Options(unittest.TestCase):
 
 
 class Drawing(unittest.TestCase):
+    def test_a_sprite_drawn_faded_keeps_its_see_through_edges_afterwards(self):
+        # the HUD draws mitten frame 0 faded; the mitten in the level must not then show a box
+        g = game()
+        r = g.renderer
+        img, ax, ay = g.assets.sprite('mitten').get(0)
+        corner = img.get_at((0, 0))
+        self.assertEqual(corner.a, 0, 'the art has a see-through corner')
+        surf = pygame.Surface(g.screen.get_size())
+        for alpha in (140, None):
+            surf.fill((10, 200, 30))
+            r.sprite(surf, 'mitten', 0, 40, 40, alpha=alpha)
+        x, y = round(40 * r.R - ax), round(40 * r.R - ay)
+        self.assertEqual(tuple(surf.get_at((x, y)))[:3], (10, 200, 30))
+
     def test_every_level_draws_while_playing(self):
         g = game()
         g.slot_i, g.slot = None, saves.new_slot()

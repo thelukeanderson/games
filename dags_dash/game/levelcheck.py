@@ -4,7 +4,9 @@ The reachability check is rough on purpose: can Dag get from the start to the go
 hopping between places he can stand? Jumps reach 4 tiles up and clear a 4-5 tile gap (more
 when dropping); moving platforms count as standing room anywhere along their track, and
 a springboard launches Dag up to 8 tiles. In water he can swim anywhere open: every water
-tile is somewhere he can be, joined to the open tiles around it.
+tile is somewhere he can be, joined to the open tiles around it. A falling plank is
+standing room where it hangs and a little below; a balance lift anywhere along its rope;
+a vine (from a V box) anywhere up its column, climbing up and down it.
 Ceilings are ignored, so it catches impossible gaps and walls, not every awkward ceiling.
 """
 from collections import deque
@@ -23,7 +25,25 @@ def platform_cells(L):
             for ty in range(y - 3, y + 4):
                 for tx in range(x, x + 3):
                     cells.add((tx, ty - 1))
+        elif kind == 'platform_fall':
+            for ty in range(y, y + 3):
+                for tx in range(x, x + 3):
+                    cells.add((tx, ty - 1))
+        elif kind == 'platform_pair':
+            for ty in range(4, ROWS - 2):
+                for tx in range(x, x + 3):
+                    cells.add((tx, ty - 1))
     return cells
+
+
+def vine_cells(L):
+    """Where Dag can be on a vine grown from each V box: its column, from the box up."""
+    return {(x, yy) for y, row in enumerate(L.rows) for x, c in enumerate(row) if c == 'V' for yy in range(y)}
+
+
+def hidden_box_cells(L):
+    """Where Dag stands on top of a hidden box once he has found it (by jumping into it)."""
+    return {(x, y - 1) for y, row in enumerate(L.rows) for x, c in enumerate(row) if c == 'H'}
 
 
 def spring_cells(L):
@@ -37,7 +57,7 @@ def wet(L, x, y):
 
 def standable(L):
     rows = L.rows
-    extra = platform_cells(L) | spring_cells(L)
+    extra = platform_cells(L) | spring_cells(L) | vine_cells(L) | hidden_box_cells(L)
 
     def solid(x, y):
         if y < 0 or y >= ROWS:
@@ -57,6 +77,7 @@ def reachable(L, start=None):
     """Every tile Dag can stand in, starting from the level's start."""
     stand = standable(L)
     springs = spring_cells(L)
+    vines = vine_cells(L)
     sx = L.start if start is None else start
     first = (sx, 12)
     seen = {first}
@@ -73,6 +94,12 @@ def reachable(L, start=None):
                 if (x2, y2) not in seen and stand(x2, y2):
                     seen.add((x2, y2))
                     q.append((x2, y2))
+        if (x, y) in vines:
+            # climbing: up and down the vine
+            for y2 in (y - 1, y + 1):
+                if (x, y2) not in seen and (x, y2) in vines:
+                    seen.add((x, y2))
+                    q.append((x, y2))
         if wet(L, x, y):
             # swimming: up, down and sideways through open water, as far as he likes
             for x2, y2 in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
@@ -128,8 +155,10 @@ def problems(L):
         if n != 3:
             out.append(f'there are {n} mittens, not 3')
     for k, x, y in L.ents:
-        if k in ('lemming', 'snail', 'hedgehog', 'spring') and not sol(x, y + 1):
+        if k in ('lemming', 'snail', 'hedgehog', 'spring', 'fox', 'winglemming') and not sol(x, y + 1):
             out.append(f'the {k} at column {x}, row {y} starts over nothing')
+        if k == 'platform_pair' and not 4 <= y <= 11:
+            out.append(f'the balance lift at column {x}, row {y} needs to hang between rows 4 and 11')
         if k == 'salmon' and any(sol(x, yy) for yy in range(ROWS)):
             out.append(f'the salmon at column {x} has no open water to leap from')
     if not reaches_goal(L):
@@ -138,8 +167,44 @@ def problems(L):
     for i, (x, y) in enumerate(L.mittens()):
         if not mitten_reachable(L, x, y, seen):
             out.append(f'mitten {i + 1} at column {x}, row {y} looks out of reach')
-    if L.room:
+    for y, row in enumerate(rows):
+        for x, c in enumerate(row):
+            if c == 'V':
+                if any(sol(x, yy) for yy in range(y)):
+                    out.append(f'the vine box at column {x}, row {y} has no open sky above it to grow into')
+                if not any(sx == x and 1 <= sy - y <= 4 for sx, sy in seen):
+                    out.append(f'the vine box at column {x}, row {y} cannot be bumped from below')
+            elif c == 'Z' and (x, y - 1) not in seen:
+                out.append(f'the troll tunnel at column {x}, row {y} cannot be reached')
+    if L.room and L.room.sky:
+        out += sky_problems(L)
+    elif L.room:
         out += room_problems(L, seen)
+    return out
+
+
+def sky_problems(L):
+    """The sky garden: a start on a cloud, a reachable gate and mittens, and somewhere to land
+    back in the main map."""
+    out = []
+    R = L.room
+    rs = lambda x, y: 0 <= y < ROWS and (x < 0 or x >= R.len or R.rows[y][x] in SOLID)
+    if not (rs(R.start, 13) and not rs(R.start, 12)):
+        out.append('the sky start is not on a cloud')
+        return out
+    inside = reachable(R)
+    gates = [(x, y) for y, row in enumerate(R.rows) for x, c in enumerate(row) if c == 'D']
+    if not any(abs(sx - x) <= 1 and abs(sy - y) <= 1 for x, y in gates for sx, sy in inside):
+        out.append('the sky gate cannot be reached')
+    first = len(L.mittens())
+    for i, (x, y) in enumerate(R.mittens()):
+        if not mitten_reachable(R, x, y, inside):
+            out.append(f'mitten {first + i + 1} at column {x}, row {y} of the sky looks out of reach')
+    col = [L.rows[y][L.sky_exit] in SOLID for y in range(ROWS)]
+    if not any(col):
+        out.append('there is no ground to land on at sky_exit')
+    elif col.index(True) < 2:
+        out.append('sky_exit needs open sky to drop through')
     return out
 
 

@@ -5,16 +5,21 @@ import os
 from . import campaign, paths, storage
 
 SLOTS = 3
-VERSION = 2
+VERSION = 3
 # levels that were replaced by new ones: mittens, best scores and checkpoints saved before that
 # version belong to the old level, so they are dropped (a level cleared stays cleared)
 REPLACED = {'3-3': 2}     # Windy Ridge became Under the Fjord
+# levels whose mittens were renumbered (one moved up into a sky garden): old number -> new
+RENUMBERED = {'1-3': (3, {0: 0, 1: 2, 2: 1}), '4-1': (3, {0: 2, 1: 0, 2: 1})}
 
 
 def new_slot():
     return {'version': VERSION, 'cleared': [], 'mittens': {}, 'best': {}, 'lives': 3, 'gems': 0,
             'score': 0, 'size': 0, 'at': campaign.ORDER[0], 'frames': 0,
-            'checkpoints': {}}      # level id -> mittens found before reaching its checkpoint
+            'checkpoints': {},      # level id -> mittens found before reaching its checkpoint
+            'opened': [],           # levels a secret shortcut opened early
+            'round': 1,             # 2 once the game is beaten once: the harder second round
+            'won': 0}               # the rounds finished
 
 
 def path(i):
@@ -47,17 +52,30 @@ def tidy(raw):
         s['size'] = raw['size']
     if isinstance(raw.get('frames'), int):
         s['frames'] = max(0, raw['frames'])
+    if isinstance(raw.get('opened'), list):
+        s['opened'] = [lid for lid in campaign.FIRSTS if lid in raw['opened']]
+    if raw.get('round') in (1, 2):
+        s['round'] = raw['round']
+    if isinstance(raw.get('won'), int):
+        s['won'] = max(0, min(2, raw['won']))
     if isinstance(raw.get('checkpoints'), dict):
         for lid, found in raw['checkpoints'].items():
-            if lid in known and not campaign.is_boss(lid) and campaign.unlocked(s['cleared'], lid) and isinstance(found, list):
+            if lid in known and not campaign.is_boss(lid) and campaign.unlocked(s['cleared'], lid, s['opened']) and isinstance(found, list):
                 s['checkpoints'][lid] = sorted({i for i in found if isinstance(i, int) and 0 <= i < campaign.MITTENS_PER_LEVEL})
     old = raw.get('version') if isinstance(raw.get('version'), int) else 1
     for lid, v in REPLACED.items():
         if old < v:
             for k in ('mittens', 'best', 'checkpoints'):
                 s[k].pop(lid, None)
+    for lid, (v, new) in RENUMBERED.items():
+        if old < v:
+            for k in ('mittens', 'checkpoints'):
+                if lid in s[k]:
+                    s[k][lid] = sorted(new[i] for i in s[k][lid])
     at = raw.get('at')
-    s['at'] = at if at in known and campaign.unlocked(s['cleared'], at) else campaign.ORDER[0]
+    # anywhere up to the furthest open level: after a shortcut the map walks past locked ones
+    far = campaign.furthest_open(s['cleared'], s['opened'])
+    s['at'] = at if at in known and campaign.ORDER.index(at) <= far else campaign.ORDER[0]
     return s
 
 
@@ -96,6 +114,30 @@ def record_clear(slot, level_id, score, mittens_found):
     if mittens_found:
         slot['mittens'][level_id] = sorted(set(slot['mittens'].get(level_id, [])) | set(mittens_found))
     return first
+
+
+def record_warp(slot, level_id, score, mittens_found, target):
+    """Dag took a secret shortcut out of level_id: the level counts as cleared, and the
+    shortcut's target opens."""
+    record_clear(slot, level_id, score, mittens_found)
+    if target not in slot['opened']:
+        slot['opened'] = [lid for lid in campaign.FIRSTS if lid in slot['opened'] or lid == target]
+    slot['at'] = target
+
+
+def record_win(slot):
+    """The Mountain King is beaten: this round is finished."""
+    slot['won'] = max(slot['won'], slot['round'])
+
+
+def start_round_two(slot):
+    """The harder second journey: every level locked again from 1-1. Mittens, best scores,
+    score, lives and the time played are kept."""
+    slot['round'] = 2
+    slot['cleared'] = []
+    slot['checkpoints'] = {}
+    slot['opened'] = []
+    slot['at'] = campaign.ORDER[0]
 
 
 LEVEL_KEEPS = ('lives', 'gems', 'score', 'size')

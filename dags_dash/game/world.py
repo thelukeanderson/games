@@ -23,6 +23,14 @@ SURFACE_HOP = -5.2  # a stroke at the surface lifts Dag out of the water
 HURRY = 100         # seconds left when the clock warns Dag to hurry
 STOMP_POINTS = (100, 200, 400, 500, 800, 1000, 2000, 4000, 8000)    # then an extra life each
 SHELL_POINTS = (500, 800, 1000, 2000, 4000, 8000)                     # then an extra life each
+HARD_PACE = 1.3     # in the second round, enemies move this much faster
+FOX_RISE = 16       # frames for the fox to come out of its den, or go back in
+FOX_UP = 70         # frames it stays out
+FOX_DOWN = 100      # frames it stays hidden
+FISH_EVERY = 180    # frames between a cannon's shots
+GULL_EVERY = 150    # frames between a gull's urchins
+CLIMB = 1.0         # climbing speed on a vine
+FIREWORK_POINTS = 500
 
 
 def sign(v):
@@ -49,19 +57,52 @@ class Input:
     def __init__(self):
         self.left = self.right = self.up = self.down = self.jump = self.run = False
         self.jump_pressed = self.run_pressed = False
+        self.a_pressed = False      # a jump from the A button itself (Up also jumps, but grabs a vine)
+
+
+class Wisps(Body):
+    """Will-o'-the-wisps: a chain of small lights circling a stone. Each light hurts."""
+    N = 5           # lights in the chain
+    GAP = 8         # units between them, outward from the stone's middle
+    PERIOD = 240    # frames for one turn
+    R = 3           # each light's reach
+
+    def __init__(self, cx, cy, d, a=0.0):
+        r = self.N * self.GAP + self.R
+        super().__init__(cx - r, cy - r, 2 * r, 2 * r, kind='wisps', cx=cx, cy=cy, d=d, a=a)
+
+    def lights(self):
+        c, s = math.cos(self.a), math.sin(self.a)
+        return [(self.cx + c * i * self.GAP, self.cy + s * i * self.GAP) for i in range(1, self.N + 1)]
+
+    def update(self, w):
+        self.a = (self.a + self.d * TAU / self.PERIOD * w.pace) % TAU
+
+    def touch(self, w):
+        P = w.P
+        r = self.R
+        for x, y in self.lights():
+            if P.x - r < x < P.x + P.w + r and P.y - r < y < P.y + P.h + r:
+                w.hurt()
+                return
 
 
 class World:
-    def __init__(self, level, run=None, from_checkpoint=False, mittens_known=(), mittens_taken=()):
+    def __init__(self, level, run=None, from_checkpoint=False, mittens_known=(), mittens_taken=(), hard=False):
         self.L = level
-        self.rows = [list(r) for r in level.rows]
+        self.rows = self.harden([list(r) for r in level.rows]) if hard else [list(r) for r in level.rows]
         self.run = run if run is not None else {'lives': 3, 'gems': 0, 'score': 0, 'size': 0}
         self.events = []
         self.frame = 0
         self.state = 'play'     # play | dying | flag | won (boss beaten) ; then result is set
         self.result = None      # 'died' or 'cleared' once the level is over
-        self.time = level.time
+        self.hard = hard        # the second round: faster enemies, fewer power-ups, less time
+        self.pace = HARD_PACE if hard else 1.0
+        self.time = max(10, round(level.time * 0.75 / 10) * 10) if hard and level.time > 10 else level.time
         self.checkpoint = from_checkpoint
+        self.fireworks = 0      # bursts still to go off over the hut
+        self.warping = False    # going down a troll tunnel
+        self.sky = bool(level.room and level.room.sky)
         self.combo = 0
         self.star_chain = 0     # enemies knocked out by this Selbu star, for the points
         self.bumps = {}
@@ -86,7 +127,8 @@ class World:
         self.P = self.new_player(sx, self.run['size'])
         self.cam = max(0.0, self.P.x - ((W - self.P.w) / 2 - self.LOOK))
         self.boss = None
-        self.hurry = level.time <= HURRY       # short levels never warn
+        self.start_time = self.time            # what the clock started at (less in round 2)
+        self.hurry = self.start_time <= HURRY  # short levels never warn
         # a level with a bonus room has two maps; the one Dag is in is always self.L and
         # self.rows, and the other waits in self.other until he goes through a hatch or door
         self.area = 'main'
@@ -99,11 +141,16 @@ class World:
             main = self.save_area()
             self.L = level.room
             self.rows = [list(r) for r in level.room.rows]
+            if hard:
+                self.rows = self.harden(self.rows)
             self.items, self.hazards, self.multi, self.bumps = [], [], {}, {}
             mi = self.populate(level.room, -1, mittens_taken, mi)
             self.other = self.save_area()
             self.load_area(main)
         self.mitten_count = mi      # in the whole level, main map and room together
+        if self.boss and hard:
+            self.boss.hp_max += 2
+            self.boss.hp = self.boss.hp_max
         self.riding = None
         self.gate = False
         self.coyote = 0
@@ -119,6 +166,15 @@ class World:
         self.platforms = []
         self.mittens = []
         self.springs = []
+        self.vines = []
+        self.cannons = [Body(tx * T, ty * T, T, T, t=60 + (tx * 37) % 120, shots=[])
+                        for ty in range(ROWS) for tx in range(level.len) if self.rows[ty][tx] == 'O']
+        walker = dict(state='walk', active=False, t=0, grace=0, chain=0, wings=False)
+        for (ax, y), (bx, _) in level.pairs():
+            a = Body(ax * T, y * T, 48, 8, axis='pair', ox=ax * T, oy=y * T, dx=0.0, dy=0.0, state='rope', lead=True, v=0.0, t=0)
+            b = Body(bx * T, y * T, 48, 8, axis='pair', ox=bx * T, oy=y * T, dx=0.0, dy=0.0, state='rope', lead=False, v=0.0, t=0)
+            a.mate, b.mate = b, a
+            self.platforms += [a, b]
         for kind, x, y in level.ents:
             if kind == 'mitten':
                 m = Body(x * T + 3, y * T + 2, 10, 12, idx=mi, t=x * 7)
@@ -127,11 +183,31 @@ class World:
                     self.mittens_found.add(mi)
                 self.mittens.append(m)
                 mi += 1
-            elif kind in ('lemming', 'snail', 'hedgehog'):
+            elif kind in ('lemming', 'snail', 'hedgehog', 'winglemming'):
                 if x <= skip_to:
                     continue
-                self.enemies.append(Body(x * T + 1, (y + 1) * T - 14, 14, 14, type=kind, vx=-0.5, state='walk',
-                                         active=False, t=0, grace=0, chain=0))
+                e = Body(x * T + 1, (y + 1) * T - 14, 14, 14, type=kind, vx=-0.5 * self.pace, **walker)
+                if kind == 'winglemming':
+                    e.type, e.wings = 'lemming', True
+                elif kind == 'lemming' and self.hard:
+                    e.type = 'snail'            # the second round: shells everywhere
+                self.enemies.append(e)
+            elif kind == 'fox':
+                if x <= skip_to:
+                    continue
+                den = (y + 1) * T
+                self.enemies.append(Body(x * T + 1, den, 14, 16, type='fox', den=den, vx=0.0, state='hide',
+                                         active=False, t=30 + (x * 13) % 60, grace=0, chain=0))
+            elif kind == 'gull':
+                if x <= skip_to:
+                    continue
+                self.enemies.append(Body(x * T, y * T, 16, 12, type='gull', state='fly', active=False,
+                                         t=GULL_EVERY // 2, grace=0, chain=0))
+            elif kind in ('wisps', 'wisps_ccw'):
+                self.hazards.append(Wisps(x * T + T / 2, y * T + T / 2, 1 if kind == 'wisps' else -1, (x * 0.9) % TAU))
+            elif kind == 'platform_fall':
+                self.platforms.append(Body(x * T, y * T, 48, 8, axis='fall', ox=x * T, oy=y * T, dx=0.0, dy=0.0,
+                                           state='still', t=0))
             elif kind == 'salmon':
                 if x <= skip_to:
                     continue
@@ -148,7 +224,7 @@ class World:
                                          oy=y * T + 2, t=x * 23, grace=0, chain=0))
             elif kind in ('platform_h', 'platform_v'):
                 self.platforms.append(Body(x * T, y * T, 48, 8, axis='x' if kind == 'platform_h' else 'y',
-                                           ox=x * T, oy=y * T, phase=x * 0.7, dx=0.0, dy=0.0))
+                                           ox=x * T, oy=y * T, phase=x * 0.7, dx=0.0, dy=0.0, state='move'))
             elif kind == 'icicle':
                 self.hazards.append(Body(x * T + 4, y * T, 8, 14, kind='icicle', state='hang', t=0))
             elif kind == 'boss':
@@ -156,8 +232,25 @@ class World:
                 self.boss = bosses.make(level.boss, x * T, (y + 1) * T)
         return mi
 
+    @staticmethod
+    def harden(rows):
+        """The second round: every second power-up box (left to right) holds only a gem."""
+        n = 0
+        for tx in range(len(rows[0])):
+            for ty in range(ROWS):
+                if rows[ty][tx] == 'P':
+                    if n % 2:
+                        rows[ty][tx] = '?'
+                    n += 1
+        return rows
+
+    def hittable(self, e):
+        """Can a snowball, a kicked shell or a bumped block knock this enemy out?"""
+        return e.active and not e.dead and e.state not in ('flip', 'wait', 'hide')
+
     # ---------- the bonus room ----------
-    AREA = ('L', 'rows', 'enemies', 'platforms', 'mittens', 'springs', 'hazards', 'items', 'multi', 'bumps')
+    AREA = ('L', 'rows', 'enemies', 'platforms', 'mittens', 'springs', 'hazards', 'items', 'multi', 'bumps',
+            'vines', 'cannons')
     HATCH_T = 30            # frames to sink into a hatch or rise out of one
     FADE_T = 20             # frames to fade to black, and back
 
@@ -180,6 +273,7 @@ class World:
         self.left_ground()
         P = self.P
         P.vx = P.vy = 0
+        P.climb = False
         if P.crouch:
             P.crouch = False
             self.set_height(21)
@@ -193,11 +287,18 @@ class World:
 
     def try_hatch(self, p, inp):
         """Down on a hatch (not the exit one) takes Dag into the bonus room."""
-        if not (inp.down and p.on and self.area == 'main' and self.other):
+        if not (inp.down and p.on and self.area == 'main' and (self.other or self.L.warp)):
             return False
         ty = int(round(p.y + p.h) // T)
         tx = int((p.x + p.w / 2) // T)
-        if not (0 <= ty < ROWS and 0 <= tx < self.L.len and self.rows[ty][tx] == 'K' and tx != self.L.exit):
+        if not (0 <= ty < ROWS and 0 <= tx < self.L.len):
+            return False
+        c = self.rows[ty][tx]
+        if c == 'Z' and self.L.warp:
+            self.warping = True
+            world = self.L.warp.split('-')[0]
+            self.events.append(('banner', f'TROLL TUNNEL TO WORLD {world}!'))
+        elif not (c == 'K' and tx != self.L.exit):
             return False
         p.x = tx * T + (T - p.w) / 2
         p.vx = 0
@@ -237,7 +338,14 @@ class World:
             P.y += P.h / self.HATCH_T
             if t >= self.HATCH_T:
                 self.trans, self.trans_t = 'dark', 0
+        elif self.trans == 'climb':
+            P.y -= CLIMB                        # climbing on up, out of sight
+            if t >= 24:
+                self.trans, self.trans_t = 'dark', 0
         elif self.trans == 'dark':
+            if t >= self.FADE_T and self.warping:
+                self.state, self.result = 'warp', 'warp'
+                return
             if t >= self.FADE_T:
                 self.swap_area()
                 if self.area == 'room':
@@ -245,6 +353,12 @@ class World:
                     P.x = col * T + (T - P.w) / 2
                     P.y = self.ground_at(col) - P.h
                     P.on = True
+                elif self.sky:
+                    col = self.L.sky_exit       # dropping back down out of the sky
+                    P.x = col * T + (T - P.w) / 2
+                    P.y = -P.h - 4
+                    P.on = False
+                    P.inv = max(P.inv, 60)      # nothing hurts him the moment he lands
                 else:
                     col = self.L.exit
                     P.x = col * T + (T - P.w) / 2
@@ -255,8 +369,9 @@ class World:
                 self.trans, self.trans_t = 'light', 0
         elif self.trans == 'light':
             if t >= self.FADE_T:
-                self.trans, self.trans_t = ('up' if self.area == 'main' else None), 0
-                if self.area == 'main':
+                up = self.area == 'main' and not self.sky
+                self.trans, self.trans_t = ('up' if up else None), 0
+                if up:
                     self.sfx('hatch')
         elif self.trans == 'up':
             P.y -= P.h / self.HATCH_T
@@ -269,7 +384,7 @@ class World:
     def new_player(self, tx, size):
         h = 21 if size else 14
         return Body(tx * T + 2, 13 * T - h, 12, h, face=1, size=size, inv=0, anim=0.0, skid=False, freeze=0,
-                    hidden=False, star=0, crouch=False)
+                    hidden=False, star=0, crouch=False, climb=False, unclimb=0)
 
     def sfx(self, name):
         self.events.append(('sfx', name))
@@ -408,6 +523,10 @@ class World:
             rows[ty][tx] = 'U'
             self.items.append(Body(tx * T + 1, ty * T + 1, 14, 14, type='star', rise=16))
             self.sfx('appear')
+        elif c == 'V':
+            rows[ty][tx] = 'U'
+            self.vines.append(Body(tx * T + 4, ty * T, 8, 0, top=ty * T, bottom=ty * T, grow=True))
+            self.sfx('vine')
         elif c == 'B':
             if self.P.size > 0:
                 rows[ty][tx] = ' '
@@ -423,7 +542,7 @@ class World:
         if rows[ty][tx] != ' ':
             self.bumps[key] = 8
         for e in self.enemies:
-            if e.active and e.state not in ('flip', 'wait') and e.x + e.w > tx * T and e.x < tx * T + T and abs(e.y + e.h - ty * T) < 4:
+            if self.hittable(e) and e.x + e.w > tx * T and e.x < tx * T + T and abs(e.y + e.h - ty * T) < 4:
                 self.flip_kill(e)
         for it in self.items:
             if it.rise <= 0 and it.x + it.w > tx * T and it.x < tx * T + T and abs(it.y + it.h - ty * T) < 4:
@@ -463,9 +582,11 @@ class World:
         self.state = 'dying'
         self.run['size'] = 0
         p.crouch = False
+        p.climb = False
         self.set_height(14)
         p.size = 0
         p.star = 0
+        self.warping = False
         self.trans, self.trans_t = None, 0      # out of time mid-hatch: no fade left behind
         p.vx = 0
         p.vy = 0 if pit else -6.5
@@ -507,6 +628,9 @@ class World:
         slip = p.on and self.on_ice(p)
         acc = (0.04 if slip else 0.11 if run else 0.08) if p.on else 0.07
         if self.try_hatch(p, inp):
+            return
+        if self.update_climb(p, inp):
+            self.player_tail(p)
             return
         wet = self.in_water(p)
         if wet:
@@ -610,6 +734,11 @@ class World:
             self.trans, self.trans_t = 'dark', 0
             self.sfx('door')
             return
+        self.player_tail(p)
+
+    def player_tail(self, p):
+        """What happens to Dag whatever he is doing: picking things up, timers, the pit, the
+        checkpoint and the flag."""
         # gems
         for ty in range(int(p.y // T), int((p.y + p.h - 1) // T) + 1):
             for tx in range(int(p.x // T), int((p.x + p.w - 1) // T) + 1):
@@ -646,6 +775,72 @@ class World:
             self.events.append(('checkpoint',))
         if self.L.flag and p.x + p.w >= self.L.flag * T + 7 and self.state == 'play':
             self.start_flag()
+
+    # ---------- vines ----------
+    def vine_at(self, p):
+        for v in self.vines:
+            if v.x - 4 < p.x + p.w / 2 < v.x + v.w + 4 and p.y < v.bottom and p.y + p.h > v.top:
+                return v
+        return None
+
+    def update_climb(self, p, inp):
+        """Climbing a vine: Up or Down grabs it; a jump lets go. True while he is on it."""
+        if p.unclimb > 0:
+            p.unclimb -= 1          # just let go: don't grab the vine again straight away
+        v = self.vine_at(p)
+        if not v or self.in_water(p):
+            p.climb = False
+            return False
+        if not p.climb:
+            if p.unclimb or not (inp.up or (inp.down and not p.on)):
+                return False
+            p.climb = True
+            if p.crouch and self.headroom(p, 21):
+                p.crouch = False
+                self.set_height(21)
+        self.left_ground()
+        self.riding = None
+        if inp.left:
+            p.face = -1
+        elif inp.right:
+            p.face = 1
+        if inp.jump_pressed and not inp.up or inp.a_pressed:
+            # let go with a jump, pushed a little the way he faces if he leans that way
+            p.climb = False
+            p.unclimb = 20
+            p.vy = -4.6
+            p.vx = 1.4 * p.face if (inp.left or inp.right) else 0.0
+            p.on = False
+            self.sfx('jump')
+            return False
+        p.vx = 0.0
+        p.x += (v.x + v.w / 2 - p.w / 2 - p.x) * 0.5          # hug the vine
+        p.vy = ((1 if inp.down else 0) - (1 if inp.up else 0)) * CLIMB
+        p.y += p.vy
+        p.anim += abs(p.vy) * 0.12
+        p.on = False
+        if p.y + p.h >= v.bottom:
+            # at the foot of the vine: standing on the box it grew from
+            p.y = v.bottom - p.h
+            if inp.down:
+                p.climb = False
+                p.on = True
+                p.vy = 0.0
+                return False
+        top = v.top - p.h / 2
+        if p.y < top:
+            p.y = top
+            if v.top <= 0 and self.sky and self.area == 'main' and not v.grow:
+                self.trans, self.trans_t = 'climb', 0
+                self.sfx('hatch')
+        return True
+
+    def update_vines(self):
+        for v in self.vines:
+            if v.grow:
+                v.top = max(0, v.top - 2)
+                v.grow = v.top > 0
+            v.y, v.h = v.top, v.bottom - v.top
 
     def find_hidden_box(self, p, top_before):
         """A hidden box (H) is found by jumping up into it from underneath."""
@@ -689,6 +884,8 @@ class World:
         if p.vy < 0:
             return
         for pl in self.platforms:
+            if getattr(pl, 'state', None) == 'gone':
+                continue
             if p.x + p.w > pl.x and p.x < pl.x + pl.w and bottom_before <= pl.y + 1 and p.y + p.h >= pl.y:
                 p.y = pl.y - p.h
                 p.vy = 0
@@ -696,12 +893,91 @@ class World:
                 self.riding = pl
                 return
 
+    PLANK_BACK = 240    # frames before a fallen plank comes back
+    ROPE_TOP = 3 * T    # a balance lift's rope snaps when a plank is hauled up to here (under the HUD)
+
     def update_platforms(self):
         for pl in self.platforms:
+            if pl.axis == 'fall':
+                self.update_falling(pl)
+                continue
+            if pl.axis == 'pair':
+                if pl.lead:
+                    self.update_pair(pl)
+                continue
             k = math.sin(self.frame * TAU / 240 + pl.phase) * 40
             nx, ny = (pl.ox + k, pl.oy) if pl.axis == 'x' else (pl.ox, pl.oy + k)
             pl.dx, pl.dy = nx - pl.x, ny - pl.y
             pl.x, pl.y = nx, ny
+
+    def plank_fall(self, pl):
+        pl.vy = min(pl.vy + 0.15, 4.0)
+        pl.dy = pl.vy
+        pl.y += pl.vy
+
+    def home_clear(self, *planks):
+        """Is Dag out of the way of these planks' home spots, so they can come back?"""
+        return not any(self.P.overlaps(Body(pl.ox, pl.oy - 4, pl.w, pl.h + 4)) for pl in planks)
+
+    def update_falling(self, pl):
+        """A plank that drops soon after Dag lands on it, and later comes back."""
+        pl.dx = pl.dy = 0.0
+        if pl.state == 'still':
+            if self.riding is pl:
+                pl.state, pl.t = 'shake', 18
+                self.sfx('creak')
+        elif pl.state == 'shake':
+            pl.t -= 1
+            if pl.t <= 0:
+                pl.state, pl.vy = 'fall', 0.0
+        elif pl.state == 'fall':
+            self.plank_fall(pl)
+            if pl.y > H + 16:
+                pl.state, pl.t = 'gone', self.PLANK_BACK
+        elif pl.state == 'gone':
+            pl.t -= 1
+            if pl.t <= 0:
+                if self.home_clear(pl):
+                    pl.x, pl.y, pl.vy, pl.state = pl.ox, pl.oy, 0.0, 'still'
+                else:
+                    pl.t = 10
+
+    def update_pair(self, a):
+        """A balance lift: Dag's weight on one plank lowers it and hauls the other up. If a plank
+        reaches the pulleys the rope snaps, and both fall (and come back later)."""
+        b = a.mate
+        a.dx = b.dx = 0.0
+        if a.state == 'rope':
+            load = (1 if self.riding is a else 0) - (1 if self.riding is b else 0)
+            if load:
+                a.v = max(-1.5, min(1.5, a.v + 0.06 * load))
+            else:
+                a.v *= 0.9
+                if abs(a.v) < 0.02:
+                    a.v = 0.0
+            a.dy, b.dy = a.v, -a.v
+            a.y += a.v
+            b.y -= a.v
+            if min(a.y, b.y) <= self.ROPE_TOP:
+                a.state = 'fall'
+                a.vy = b.vy = 0.0
+                self.sfx('snap')
+        elif a.state == 'fall':
+            self.plank_fall(a)
+            self.plank_fall(b)
+            if a.y > H + 16 and b.y > H + 16:
+                a.state, a.t = 'gone', self.PLANK_BACK
+        elif a.state == 'gone':
+            a.t -= 1
+            if a.t <= 0:
+                if self.home_clear(a, b):
+                    for pl in (a, b):
+                        pl.x, pl.y, pl.vy = pl.ox, pl.oy, 0.0
+                    a.v = 0.0
+                    a.state = 'rope'
+                else:
+                    a.t = 10
+        b.state = a.state
 
     # ---------- everything else ----------
     def update_enemies(self, inp):
@@ -712,6 +988,9 @@ class World:
                     e.active = True
                 else:
                     continue
+            if e.type == 'fish' and e.state == 'fly' and not self.cam - 64 < e.x < self.cam + W + 64:
+                e.dead = True           # a fish that has flown off the screen is gone
+                continue
             # Dag can walk back, so enemies are never thrown away for being behind him:
             # anything well off either side of the screen just waits where it is
             if e.state != 'flip' and not self.cam - 96 < e.x < self.cam + W + 96:
@@ -733,6 +1012,11 @@ class World:
                 if self.state == 'play' and P.overlaps(e):
                     self.touch_enemy(e, inp)
                 continue
+            if e.type in ('fox', 'fish', 'gull'):
+                getattr(self, 'update_' + e.type)(e)
+                if not e.dead and e.state != 'hide' and self.state == 'play' and P.overlaps(e):
+                    self.touch_enemy(e, inp)
+                continue
             if e.type == 'jelly':
                 # bobs from where it was placed up to three tiles higher, and back
                 e.t += 1
@@ -748,6 +1032,8 @@ class World:
                     self.sfx('bump')
             e.y += e.vy
             self.collide_y(e)
+            if getattr(e, 'wings', False) and e.on and e.state == 'walk':
+                e.vy = -4.8             # a winged lemming hops along
             if e.y > H + 32:
                 e.dead = True
             if e.grace > 0:
@@ -756,10 +1042,10 @@ class World:
                 e.t -= 1
                 if e.t <= 0:
                     e.state = 'walk'
-                    e.vx = -0.5 if e.x > P.x else 0.5
+                    e.vx = (-0.5 if e.x > P.x else 0.5) * self.pace
             if e.state == 'kicked':
                 for o in self.enemies:
-                    if o is not e and o.active and o.state not in ('flip', 'wait') and not o.dead and e.overlaps(o):
+                    if o is not e and self.hittable(o) and e.overlaps(o):
                         self.flip_kill(o, 0)
                         self.award(SHELL_POINTS, e.chain, o.x, o.y)
                         e.chain += 1
@@ -784,6 +1070,87 @@ class World:
                     if b.state == 'walk':
                         b.vx = -abs(b.vx)
         self.enemies = [e for e in en if not e.dead]
+
+    def update_fox(self, e):
+        """An arctic fox pops out of its den, looks round, and goes back down. It never comes
+        out while Dag is right by the den, so he can always wait for his moment."""
+        e.t -= self.pace
+        top = e.den - e.h
+        if e.state == 'hide':
+            e.y = e.den
+            if e.t <= 0:
+                P = self.P
+                if abs(P.x + P.w / 2 - (e.x + e.w / 2)) < 24:
+                    e.t = 10
+                else:
+                    e.state, e.t = 'rise', FOX_RISE
+        elif e.state == 'rise':
+            e.y = e.den - e.h * min(1.0, 1 - e.t / FOX_RISE)
+            if e.t <= 0:
+                e.state, e.t, e.y = 'up', FOX_UP, top
+        elif e.state == 'up':
+            e.y = top
+            if e.t <= 0:
+                e.state, e.t = 'sink', FOX_RISE
+        elif e.state == 'sink':
+            e.y = top + e.h * min(1.0, 1 - e.t / FOX_RISE)
+            if e.t <= 0:
+                e.state, e.t, e.y = 'hide', FOX_DOWN, e.den
+
+    def update_fish(self, e):
+        """A dried cod from a cannon flies straight on, through anything."""
+        e.x += e.vx
+
+    def update_gull(self, e):
+        """A herring gull follows Dag along the top of the screen, throwing sea urchins, until
+        he nears the flag."""
+        P = self.P
+        if e.state == 'leave':
+            e.y -= 1.2
+            e.x += 0.6
+            if e.y < -40:
+                e.dead = True
+            return
+        if self.L.flag and P.x > (self.L.flag - 12) * T:
+            e.state = 'leave'
+            return
+        target = P.x + P.w / 2 - e.w / 2 + math.sin(self.frame * TAU / 200) * 56
+        sp = 2.4 * self.pace
+        e.vx = max(-sp, min(sp, (target - e.x) * 0.05))
+        e.x += e.vx
+        e.y += (2 * T + math.sin(self.frame * 0.05) * 4 - e.y) * 0.1
+        e.t -= self.pace
+        if e.t <= 0:
+            e.t = GULL_EVERY
+            near = [o for o in self.enemies if o.type == 'urchin' and self.cam - 96 < o.x < self.cam + W + 96]
+            if len(near) < 3:                   # urchins left far behind don't count
+                d = 1 if P.x > e.x else -1
+                self.enemies.append(Body(e.x + 1, e.y + e.h, 14, 14, type='urchin', vx=0.6 * d * self.pace, vy=-3.0,
+                                         state='walk', active=True, t=0, grace=0, chain=0, wings=False))
+                self.sfx('squawk')
+
+    def update_cannons(self):
+        """Cannons on screen fire a dried cod toward Dag every few seconds, but never at point
+        blank (so he can always get past), and never more than two at a time."""
+        P = self.P
+        for c in self.cannons:
+            c.shots = [f for f in c.shots if not f.dead]
+            if not self.cam - T < c.x < self.cam + W:
+                continue
+            c.t -= self.pace
+            if c.t > 0:
+                continue
+            c.t = FISH_EVERY
+            dx = P.x + P.w / 2 - (c.x + T / 2)
+            if abs(dx) < 2.5 * T or len(c.shots) >= 2:
+                continue
+            d = 1 if dx > 0 else -1
+            f = Body(c.x + (T if d > 0 else -14), c.y + 3, 14, 10, type='fish', state='fly', vx=1.3 * d * self.pace,
+                     active=True, t=0, grace=0, chain=0)
+            self.enemies.append(f)
+            c.shots.append(f)
+            self.sfx('boom')
+            self.parts.append(Body(c.x + T / 2 + d * 10, c.y + 8, 0, 0, k='puff', t=10))
 
     def in_water(self, e):
         """Is the middle of this body under the water?"""
@@ -847,14 +1214,25 @@ class World:
             else:
                 self.hurt()
             return
-        if e.type == 'hedgehog':
-            self.hurt()
+        if e.type in ('hedgehog', 'fox', 'urchin'):
+            self.hurt()                 # spiky or snapping: never stomp these
+            return
+        if e.type in ('fish', 'gull'):
+            if stomp:
+                self.bounce(inp, e.x, e.y)
+                self.sfx('stomp')
+                e.state, e.vx, e.vy = 'flip', 0, 0     # it tumbles out of the air
+            else:
+                self.hurt()
             return
         if e.state == 'walk':
             if stomp:
                 self.bounce(inp, e.x, e.y)
                 self.sfx('stomp')
-                if e.type == 'lemming':
+                if getattr(e, 'wings', False):
+                    e.wings = False             # the first stomp knocks its wings off
+                    e.vy = 0
+                elif e.type == 'lemming':
                     e.state = 'flat'
                     e.t = 30
                 else:
@@ -963,6 +1341,8 @@ class World:
             if not f.on and f.vy > 0:
                 # moving platforms are ground to bounce on too
                 for pl in self.platforms:
+                    if getattr(pl, 'state', None) == 'gone':
+                        continue
                     if f.x + f.w > pl.x and f.x < pl.x + pl.w and bottom <= pl.y + 1 and f.y + f.h >= pl.y:
                         f.y = pl.y - f.h
                         f.on = True
@@ -979,7 +1359,7 @@ class World:
             if f.x < self.cam - 16 or f.x > self.cam + W + 16 or f.y > H:
                 f.dead = True
             for e in self.enemies:
-                if not f.dead and e.active and e.state not in ('flip', 'wait') and f.overlaps(e):
+                if not f.dead and self.hittable(e) and f.overlaps(e):
                     self.flip_kill(e)
                     self.snowball_done(f)
             if not f.dead and self.boss and self.boss.vulnerable() and f.overlaps(self.boss):
@@ -1104,12 +1484,15 @@ class World:
         P = self.P
         self.state = 'flag'
         self.flag_phase = 0
+        P.climb = False
         if P.crouch:
             P.crouch = False
             self.set_height(21)
         P.vx = P.vy = 0
         P.x = self.L.flag * T + 8 - P.w
         P.face = 1
+        d = self.time % 10
+        self.fireworks = d if d in (1, 3, 6) else 0     # the clock's last digit: a secret reward
         h = 12 * T - (P.y + P.h)
         pts = 5000 if h > 150 else 2000 if h > 110 else 800 if h > 70 else 400 if h > 35 else 100
         self.add_score(pts, P.x + 14, P.y)
@@ -1152,8 +1535,23 @@ class World:
                 if self.frame % 3 == 0:
                     self.sfx('tick')
             else:
-                self.flag_phase = 4
-                self.flag_t = 90
+                self.flag_phase = 5 if self.fireworks else 4
+                self.flag_t = 20 if self.fireworks else 90
+        elif self.flag_phase == 5:
+            # fireworks over the hut, one at a time
+            self.flag_t -= 1
+            if self.flag_t <= 0:
+                if self.fireworks:
+                    self.fireworks -= 1
+                    x = self.L.hut * T + 48 + self.rand.uniform(-50, 50)
+                    y = self.rand.uniform(30, 90)
+                    self.parts.append(Body(x, y, 0, 0, k='firework', t=50, col=self.rand.randrange(4)))
+                    self.add_score(FIREWORK_POINTS, x - 8, y + 12)
+                    self.sfx('boom')
+                    self.flag_t = 32
+                else:
+                    self.flag_phase = 4
+                    self.flag_t = 60
         elif self.flag_phase == 4:
             self.flag_t -= 1
             if self.flag_t <= 0:
@@ -1163,6 +1561,7 @@ class World:
 
     def boss_beaten(self):
         self.state = 'won'
+        self.P.climb = False
         self.won_t = 200
         self.hazards = [h for h in self.hazards if h.kind == 'icicle' and h.state == 'hang']
         self.add_score(5000, self.boss.x, self.boss.y)
@@ -1188,8 +1587,10 @@ class World:
                 self.update_parts()
                 return
             self.update_platforms()
+            self.update_vines()
             self.update_player(inp)
             if self.state in ('play', 'dying'):
+                self.update_cannons()
                 self.update_enemies(inp)
                 self.update_items()
                 self.update_snowballs()

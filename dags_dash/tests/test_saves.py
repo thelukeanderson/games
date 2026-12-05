@@ -59,6 +59,18 @@ class Slots(unittest.TestCase):
         s = saves.tidy(raw)
         self.assertEqual(s['checkpoints'], {'1-2': [0, 2]}, 'only open, non-boss levels with real mittens')
 
+    def test_an_old_save_follows_the_mittens_that_moved_into_sky_gardens(self):
+        from game import level as level_mod
+        old = dict(saves.new_slot(), version=2, cleared=list(campaign.ORDER[:12]),
+                   mittens={'1-3': [1], '4-1': [0, 2], '1-1': [1]}, at='1-1')
+        s = saves.tidy(old)
+        self.assertEqual(s['mittens']['1-3'], [2], "1-3's middle mitten is now the sky's, number 2")
+        self.assertEqual(s['mittens']['4-1'], [1, 2])
+        self.assertEqual(s['mittens']['1-1'], [1], 'other levels are untouched')
+        self.assertEqual(saves.tidy(dict(s))['mittens']['1-3'], [2], 'a save made now is not moved again')
+        L = level_mod.load('1-3')
+        self.assertEqual(len(L.mittens()) + len(L.room.mittens()), 3)
+
     def test_an_old_save_forgets_what_it_knew_of_the_replaced_3_3(self):
         old = dict(saves.new_slot(), version=1, cleared=list(campaign.ORDER[:9]),
                    mittens={'3-3': [1, 2], '3-2': [0]}, best={'3-3': 900, '3-2': 50}, at='3-3')

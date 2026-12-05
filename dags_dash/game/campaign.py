@@ -25,9 +25,18 @@ def is_boss(level_id):
     return level_id.endswith('-B')
 
 
-def unlocked(cleared, level_id):
+def unlocked(cleared, level_id, opened=()):
+    """Is a level open: the one before it cleared, or opened by a secret shortcut?"""
     i = ORDER.index(level_id)
-    return i == 0 or ORDER[i - 1] in cleared
+    return i == 0 or ORDER[i - 1] in cleared or level_id in opened
+
+
+def furthest_open(cleared, opened=()):
+    """The index in ORDER of the furthest level that is open."""
+    return max(i for i, lid in enumerate(ORDER) if unlocked(cleared, lid, opened))
+
+
+FIRSTS = [w.levels[0] for w in WORLDS]      # where a shortcut may lead
 
 
 def next_level(level_id):
