@@ -11,6 +11,7 @@ import pygame
 from . import campaign, level as level_mod, looks, saves
 from .looks import UI
 from .consts import H, T, W
+from .render import frame_of
 from .world import World
 
 TAU = math.pi * 2
@@ -238,7 +239,10 @@ class SlotScene(Scene):
                 w = campaign.world_of(s['at'])
                 done = len(s['cleared'])
                 r.text(surf, f'WORLD {w.num}  {w.name.upper()}', 50, y + 20, (255, 255, 255), size=9)
-                r.text(surf, f'{done}/{len(campaign.ORDER)} CLEARED    LIVES {s["lives"]}', 50, y + 32, UI.DIM, size=7)
+                rnd = '    ROUND 2' if s['round'] == 2 else ''
+                r.text(surf, f'{done}/{len(campaign.ORDER)} CLEARED    LIVES {s["lives"]}{rnd}', 50, y + 32, UI.DIM, size=7)
+                if s['won']:
+                    r.sprite(surf, 'star', frame_of(self.game.frame * 0.15, 8), 218, y + 30)
                 r.sprite(surf, 'mitten', 0, 238, y + 26)
                 r.text(surf, f'{saves.mitten_count(s)}', 248, y + 20, (255, 255, 255), size=10)
             if on and self.mode != 'pick':
@@ -316,10 +320,14 @@ class MapScene(Scene):
                 self.anim += 0.25
         else:
             i = campaign.ORDER.index(self.at)
-            if c.held('RIGHT') and i + 1 < len(campaign.ORDER) and campaign.unlocked(slot['cleared'], campaign.ORDER[i + 1]):
+            # Dag can walk as far as the furthest open level (a shortcut may have skipped some),
+            # but a locked level can't be started
+            if c.held('RIGHT') and i < campaign.furthest_open(slot['cleared'], slot['opened']):
                 self.walk_to(campaign.ORDER[i + 1])
             elif c.held('LEFT') and i > 0:
                 self.walk_to(campaign.ORDER[i - 1])
+            elif c.confirm() and not campaign.unlocked(slot['cleared'], self.at, slot['opened']):
+                self.sfx('bump')
             elif c.confirm():
                 self.sfx('menu_ok')
                 self.game.save_slot()
@@ -361,7 +369,7 @@ class MapScene(Scene):
         order = campaign.ORDER
         for a, b in zip(order, order[1:]):
             (ax, ay), (bx, by) = node_pos(a), node_pos(b)
-            open_ = campaign.unlocked(slot['cleared'], b)
+            open_ = campaign.unlocked(slot['cleared'], b, slot['opened'])
             n = int(math.hypot(bx - ax, by - ay) / 7)
             for j in range(1, n):
                 x, y = ax + (bx - ax) * j / n - cam, ay + (by - ay) * j / n
@@ -376,7 +384,7 @@ class MapScene(Scene):
                 continue
             boss = campaign.is_boss(lid)
             done = lid in slot['cleared']
-            open_ = campaign.unlocked(slot['cleared'], lid)
+            open_ = campaign.unlocked(slot['cleared'], lid, slot['opened'])
             rad = 9 if boss else 6.5
             if lid == self.popped and self.pop_t:
                 rad *= 1 + math.sin(self.pop_t / 50 * math.pi) * 0.6
@@ -418,8 +426,12 @@ class MapScene(Scene):
         r.text(surf, campaign.title(lid) if not self.target else '…', 12, 8, UI.GOLD, size=11)
         if lid in slot['cleared']:
             r.text(surf, 'BEST ' + str(slot['best'].get(lid, 0)).rjust(6, '0'), 12, 21, UI.SOFT, size=6.5)
+        elif not campaign.unlocked(slot['cleared'], lid, slot['opened']):
+            r.text(surf, 'LOCKED', 12, 21, UI.SOFT, size=6.5)
         else:
             r.text(surf, 'BOSS' if campaign.is_boss(lid) else 'NOT CLEARED YET', 12, 21, UI.SOFT, size=6.5)
+        if slot['round'] == 2:
+            r.text(surf, 'ROUND 2', 150, 21, UI.GOLD, size=6.5)
         r.text(surf, f'LIVES {slot["lives"]}', 196, 9, (255, 255, 255), size=8)
         r.sprite(surf, 'mitten', 0, 258, 14)
         r.text(surf, f'{saves.mitten_count(slot)}/{campaign.MITTENS_PER_LEVEL * 20}', 266, 9, (255, 255, 255), size=8)
@@ -455,6 +467,8 @@ class CardScene(Scene):
         else:
             r.text(surf, 'WORLD ' + self.L.name, W / 2, 74, (255, 255, 255), 'center', 22)
         r.text(surf, w.name.upper() + '  ·  ' + w.norsk, W / 2, 108, UI.DIM, 'center', 10)
+        if self.game.slot['round'] == 2:
+            r.text(surf, 'ROUND 2', W / 2, 40, UI.GOLD, 'center', 10)
         if not boss:
             found = set(self.game.slot['mittens'].get(self.level_id, [])) | set(self.taken)
             mitten_row(surf, r, found, W / 2, 124)
@@ -474,7 +488,7 @@ class PlayScene(Scene):
         # Dag came in with: quitting or restarting the level puts it back, so nothing is gained
         # from an attempt that was given up
         self.carried = saves.carried(slot)
-        self.world = World(L, slot, from_checkpoint, slot['mittens'].get(L.id, []), taken)
+        self.world = World(L, slot, from_checkpoint, slot['mittens'].get(L.id, []), taken, hard=slot['round'] == 2)
         self.banner = None
         self.banner_t = 0
 
@@ -491,7 +505,7 @@ class PlayScene(Scene):
             name = 'underwater'
         else:
             name = cw.theme if cw else self.L.theme
-        return name + '_fast' if w.hurry and self.L.time > 100 else name
+        return name + '_fast' if w.hurry and w.start_time > 100 else name
 
     def enter(self):
         self.game.audio.music(self.song())
@@ -537,6 +551,10 @@ class PlayScene(Scene):
             slot = self.game.slot
             saves.record_clear(slot, self.L.id, w.level_score, sorted(w.mittens_found))
             slot['at'] = self.L.id
+            if self.L.id == campaign.ORDER[-1]:
+                saves.record_win(slot)
+        elif w.result == 'warp':
+            saves.record_warp(self.game.slot, self.L.id, w.level_score, sorted(w.mittens_found), self.L.warp)
         else:
             self.abandon()
 
@@ -572,6 +590,8 @@ class PlayScene(Scene):
             self.died()
         elif w.result == 'cleared':
             self.cleared()
+        elif w.result == 'warp':
+            self.warped()
 
     def died(self):
         g = self.game
@@ -593,9 +613,18 @@ class PlayScene(Scene):
         slot['at'] = lid
         g.save_slot()
         if lid == campaign.ORDER[-1]:
+            saves.record_win(slot)
+            g.save_slot()
             g.replace(EndingScene(g))
         else:
             g.replace(MapScene(g, lid, first))
+
+    def warped(self):
+        """Down a troll tunnel: this level counts as cleared, and the tunnel's world opens."""
+        g = self.game
+        saves.record_warp(g.slot, self.L.id, self.world.level_score, sorted(self.world.mittens_found), self.L.warp)
+        g.save_slot()
+        g.replace(CardScene(g, self.L.warp))
 
     def draw(self, surf):
         self.r.draw_world(surf, self.world)
@@ -651,6 +680,8 @@ class PauseScene(Scene):
         r = self.r
         w = self.play.world
         r.text(surf, 'PAUSED', W / 2, 50, (255, 255, 255), 'center', 22)
+        if w.hard:
+            r.text(surf, 'ROUND 2', W / 2, 30, UI.GOLD, 'center', 8)
         if w.mitten_count:
             mitten_row(surf, r, w.mittens_found | w.mittens_known, W / 2, 84, w.mittens_found)
         self.menu.draw(surf, 104, 18, 11)
@@ -816,7 +847,14 @@ class EndingScene(Scene):
     def update(self):
         super().update()
         if self.t > 120 and self.c.confirm():
-            self.game.replace(TitleScene(self.game))
+            g = self.game
+            if g.slot['round'] == 1:
+                # on to the harder second round, on the same save
+                saves.start_round_two(g.slot)
+                g.save_slot()
+                g.replace(MapScene(g))
+            else:
+                g.replace(TitleScene(g))
 
     def draw(self, surf):
         self.backdrop(surf)
@@ -831,5 +869,9 @@ class EndingScene(Scene):
         r.text(surf, f'TIME PLAYED  {mins // 60}h {mins % 60:02d}m', W / 2, 110, UI.DIM, 'center', 9)
         hop = abs(math.sin(self.game.frame * 0.08)) * 14
         r.sprite(surf, 'hero_card_jump' if hop > 2 else 'hero_card_stand', self.game.frame // 6, W / 2, 186 - hop)
+        if slot['round'] == 1:
+            r.text(surf, 'A HARDER ROUND AWAITS', W / 2, 128, UI.GOLD, 'center', 10)
+        else:
+            r.text(surf, 'BOTH ROUNDS DONE. A TRUE HERO OF THE NORTH!', W / 2, 128, UI.GOLD, 'center', 9)
         if self.t > 120 and self.game.frame % 60 < 40:
             r.text(surf, 'PRESS A', W / 2, 206, UI.ORANGE, 'center', 9)

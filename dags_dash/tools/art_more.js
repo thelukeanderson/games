@@ -262,6 +262,158 @@ function drawJelly(g,k){
   g.fillStyle='rgba(160,40,30,.55)';for(const x of [-3,0,3]){ell(g,x,-0.6,0.9,0.6);g.fill()}
 }
 
+
+/* ---------- the second batch of classics ---------- */
+// an arctic fox (fjellrev) in its white winter coat, facing right, feet at (0,0); k turns its head
+function drawFox(g,k){
+  const look=Math.sin(k)*0.8;
+  // bushy tail curled behind
+  g.beginPath();g.moveTo(-5,-4);g.bezierCurveTo(-11,-3,-11,-10,-7,-11);g.bezierCurveTo(-8,-8,-6,-6,-3,-6);g.closePath();
+  fs(g,grad(g,-10,-11,-4,-4,['#ffffff','#dfe6f0']),OUT,0.45);
+  // body
+  ell(g,0,-5.2,6.2,4.4);fs(g,grad(g,0,-9,0,-1,['#ffffff','#e4eaf2','#c4ccd8']),OUT,0.5);
+  // legs
+  for(const x of [-3.4,2.6]){rrect(g,x,-2.4,2,2.4,0.8);fs(g,'#e8eef4',OUT,0.35)}
+  // head
+  g.save();g.translate(4.6+look*0.4,-9);
+  ell(g,0,0,4,3.4);fs(g,grad(g,0,-3,0,3,['#ffffff','#e0e6ee']),OUT,0.5);
+  // short round ears
+  for(const x of [-2.2,1.2]){poly(g,[[x-1.2,-2.2],[x,-5.2],[x+1.3,-2.2]]);fs(g,'#ffffff',OUT,0.4);
+    poly(g,[[x-0.6,-2.4],[x,-4.2],[x+0.6,-2.4]]);g.fillStyle='#ffc0c8';g.fill()}
+  // snout, nose and eyes
+  ell(g,3.4,0.8,2,1.4);fs(g,'#ffffff',OUT,0.4);ell(g,5.2,0.4,0.8,0.7);g.fillStyle='#1c1030';g.fill();
+  ell(g,0.8+look*0.3,-0.6,0.75,0.95);g.fillStyle='#1c1030';g.fill();ell(g,1+look*0.3,-0.9,0.3,0.3);g.fillStyle='#fff';g.fill();
+  g.restore();
+}
+// the den: a dark hole in the ground with a rim of dug-up earth; its middle at (0,0)
+function drawDen(g){
+  ell(g,0,0.6,8.6,2.6);g.fillStyle='rgba(90,60,30,.85)';g.fill();
+  ell(g,0,0.4,6.6,1.8);g.fillStyle='#1c1010';g.fill();
+  for(const [x,y,r] of [[-7.6,-0.4,1.6],[-5,-1.2,1.2],[5.4,-1.1,1.3],[7.8,-0.3,1.5]]){ell(g,x,y,r,r*0.7);fs(g,'#8a5a30',OUT,0.3)}
+}
+// little white wings for a winged lemming, flapping with phase k; drawn behind the lemming, feet at (0,0)
+function drawWings(g,k){
+  const up=Math.sin(k);
+  for(const side of [-1,1]){g.save();g.translate(-1+side*0.6,-9);g.rotate(-0.4-up*0.6*(side<0?1:0.8));g.scale(side<0?1:0.85,1);
+    g.beginPath();g.moveTo(0,0);g.bezierCurveTo(-3,-7,-9,-7,-10,-3);g.quadraticCurveTo(-7,-3.4,-6.6,-1.4);g.quadraticCurveTo(-4,-2.2,-3.6,0.2);g.closePath();
+    fs(g,grad(g,-9,-7,0,0,['#ffffff','#dde4f0']),OUT,0.45);g.restore()}
+}
+// a tørrfisk cannon: an iron barrel on a stone block, open both ways; a whole tile, feet at (0,0)
+function drawCannon(g){
+  rrect(g,-8,-8,16,8,1);fs(g,grad(g,0,-8,0,0,['#9a9488','#6e685e']),OUT,0.5);
+  g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=0.4;g.beginPath();g.moveTo(-8,-4);g.lineTo(8,-4);g.moveTo(0,-8);g.lineTo(0,-4);g.moveTo(-4,-4);g.lineTo(-4,0);g.moveTo(4,-4);g.lineTo(4,0);g.stroke();
+  rrect(g,-8,-15.4,16,7.8,3.4);fs(g,grad(g,0,-15.4,0,-7.6,['#4a4c58','#24262e','#121318']),OUT,0.55);
+  for(const x of [-4.6,4.6]){g.fillStyle='#c89a3a';g.fillRect(x-0.7,-15.2,1.4,7.4)}
+  for(const x of [-7.6,7.6]){ell(g,x,-11.5,1.2,2.6);g.fillStyle='#050508';g.fill()}
+  ell(g,-2,-13.6,3,0.9);g.fillStyle='rgba(255,255,255,.18)';g.fill();
+}
+// a dried cod (tørrfisk), flat and stiff, nose to the right; centred on (0,0); k wobbles it
+function drawFish(g,k){
+  g.save();g.rotate(Math.sin(k)*0.06);
+  poly(g,[[-6.4,0],[-8.6,-3.4],[-7.6,0],[-8.6,3.4]]);fs(g,'#a8946a',OUT,0.4);
+  g.beginPath();g.moveTo(7.6,0.2);g.bezierCurveTo(5,-3.4,-3,-3.2,-6.6,0);g.bezierCurveTo(-3,3,5,3.4,7.6,0.2);g.closePath();
+  fs(g,grad(g,0,-3,0,3,['#d8c49a','#b89c68','#8e7448']),OUT,0.45);
+  g.strokeStyle='rgba(90,60,30,.5)';g.lineWidth=0.35;for(const x of [-3,-1,1,3]){g.beginPath();g.moveTo(x,-2);g.lineTo(x+0.6,2);g.stroke()}
+  ell(g,5.4,-0.7,0.75,0.75);g.fillStyle='#fff';g.fill();ell(g,5.6,-0.7,0.35,0.35);g.fillStyle='#1c1030';g.fill();
+  g.beginPath();g.moveTo(7.4,0.6);g.lineTo(6.2,1);g.strokeStyle=OUT;g.lineWidth=0.4;g.stroke();
+  g.restore();
+}
+// a herring gull (måke) gliding to the right, wings by phase k; centred on (0,0)
+function drawGull(g,k){
+  const f=Math.sin(k);
+  // far wing
+  g.beginPath();g.moveTo(-1,-1);g.quadraticCurveTo(-4,-5-f*4,-9,-4-f*6);g.quadraticCurveTo(-5,-1-f*2,0,0);g.closePath();fs(g,'#b8c0cc',OUT,0.4);
+  // body
+  g.beginPath();g.moveTo(-9,0.6);g.quadraticCurveTo(-4,-3.6,4,-2.4);g.quadraticCurveTo(7,-2,7,0);g.quadraticCurveTo(2,3,-9,0.6);g.closePath();
+  fs(g,grad(g,0,-3,0,2.6,['#ffffff','#e8ecf2']),OUT,0.45);
+  poly(g,[[-9,0.6],[-11.4,-1.2],[-10.8,1.4]]);fs(g,'#2a2a34',OUT,0.3);
+  // near wing
+  g.beginPath();g.moveTo(-2,-1);g.quadraticCurveTo(0,-6-f*5,-6,-8-f*7);g.lineTo(-9,-7-f*7);g.quadraticCurveTo(-4,-3-f*2,-3,0);g.closePath();
+  fs(g,grad(g,-6,-8,0,0,['#2a2a34','#9aa4b2','#c8d0da']),OUT,0.45);
+  // head, beak with its red spot, eye
+  ell(g,5.4,-2.4,2.4,2.1);fs(g,'#ffffff',OUT,0.4);
+  poly(g,[[7.4,-2.6],[10.6,-1.9],[7.4,-1.2]]);fs(g,'#f6c430',OUT,0.35);ell(g,9,-1.6,0.4,0.35);g.fillStyle='#e03030';g.fill();
+  ell(g,6,-3,0.5,0.5);g.fillStyle='#1c1030';g.fill();
+}
+// a sea urchin (kråkebolle): a purple ball of spines, rolling by phase k; feet at (0,0)
+function drawUrchin(g,k){
+  g.save();g.translate(0,-6.4);g.rotate(k);
+  for(let i=0;i<16;i++){const a=i*TAU/16;g.beginPath();g.moveTo(Math.cos(a)*4.4,Math.sin(a)*4.4);
+    g.lineTo(Math.cos(a+0.08)*7,Math.sin(a+0.08)*7);g.strokeStyle='#3a1848';g.lineWidth=1.2;g.stroke();
+    g.strokeStyle=i%2?'#b070c8':'#8a48a8';g.lineWidth=0.6;g.stroke()}
+  ell(g,0,0,4.8,4.8);fs(g,rgrad(g,-1.4,-1.6,6,['#d6a0e8','#8a48a8','#4a2058']),OUT,0.45);
+  g.restore();
+  ell(g,-1.6,-7.4,0.7,0.85);g.fillStyle='#fff';g.fill();ell(g,1.6,-7.4,0.7,0.85);g.fill();
+  ell(g,-1.4,-7.3,0.35,0.45);g.fillStyle='#1c1030';g.fill();ell(g,1.8,-7.3,0.35,0.45);g.fill();
+}
+// a will-o'-the-wisp (lyktemann): a small flickering flame of cold light; centred on (0,0)
+function drawWisp(g,k){
+  g.fillStyle=rgrad(g,0,0,5,['rgba(190,255,230,.9)','rgba(90,220,200,.45)','rgba(60,180,200,0)']);g.fillRect(-5,-5,10,10);
+  const w=1+Math.sin(k)*0.15;
+  g.beginPath();g.moveTo(0,-3.6*w);g.bezierCurveTo(2.4,-1,2.2,2.2,0,2.4);g.bezierCurveTo(-2.2,2.2,-2.4,-1,0,-3.6*w);g.closePath();
+  fs(g,grad(g,0,-3.6,0,2.4,['#ffffff','#aaffe8','#40d0c0']),null);
+  ell(g,0,0.6,0.9,1.1);g.fillStyle='#ffffff';g.fill();
+}
+// a falling plank: birch boards lashed together, top-left at (0,0), 48 by 8
+function drawPlank(g){
+  for(let i=0;i<4;i++){rrect(g,i*12+0.3,0,11.4,8,1.4);fs(g,grad(g,0,0,0,8,['#e8c890','#c09050','#8a6030']),OUT,0.5);
+    g.strokeStyle='rgba(90,50,20,.35)';g.lineWidth=0.35;g.beginPath();g.moveTo(i*12+2,3);g.lineTo(i*12+10,3.4);g.stroke()}
+  for(const x of [6,42]){g.fillStyle='#6a4a2a';g.fillRect(x-1,0,2,8);g.fillStyle='rgba(255,255,255,.25)';g.fillRect(x-1,0,0.6,8)}
+}
+// a balance-lift plank: a fish crate's slatted lid with a rope ring, top-left at (0,0), 48 by 8
+function drawCratePlank(g){
+  rrect(g,0,0,48,8,1.6);fs(g,grad(g,0,0,0,8,['#d0a060','#a07034','#6e4818']),OUT,0.5);
+  g.fillStyle='rgba(60,30,10,.4)';for(let x=8;x<48;x+=8)g.fillRect(x-0.3,0.6,0.6,6.8);
+  g.fillStyle='rgba(255,255,255,.3)';g.fillRect(1.5,1,45,0.7);
+  ell(g,24,-1,2.4,1.6);g.strokeStyle='#e0d0a0';g.lineWidth=0.9;g.stroke();
+}
+// a pulley wheel; centred on (0,0)
+function drawPulley(g){
+  ell(g,0,0,4.6,4.6);fs(g,rgrad(g,-1,-1,5,['#c8c4bc','#7a766e','#4a4640']),OUT,0.5);
+  ell(g,0,0,1.4,1.4);fs(g,'#2a2620',null);
+}
+// a piece of rowan vine, one tile tall, from (0,0) down to (0,16); leaves on the side v picks
+function drawVine(g,v){
+  g.beginPath();g.moveTo(0,0);g.bezierCurveTo(2,5,-2,11,0,16);g.strokeStyle=OUT;g.lineWidth=2.6;g.stroke();g.strokeStyle='#5a9a3a';g.lineWidth=1.7;g.stroke();
+  const s=v?1:-1;
+  for(const [y,sz] of [[4,1],[11,0.85]]){g.save();g.translate(0,y);g.scale(s,1);
+    // a rowan leaf: little leaflets along a stalk
+    g.beginPath();g.moveTo(0,0);g.lineTo(5.6,-1.4);g.strokeStyle='#3a6a28';g.lineWidth=0.5;g.stroke();
+    for(let i=0;i<3;i++){ell(g,1.6+i*1.9,-0.4-i*0.5,1.3*sz,0.75*sz,-0.5);fs(g,'#7ac04a','#2e5a20',0.3)}
+    g.restore()}
+}
+// the top of the vine: a cluster of red rowan berries; the stem ends at (0,16)
+function drawVineTop(g){
+  g.beginPath();g.moveTo(0,16);g.quadraticCurveTo(-1,8,0,4);g.strokeStyle=OUT;g.lineWidth=2.6;g.stroke();g.strokeStyle='#5a9a3a';g.lineWidth=1.7;g.stroke();
+  for(const [x,y] of [[-2,2],[0,0.6],[2,2],[-1,3.6],[1.2,3.6],[0,2.2]]){ell(g,x,y,1.3,1.3);fs(g,rgrad(g,x-0.4,y-0.4,1.6,['#ff8a6a','#e0301e','#a01810']),OUT,0.3)}
+  ell(g,4,5.4,2,0.9,-0.4);fs(g,'#7ac04a','#2e5a20',0.3);ell(g,-4,6,2,0.9,0.4);fs(g,'#7ac04a','#2e5a20',0.3);
+}
+// a cloud you can stand on, one tile: puffs that run into the next tile's; feet at (0,0)
+function drawCloudTile(g){
+  rrect(g,-8.4,-11,16.8,11,2);g.fillStyle='#f4f8ff';g.fill();
+  for(const [x,y,r] of [[-5,-11,4.4],[1,-12.4,4.8],[6.6,-10.8,4]]){ell(g,x,y,r,r*0.85);g.fillStyle='#ffffff';g.fill()}
+  g.fillStyle='rgba(150,180,220,.35)';g.fillRect(-8.4,-2.6,16.8,2.6);
+}
+// the sky garden's gate: an arch of cloud two tiles tall; feet at (0,0)
+function drawSkyGate(g){
+  g.beginPath();g.moveTo(-9,0);g.lineTo(-9,-20);g.bezierCurveTo(-9,-34,9,-34,9,-20);g.lineTo(9,0);g.lineTo(5,0);g.lineTo(5,-20);g.bezierCurveTo(5,-28,-5,-28,-5,-20);g.lineTo(-5,0);g.closePath();
+  fs(g,grad(g,0,-32,0,0,['#ffffff','#e4ecf8']),'#9ab0d0',0.6);
+  g.fillStyle='rgba(255,236,160,.55)';g.beginPath();g.moveTo(-5,0);g.lineTo(-5,-20);g.bezierCurveTo(-5,-28,5,-28,5,-20);g.lineTo(5,0);g.closePath();g.fill();
+  for(const [x,y,r] of [[-8,-24,3],[-4,-30,3.4],[3,-31,3.4],[8,-25,3]]){ell(g,x,y,r,r*0.85);g.fillStyle='#ffffff';g.fill()}
+}
+// a troll tunnel: a stone slab carved with glowing runes, a whole tile; feet at (0,0)
+function drawRuneHatch(g){
+  rrect(g,-8,-16,16,16,1.5);fs(g,grad(g,0,-16,0,0,['#8a8478','#5e584e','#3e3a34']),OUT,0.5);
+  rrect(g,-6,-14,12,6,1);fs(g,'#2a2620',null);
+  g.strokeStyle='#8af0d0';g.lineWidth=0.7;g.lineCap='round';
+  g.beginPath();g.moveTo(-4,-13);g.lineTo(-4,-9);g.moveTo(-4,-12);g.lineTo(-2.4,-13);g.moveTo(-4,-10.8);g.lineTo(-2.4,-11.8);   // ᚠ
+  g.moveTo(0,-13);g.lineTo(0,-9);g.moveTo(0,-11);g.lineTo(1.4,-12.2);g.moveTo(0,-11);g.lineTo(1.4,-9.8);                          // ᚴ-ish
+  g.moveTo(3.4,-13);g.lineTo(3.4,-9);g.moveTo(3.4,-13);g.lineTo(5,-11.6);g.lineTo(3.4,-10.4);g.stroke();                       // ᚦ
+  g.lineCap='butt';
+  g.fillStyle='rgba(138,240,208,.18)';g.fillRect(-6,-14,12,6);
+  g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=0.5;g.beginPath();g.moveTo(-8,-6);g.lineTo(8,-6);g.stroke();
+}
+
 function moreSprites(sprite,range){
   sprite('mitten',[-8,-8,8,8],range(8,i=>g=>drawMitten(g,i*TAU/8)));
   // bosses (facing right, feet at the anchor)
@@ -299,4 +451,20 @@ function moreSprites(sprite,range){
   sprite('salmon_up',[-11,-11,11,11],range(4,i=>g=>drawSalmon(g,i*TAU/4,true)));
   sprite('jelly',[-8,-8,8,10],range(4,i=>g=>drawJelly(g,i*TAU/4)));
   sprite('salmon_down',[-11,-11,11,11],range(4,i=>g=>drawSalmon(g,i*TAU/4,false)));
+  sprite('fox',[-12,-16,12,1],range(4,i=>g=>drawFox(g,i*TAU/4)));
+  sprite('den',[-10,-3,10,4],[g=>drawDen(g)]);
+  sprite('wings',[-12,-18,10,1],range(4,i=>g=>drawWings(g,i*TAU/4)));
+  sprite('cannon',[-8,-16,8,0],[g=>drawCannon(g)]);
+  sprite('fish',[-9,-5,9,5],range(2,i=>g=>drawFish(g,i*Math.PI)));
+  sprite('gull',[-12,-16,12,4],range(4,i=>g=>drawGull(g,i*TAU/4)));
+  sprite('urchin',[-8,-14,8,1],range(8,i=>g=>drawUrchin(g,i*TAU/8)));
+  sprite('wisp',[-5,-5,5,5],range(4,i=>g=>drawWisp(g,i*TAU/4)));
+  sprite('plank',[-1,-1,49,9],[g=>drawPlank(g)]);
+  sprite('crate_plank',[-1,-3,49,9],[g=>drawCratePlank(g)]);
+  sprite('pulley',[-5,-5,5,5],[g=>drawPulley(g)]);
+  sprite('vine',[-7,0,7,16],range(2,i=>g=>drawVine(g,i)));
+  sprite('vine_top',[-7,-1,7,16],[g=>drawVineTop(g)]);
+  sprite('cloud_tile',[-8,-16,8,0],[g=>drawCloudTile(g)]);
+  sprite('sky_gate',[-10,-34,10,1],[g=>drawSkyGate(g)]);
+  sprite('rune_hatch',[-8,-16,8,0],[g=>drawRuneHatch(g)]);
 }

@@ -30,6 +30,33 @@ now **Under the Fjord**, a swim along the bottom of the fjord to a beach, and th
 cellar is half flooded. (A save that had cleared the old 3-3, a windy ridge, keeps it
 cleared.)
 
+More trouble along the way:
+- **Arctic foxes** pop out of their dens, but never while Dag stands right by one.
+- **Winged lemmings** hop along; the first stomp knocks their wings off.
+- **Tørrfisk cannons** fire dried cod straight at Dag, through anything, though never
+  at point blank. A stomp knocks a fish out of the air.
+- **A herring gull** follows Dag along the coast in 3-4, throwing spiky sea urchins.
+- **Will-o'-the-wisps** circle stones in the caves and the night forest; time your way
+  past them.
+
+Some planks fall soon after Dag lands on them, and come back later. Balance lifts hang two
+planks on one rope: Dag's weight lowers one and hauls up the other, and if a plank is
+hauled up to the pulleys the rope snaps.
+
+Bump a vine box and a rowan vine grows to the sky. Press Up to climb it, and A or a sideways
+jump to let go. In 1-3 and 4-1 it leads to a sky garden full of gems (and one of the level's
+mittens); the garden's gate drops Dag back into the level further on.
+
+Secrets: two troll tunnels hide behind invisible boxes, one in World 1 and one in World 2.
+Press Down on one to skip ahead to a later world (the level you leave counts as cleared;
+the levels skipped stay locked until reached the normal way). Finish a level with a 1, 3
+or 6 as the clock's last digit for that many fireworks over the hut, 500 points each.
+
+Beat the Mountain King and the save offers **round 2**: the whole journey again, harder.
+Lemmings are snails, enemies are faster, every second power-up box holds a gem, the clock
+starts with three quarters of the time, and bosses take two more hits. Mittens and best
+scores carry over, and the save shows a gold star once the game is beaten.
+
 ## Playing
 
 ```

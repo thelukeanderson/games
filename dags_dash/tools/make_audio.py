@@ -110,6 +110,12 @@ SFX = {
     'crack': [(2000, 400, 0.06, 'square', 0.15, 0), (300, 100, 0.12, 'triangle', 0.4, 0.03)],
     'unlock': seq([72, 76, 79, 84], 0.09),
     'clear': seq([72, 74, 76, 77, 79, 0, 84, 0, 79, 84], 0.11, vol=0.22),
+    # the second batch of classics
+    'boom': [(140, 35, 0.32, 'sawtooth', 0.4, 0), (90, 30, 0.3, 'triangle', 0.7, 0.01), (2200, 600, 0.05, 'square', 0.06, 0)],
+    'squawk': [(1400, 900, 0.09, 'sawtooth', 0.14, 0), (1500, 1000, 0.12, 'sawtooth', 0.14, 0.11)],     # a gull
+    'snap': [(3000, 500, 0.05, 'square', 0.15, 0), (200, 60, 0.2, 'triangle', 0.5, 0.03)],             # a rope breaking
+    'creak': [(210, 180, 0.12, 'sawtooth', 0.1, 0), (190, 230, 0.1, 'sawtooth', 0.08, 0.1)],         # a plank about to give
+    'vine': [(330 + i * 60, 360 + i * 60, 0.05, 'triangle', 0.4, i * 0.04) for i in range(8)],       # growing up and up
 }
 
 # melody and bass in MIDI notes (0 = rest), one melody step per `step` seconds; the bass plays every
