@@ -6,6 +6,9 @@ start = 3
 checkpoint = 107
 flag = 196
 hut = 201
+# a root cellar: Down on the hatch at column 51, out again at column 85
+exit = 85
+room_water = 9
 [map]
 ..................................................................................................................................................................................................................
 ..................................................................................................................................................................................................................
@@ -20,5 +23,21 @@ hut = 201
 ..................SSS.............[].......BBBBB...............SS..............SS.................{}...........................SS.....SS....[]....{}................................SSSSSS........................
 ..................................{}..............................................................{}.................................SSS....{}....{}...............................SSSSSSS........................
 ..................................{}.l..............h...h...................................s..l.l{}............h...h...l.l.........SSSS....{}.s..{}..............l.l.l...h.......SSSSSSSS..........S.............
+GGGGGGGGGGGGGGGG.............GGGGGGGGGGGG.......GGGKGGGGGGGGG.....................GGGKGGGGGGGGGGGGGGG....GGGGGGGGGGGGGGGGGGGGG....GGGGGGGGGGGGGGGGGGGGG....GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
 GGGGGGGGGGGGGGGG.............GGGGGGGGGGGG.......GGGGGGGGGGGGG.....................GGGGGGGGGGGGGGGGGGG....GGGGGGGGGGGGGGGGGGGGG....GGGGGGGGGGGGGGGGGGGGG....GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
-GGGGGGGGGGGGGGGG.............GGGGGGGGGGGG.......GGGGGGGGGGGGG.....................GGGGGGGGGGGGGGGGGGG....GGGGGGGGGGGGGGGGGGGGG....GGGGGGGGGGGGGGGGGGGGG....GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
+[room]
+GGGGGGGGGGGGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGGGGGGGGGGGG
+G........................G
+G..........CCCC..........G
+G........................G
+G.......SS......SS.......G
+G........................G
+G...CCC....CCCC....CCC...G
+G........................G
+G..SSSS....SSSS....SSSS..G
+G........................G
+G......................D.G
+G....CCCC......CCCC....D.G
+GGGGGGGGGGGGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGGGGGGGGGGGG

@@ -16,6 +16,10 @@ MAX_LIVES = 99
 COYOTE = 6          # frames after running off a ledge that a jump still counts
 JUMP_BUFFER = 6     # frames a jump pressed just before landing is remembered
 STAR_TIME = 600     # frames of the Selbu star's invincibility
+CRAWL = 0.6         # top speed crawling while crouched (so a low tunnel never traps him)
+SWIM_MAX = 1.3      # top speed swimming
+STROKE = -2.4       # the push of one swim stroke
+SURFACE_HOP = -5.2  # a stroke at the surface lifts Dag out of the water
 HURRY = 100         # seconds left when the clock warns Dag to hurry
 STOMP_POINTS = (100, 200, 400, 500, 800, 1000, 2000, 4000, 8000)    # then an extra life each
 SHELL_POINTS = (500, 800, 1000, 2000, 4000, 8000)                     # then an extra life each
@@ -79,13 +83,39 @@ class World:
         sx = level.checkpoint if from_checkpoint else level.start
         self.P = self.new_player(sx, self.run['size'])
         self.cam = max(0.0, self.P.x - ((W - self.P.w) / 2 - self.LOOK))
+        self.boss = None
+        self.hurry = level.time <= HURRY       # short levels never warn
+        # a level with a bonus room has two maps; the one Dag is in is always self.L and
+        # self.rows, and the other waits in self.other until he goes through a hatch or door
+        self.area = 'main'
+        self.other = None
+        self.trans = None       # going through a hatch or door: down, dark, light or up
+        self.trans_t = 0
+        self.hatch_y = 0
+        mi = self.populate(level, level.checkpoint + 10 if from_checkpoint else -1, mittens_taken, 0)
+        if level.room:
+            main = self.save_area()
+            self.L = level.room
+            self.rows = [list(r) for r in level.room.rows]
+            self.items, self.hazards, self.multi, self.bumps = [], [], {}, {}
+            self.populate(level.room, -1, mittens_taken, mi)
+            self.other = self.save_area()
+            self.load_area(main)
+        self.riding = None
+        self.gate = False
+        self.coyote = 0
+        self.jump_buffer = 0
+        self.look = self.LOOK   # how far ahead the camera looks: + right, - left
+        self.cp_raise = 1.0 if from_checkpoint else 0.0     # how far up the checkpoint pennant is
+
+    def populate(self, level, skip_to, mittens_taken, mi):
+        """Make the things placed on a map (self.L and self.rows must already be that map's).
+        Enemies at or before column skip_to are left out (starting from the checkpoint).
+        Mittens are numbered from mi; returns the next number."""
         self.enemies = []
         self.platforms = []
         self.mittens = []
         self.springs = []
-        self.boss = None
-        self.hurry = level.time <= HURRY       # short levels never warn
-        mi = 0
         for kind, x, y in level.ents:
             if kind == 'mitten':
                 m = Body(x * T + 3, y * T + 2, 10, 12, idx=mi, t=x * 7)
@@ -95,19 +125,24 @@ class World:
                 self.mittens.append(m)
                 mi += 1
             elif kind in ('lemming', 'snail', 'hedgehog'):
-                if from_checkpoint and x <= level.checkpoint + 10:
+                if x <= skip_to:
                     continue
                 self.enemies.append(Body(x * T + 1, (y + 1) * T - 14, 14, 14, type=kind, vx=-0.5, state='walk',
                                          active=False, t=0, grace=0, chain=0))
             elif kind == 'salmon':
-                if from_checkpoint and x <= level.checkpoint + 10:
+                if x <= skip_to:
                     continue
-                lo, hi = self.water(x)
+                lo, hi = self.pool(x)
                 self.enemies.append(Body(x * T + 1, H + 24, 14, 12, type='salmon', state='wait', active=False,
                                          ox=x * T + 1, lo=lo * T, hi=(hi + 1) * T - 14, t=30 + (x * 37) % 60,
                                          grace=0, chain=0))
             elif kind == 'spring':
                 self.springs.append(Body(x * T + 1, (y + 1) * T - 14, 14, 14, t=0))
+            elif kind == 'jelly':
+                if x <= skip_to:
+                    continue
+                self.enemies.append(Body(x * T + 2, y * T + 2, 12, 12, type='jelly', state='swim', active=False,
+                                         oy=y * T + 2, t=x * 23, grace=0, chain=0))
             elif kind in ('platform_h', 'platform_v'):
                 self.platforms.append(Body(x * T, y * T, 48, 8, axis='x' if kind == 'platform_h' else 'y',
                                            ox=x * T, oy=y * T, phase=x * 0.7, dx=0.0, dy=0.0))
@@ -116,18 +151,122 @@ class World:
             elif kind == 'boss':
                 from . import bosses
                 self.boss = bosses.make(level.boss, x * T, (y + 1) * T)
+        return mi
+
+    # ---------- the bonus room ----------
+    AREA = ('L', 'rows', 'enemies', 'platforms', 'mittens', 'springs', 'hazards', 'items', 'multi', 'bumps')
+    HATCH_T = 30            # frames to sink into a hatch or rise out of one
+    FADE_T = 20             # frames to fade to black, and back
+
+    def save_area(self):
+        return {k: getattr(self, k) for k in self.AREA}
+
+    def load_area(self, area):
+        for k, v in area.items():
+            setattr(self, k, v)
+
+    def swap_area(self):
+        """Move Dag between the main map and the bonus room. Each keeps its own state."""
+        here = self.save_area()
+        self.load_area(self.other)
+        self.other = here
+        self.area = 'room' if self.area == 'main' else 'main'
+        self.snowballs = []
+        self.parts = []
         self.riding = None
-        self.gate = False
-        self.coyote = 0
-        self.jump_buffer = 0
-        self.look = self.LOOK   # how far ahead the camera looks: + right, - left
-        self.cp_raise = 1.0 if from_checkpoint else 0.0     # how far up the checkpoint pennant is
+        self.left_ground()
+        P = self.P
+        P.vx = P.vy = 0
+        if P.crouch:
+            P.crouch = False
+            self.set_height(21)
+
+    def ground_at(self, col):
+        """The top of the floor in a column: the lowest solid tile with open space above it."""
+        for y in range(ROWS - 1, 0, -1):
+            if self.rows[y][col] in SOLID and self.rows[y - 1][col] not in SOLID:
+                return y * T
+        return ROWS * T
+
+    def try_hatch(self, p, inp):
+        """Down on a hatch (not the exit one) takes Dag into the bonus room."""
+        if not (inp.down and p.on and self.area == 'main' and self.other):
+            return False
+        ty = int(round(p.y + p.h) // T)
+        tx = int((p.x + p.w / 2) // T)
+        if not (0 <= ty < ROWS and 0 <= tx < self.L.len and self.rows[ty][tx] == 'K' and tx != self.L.exit):
+            return False
+        p.x = tx * T + (T - p.w) / 2
+        p.vx = 0
+        self.hatch_y = ty * T
+        self.trans, self.trans_t = 'down', 0
+        self.sfx('hatch')
+        return True
+
+    def at_door(self, p):
+        if self.area != 'room' or not p.on:
+            return False
+        for ty in range(int(p.y // T), int((p.y + p.h - 1) // T) + 1):
+            for tx in range(int(p.x // T), int((p.x + p.w - 1) // T) + 1):
+                if 0 <= ty < ROWS and 0 <= tx < self.L.len and self.rows[ty][tx] == 'D':
+                    return True
+        return False
+
+    @property
+    def fade(self):
+        """How dark the screen is (0..1) while going through a hatch or door."""
+        if self.trans == 'dark':
+            return self.trans_t / self.FADE_T
+        if self.trans == 'light':
+            return 1 - self.trans_t / self.FADE_T
+        return 0.0
+
+    def snap_camera(self):
+        P = self.P
+        self.cam = P.x - ((W - P.w) / 2 - self.look)
+        self.cam = max(self.min_cam(), min(self.cam, self.max_cam()))
+
+    def update_transition(self):
+        P = self.P
+        self.trans_t += 1
+        t = self.trans_t
+        if self.trans == 'down':
+            P.y += P.h / self.HATCH_T
+            if t >= self.HATCH_T:
+                self.trans, self.trans_t = 'dark', 0
+        elif self.trans == 'dark':
+            if t >= self.FADE_T:
+                self.swap_area()
+                if self.area == 'room':
+                    col = self.L.start
+                    P.x = col * T + (T - P.w) / 2
+                    P.y = self.ground_at(col) - P.h
+                    P.on = True
+                else:
+                    col = self.L.exit
+                    P.x = col * T + (T - P.w) / 2
+                    self.hatch_y = self.ground_at(col)
+                    P.y = self.hatch_y          # inside the hatch, ready to climb out
+                P.face = 1
+                self.snap_camera()
+                self.trans, self.trans_t = 'light', 0
+        elif self.trans == 'light':
+            if t >= self.FADE_T:
+                self.trans, self.trans_t = ('up' if self.area == 'main' else None), 0
+                if self.area == 'main':
+                    self.sfx('hatch')
+        elif self.trans == 'up':
+            P.y -= P.h / self.HATCH_T
+            if t >= self.HATCH_T:
+                P.y = self.hatch_y - P.h
+                P.on = True
+                self.trans = None
 
     # ---------- helpers ----------
     def new_player(self, tx, size):
         h = 21 if size else 14
         return Body(tx * T + 2, 13 * T - h, 12, h, face=1, size=size, inv=0, anim=0.0, skid=False, freeze=0,
-                    hidden=False, star=0)
+                    hidden=False, star=0, crouch=False)
 
     def sfx(self, name):
         self.events.append(('sfx', name))
@@ -205,20 +344,45 @@ class World:
         else:
             self.one_up(x, y)
 
+    def set_height(self, h):
+        """Make Dag's box h tall, keeping his feet where they are."""
+        p = self.P
+        p.y += p.h - h
+        p.h = h
+
     def set_size(self, n):
         p = self.P
-        if n > 0 and p.size == 0:
-            p.y -= 7
-            p.h = 21
-        if n == 0 and p.size > 0:
-            p.y += 7
-            p.h = 14
+        if n == 0:
+            p.crouch = False
+        self.set_height(14 if n == 0 or p.crouch else 21)
         p.size = n
         self.run['size'] = n
+
+    def headroom(self, p, h):
+        """Could Dag's box be h tall here without poking into a solid tile?"""
+        top = p.y + p.h - h
+        for ty in range(int(top // T), int((p.y - 0.01) // T) + 1):
+            for tx in range(int(p.x // T), int((p.x + p.w - 0.01) // T) + 1):
+                if self.solid_at(tx, ty):
+                    return False
+        return True
+
+    def update_crouch(self, p, inp):
+        """Big Dag crouches while Down is held on the ground, and stands when it is let go
+        and there is room above him."""
+        if not p.crouch:
+            if inp.down and p.on and p.size > 0:
+                p.crouch = True
+                self.set_height(14)
+        elif not (inp.down and p.size > 0) and self.headroom(p, 21):
+            p.crouch = False
+            self.set_height(21)
 
     # ---------- blocks ----------
     def bump_tile(self, tx, ty):
         rows = self.rows
+        if not (0 <= ty < ROWS and 0 <= tx < self.L.len):
+            return                  # the edge of the map: a wall, but nothing to bump
         c = rows[ty][tx]
         key = (tx, ty)
         if c == '?':
@@ -295,6 +459,8 @@ class World:
         p = self.P
         self.state = 'dying'
         self.run['size'] = 0
+        p.crouch = False
+        self.set_height(14)
         p.size = 0
         p.star = 0
         p.vx = 0
@@ -336,7 +502,19 @@ class World:
         mx = 2.7 if run else 1.6
         slip = p.on and self.on_ice(p)
         acc = (0.04 if slip else 0.11 if run else 0.08) if p.on else 0.07
+        if self.try_hatch(p, inp):
+            return
+        wet = self.in_water(p)
+        if wet:
+            mx, acc, slip = SWIM_MAX, 0.05, False
+            if p.crouch and self.headroom(p, 21):
+                p.crouch = False
+                self.set_height(21)
+        else:
+            self.update_crouch(p, inp)
         d = (1 if inp.right else 0) - (1 if inp.left else 0)
+        if p.crouch and p.on:
+            mx = CRAWL                  # crouched, he slides on, or crawls slowly
         p.skid = False
         if d:
             if p.vx * d < 0:
@@ -353,24 +531,40 @@ class World:
             p.vx = 0 if abs(p.vx) <= f else p.vx - sign(p.vx) * f
         # forgiving jumps: a press just before landing is remembered, and a jump just after
         # running off a ledge still counts
-        if p.on:
-            self.coyote = COYOTE
-        elif self.coyote > 0:
-            self.coyote -= 1
-        if inp.jump_pressed:
-            self.jump_buffer = JUMP_BUFFER
-        elif self.jump_buffer > 0:
-            self.jump_buffer -= 1
-        if self.jump_buffer and (p.on or self.coyote):
-            p.vy = -(5.4 + abs(p.vx) * 0.25)
-            p.on = False
-            self.coyote = self.jump_buffer = 0
-            self.riding = None
-            self.sfx('jump')
-        p.vy += 0.22 if (inp.jump and p.vy < 0) else 0.6
-        if p.vy > 5.5:
-            p.vy = 5.5
-        if p.size == 2 and inp.run_pressed and len(self.snowballs) < 2:
+        if wet:
+            # swimming: every press is a stroke, and Dag sinks slowly between them
+            self.left_ground()
+            if inp.jump_pressed:
+                at_surface = p.y + p.h / 2 - self.L.water * T < 10
+                p.vy = SURFACE_HOP if at_surface else STROKE
+                p.on = False
+                self.riding = None
+                self.sfx('jump' if at_surface else 'stroke')
+            elif p.vy < STROKE:
+                p.vy += 0.3                     # the water slows a fast rise (a spring, a hop)
+            p.vy = min(p.vy + 0.08, 1.3)
+            if self.frame % 50 == 0:
+                self.parts.append(Body(p.x + p.w / 2 + p.face * 3, p.y + 4, 0, 0, k='bubble', vy=-0.5,
+                                       vx=0.0, t=70 + self.rand.randrange(30)))
+        else:
+            if p.on:
+                self.coyote = COYOTE
+            elif self.coyote > 0:
+                self.coyote -= 1
+            if inp.jump_pressed:
+                self.jump_buffer = JUMP_BUFFER
+            elif self.jump_buffer > 0:
+                self.jump_buffer -= 1
+            if self.jump_buffer and (p.on or self.coyote):
+                p.vy = -(5.4 + abs(p.vx) * 0.25)
+                p.on = False
+                self.coyote = self.jump_buffer = 0
+                self.riding = None
+                self.sfx('jump')
+            p.vy += 0.22 if (inp.jump and p.vy < 0) else 0.6
+            if p.vy > 5.5:
+                p.vy = 5.5
+        if p.size == 2 and inp.run_pressed and len(self.snowballs) < 2 and not p.crouch:
             ball = Body(p.x + p.w if p.face > 0 else p.x - 6, p.y + 5, 6, 6, t=0, bounces=0)
             ball.vx, ball.vy = p.face * 3.4, 1.0
             self.snowballs.append(ball)
@@ -391,6 +585,11 @@ class World:
             p.x = left
             if p.vx < 0:
                 p.vx = 0
+        right = self.L.len * T - p.w        # a boss can shove him, but never off the map
+        if p.x > right:
+            p.x = right
+            if p.vx > 0:
+                p.vx = 0
         self.push_out_of_springs(p)
         bottom_before = p.y + p.h
         p.y += p.vy
@@ -403,6 +602,10 @@ class World:
         self.land_on_springs(p, bottom_before, inp)
         if p.on:
             self.combo = 0
+        if self.at_door(p):
+            self.trans, self.trans_t = 'dark', 0
+            self.sfx('door')
+            return
         # gems
         for ty in range(int(p.y // T), int((p.y + p.h - 1) // T) + 1):
             for tx in range(int(p.x // T), int((p.x + p.w - 1) // T) + 1):
@@ -526,6 +729,13 @@ class World:
                 if self.state == 'play' and P.overlaps(e):
                     self.touch_enemy(e, inp)
                 continue
+            if e.type == 'jelly':
+                # bobs from where it was placed up to three tiles higher, and back
+                e.t += 1
+                e.y = e.oy - 24 * (1 - math.cos(e.t * TAU / 240))
+                if self.state == 'play' and P.overlaps(e):
+                    self.touch_enemy(e, inp)
+                continue
             e.vy = min(e.vy + 0.4, 5)
             e.x += e.vx
             if self.collide_x(e):
@@ -571,8 +781,15 @@ class World:
                         b.vx = -abs(b.vx)
         self.enemies = [e for e in en if not e.dead]
 
-    def water(self, x):
-        """The first and last columns of the open water around column x."""
+    def in_water(self, e):
+        """Is the middle of this body under the water?"""
+        L = self.L
+        if L.water is None or (L.shore and e.x + e.w / 2 >= L.shore * T):
+            return False
+        return e.y + e.h / 2 > L.water * T
+
+    def pool(self, x):
+        """The first and last columns of the open water around column x (where a salmon leaps)."""
         def open_(c):
             return 0 <= c < self.L.len and self.rows[13][c] not in SOLID
         lo = hi = x
@@ -611,6 +828,11 @@ class World:
             self.flip_kill(e, 0)
             self.award(STOMP_POINTS, self.star_chain, e.x, e.y)
             self.star_chain += 1
+            return
+        if e.type == 'jelly' or self.in_water(P):
+            # nothing can be stomped under water, and a jellyfish stings from any side
+            if e.state != 'kicked' or e.grace <= 0:
+                self.hurt()
             return
         if e.type == 'salmon':
             if stomp:
@@ -670,20 +892,21 @@ class World:
                 elif it.rise <= 0 and it.type == 'star':
                     it.vx = 1.3
                 continue
+            wet = self.in_water(it)
             if it.type == 'star':
                 # the star bounds along, bouncing off the ground
-                it.vy = min(it.vy + 0.3, 5)
+                it.vy = min(it.vy + 0.3, 5) if not wet else min(it.vy + 0.08, 1.2)
                 it.x += it.vx
                 if self.collide_x(it):
                     it.vx = -it.vx
                 it.y += it.vy
                 self.collide_y(it)
                 if it.on:
-                    it.vy = -4.6
+                    it.vy = -2.2 if wet else -4.6
                 if it.y > H + 16:
                     it.dead = True
             if it.type in ('berry', 'life'):
-                it.vy = min(it.vy + 0.4, 5)
+                it.vy = min(it.vy + 0.4, 5) if not wet else min(it.vy + 0.08, 1.2)
                 it.x += it.vx
                 if self.collide_x(it):
                     it.vx = -it.vx
@@ -715,7 +938,15 @@ class World:
         an enemy, leave the screen, or run out of bounce."""
         for f in self.snowballs:
             f.t += 1
-            f.vy = min(f.vy + 0.35, 4.5)
+            if self.in_water(f):
+                # under water a snowball glides straight and soon melts away
+                f.vy = 0
+                f.vx = 2.2 if f.vx > 0 else -2.2
+                if f.t > 60:
+                    self.snowball_done(f)
+                    continue
+            else:
+                f.vy = min(f.vy + 0.35, 4.5)
             f.x += f.vx
             if self.collide_x(f):
                 self.snowball_done(f)
@@ -732,7 +963,9 @@ class World:
                         f.y = pl.y - f.h
                         f.on = True
                         break
-            if f.on:
+            if f.on and self.in_water(f):
+                f.on = False
+            elif f.on:
                 f.vy = -3.4
                 f.bounces += 1
                 self.sfx('pat')
@@ -796,6 +1029,11 @@ class World:
                     self.parts.append(Body(p.x - 2, p.y, 0, 0, k='txt', vy=-0.6, t=35, text='200'))
             elif p.k == 'txt':
                 p.y += p.vy
+            elif p.k == 'bubble':
+                p.y += p.vy
+                p.x += math.sin(p.t * 0.2) * 0.2
+                if self.L.water is None or p.y < self.L.water * T:
+                    p.t = 0                     # popped at the surface
         self.parts = [p for p in self.parts if p.t > 0]
         for k in list(self.bumps):
             if self.bumps[k] <= 1:
@@ -812,11 +1050,7 @@ class World:
 
     def checkpoint_ground(self):
         """Where the checkpoint pole stands: the top of the ground in the checkpoint's column."""
-        col = self.L.checkpoint
-        for y in range(ROWS - 1, 0, -1):
-            if self.rows[y][col] in SOLID and self.rows[y - 1][col] not in SOLID:
-                return y * T
-        return ROWS * T
+        return self.ground_at(self.L.checkpoint)
 
     def max_cam(self):
         if self.L.boss:
@@ -866,6 +1100,9 @@ class World:
         P = self.P
         self.state = 'flag'
         self.flag_phase = 0
+        if P.crouch:
+            P.crouch = False
+            self.set_height(21)
         P.vx = P.vy = 0
         P.x = self.L.flag * T + 8 - P.w
         P.face = 1
@@ -941,6 +1178,11 @@ class World:
                 if self.time <= 0:
                     self.time = 0
                     self.kill(False)
+            if self.trans and self.state == 'play':
+                # going through a hatch or door: only the clock keeps going
+                self.update_transition()
+                self.update_parts()
+                return
             self.update_platforms()
             self.update_player(inp)
             if self.state in ('play', 'dying'):

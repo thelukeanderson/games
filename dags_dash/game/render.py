@@ -36,6 +36,7 @@ class Renderer:
         self.dark = pygame.Surface((W * R, H * R), pygame.SRCALPHA)
         self.aurora = [self.make_aurora(seed) for seed in (0, 1)]
         self._holes = {}
+        self._water = None
         self._rot = {}
         self.ox = self.oy = 0
         self.life_icon = None
@@ -220,11 +221,22 @@ class Renderer:
         self.hazards(surf, w, cam, k)
         if w.boss:
             self.boss(surf, w, cam, k)
-        self.player(surf, w, cam, k)
+        if w.trans in ('down', 'up'):
+            # going into or out of a hatch: only the part of Dag above the hatch shows
+            surf.set_clip((0, 0, surf.get_width(), self.px(w.hatch_y) + self.oy))
+            self.player(surf, w, cam, k)
+            surf.set_clip(None)
+        else:
+            self.player(surf, w, cam, k)
         self.fx(surf, w, cam, k)
         self.ox = self.oy = 0
+        if w.L.water is not None:
+            self.water(surf, w, cam, k)
         if w.L.dark:
             self.darkness(surf, w, cam)
+        if w.fade > 0:
+            self.dark.fill((0, 0, 0, round(255 * w.fade)))
+            surf.blit(self.dark, (0, 0))
         if hud:
             self.draw_hud(surf, w, k)
 
@@ -255,6 +267,8 @@ class Renderer:
                     img = tiles['B'][0]
                 elif c == 'H':
                     continue                # hidden until found
+                elif c == 'D':
+                    img = tiles['Dt' if ty == 0 or rows[ty - 1][tx] != 'D' else 'D'][0]
                 else:
                     img = tiles[c][0]
                 b = w.bumps.get((tx, ty))
@@ -322,6 +336,9 @@ class Renderer:
             face = e.vx < 0
             flip = e.state == 'flip'
             x, y = e.x + e.w / 2 - cam, (e.y if flip else e.y + e.h)
+            if e.type == 'jelly':
+                self.sprite(surf, 'jelly', frame_of(k * 0.1, 4), x, e.y + e.h / 2, False, flip)
+                continue
             if e.type == 'salmon':
                 if e.state != 'wait':
                     up = e.vy < 0 and e.state != 'flip'
@@ -392,7 +409,11 @@ class Renderer:
                 self.sprite(surf, 'glow_gold', 0, P.x + P.w / 2 - cam, P.y + P.h / 2,
                             alpha=round((0.65 + 0.3 * math.sin(k * 0.4)) * 255))
 
-        if w.state == 'dying' or (not P.on and w.state not in ('flag',)):
+        if P.crouch:
+            pose, i = 'crouch', 0
+        elif w.state == 'play' and not P.on and w.in_water(P):
+            pose, i = 'swim', k // 7
+        elif w.state == 'dying' or (not P.on and w.state not in ('flag',)):
             pose, i = 'jump', k // 6
         elif P.skid:
             pose, i = 'skid', 0
@@ -428,6 +449,30 @@ class Renderer:
                     self.dot(surf, p.x - cam + math.cos(a) * r, p.y + math.sin(a) * r, 1.2, (255, 240, 200, round(p.t / 24 * 255)))
             elif p.k == 'txt':
                 self.text(surf, p.text, p.x - cam, p.y, size=8)
+            elif p.k == 'bubble':
+                r = 1.4 if p.t > 40 else 1.0
+                pygame.draw.circle(surf, (220, 240, 255), (self.px(p.x - cam) + self.ox, self.px(p.y) + self.oy),
+                                   max(1, self.px(r)), max(1, self.R // 2))
+
+    def water(self, surf, w, cam, k):
+        """A blue wash over everything under the water line, and a bright, wavy surface."""
+        R = self.R
+        top = w.L.water * T
+        right = W if not w.L.shore else min(W, w.L.shore * T - cam)
+        if right <= 0:
+            return
+        if self._water is None:
+            self._water = pygame.Surface((W * R, H * R), pygame.SRCALPHA)
+            for y in range(H * R):
+                a = 70 + 50 * y / (H * R)
+                pygame.draw.line(self._water, (30, 100, 170, round(a)), (0, y), (W * R, y))
+        y0 = self.px(top)
+        surf.blit(self._water, (0, y0), (0, 0, self.px(right), H * R - y0))
+        if top > 0:
+            pts = [(self.px(x), self.px(top + math.sin((x + cam) * 0.09 + k * 0.05) * 1.2))
+                   for x in range(0, int(right) + 4, 4)]
+            if len(pts) > 1:
+                pygame.draw.lines(surf, (210, 236, 255), False, pts, max(1, R))
 
     def darkness(self, surf, w, cam):
         d = self.dark

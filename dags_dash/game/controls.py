@@ -24,6 +24,7 @@ KEYS = {
     pygame.K_ESCAPE: 'BACK',
 }
 REPEAT_DELAY = 18   # frames a direction is held before menus start repeating it
+PAUSE_HOLD = 45     # frames Down + A + B must be held to pause (for pads with no Start)
 REPEAT_EVERY = 6
 
 
@@ -34,6 +35,7 @@ class Controls:
         self.pressed = set()
         self.keys_down = set()
         self.held_for = {a: 0 for a in ACTIONS}
+        self.trio_t = 0
         self.joysticks = {}
         self.capture = False            # the controller screen wants the next raw button
         self.captured = None
@@ -125,10 +127,14 @@ class Controls:
 
     def begin_frame(self):
         """Call after feeding the frame's events and before the game reads them."""
-        trio = ('DOWN', 'A', 'B')
-        if all(self.held(a) for a in trio) and any(a in self.pressed for a in trio):
-            self.pressed.add('START')
-            self.pressed.difference_update(trio)
+        # Down + A + B pauses on pads with no Start button. It has to be held for a moment,
+        # because a running crouch-jump presses all three too, but only briefly.
+        if all(self.held(a) for a in ('DOWN', 'A', 'B')):
+            self.trio_t += 1
+            if self.trio_t == PAUSE_HOLD:
+                self.pressed.add('START')
+        else:
+            self.trio_t = 0
         for a in ACTIONS:
             self.held_for[a] = self.held_for[a] + 1 if self.held(a) else 0
 

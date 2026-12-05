@@ -43,6 +43,8 @@ function styleJobs(){
     add(name+'_walk',box,range(8,i=>at(g=>drawHero(g,'walk',i*TAU/8,STAND_K(i),pal))));
     add(name+'_jump',box,range(4,i=>at(g=>drawHero(g,'jump',0,STAND_K(i*2),pal))));
     add(name+'_skid',box,[at(g=>drawHero(g,'skid',0,STAND_K(0),pal))]);
+    add(name+'_swim',box,range(8,i=>at(g=>drawHero(g,'swim',i*TAU/8,STAND_K(i),pal))));
+    if(name==='hero_big'||name==='hero_frost')add(name+'_crouch',box,[at(g=>drawHero(g,'crouch',0,STAND_K(0),pal))]);
   }
   for(const [name,th] of Object.entries(THEMES)){
     add('pennant_'+name,[-23,-4,1,18],range(8,i=>g=>STYLE.pennant(g,i*TAU/8,th.banner)));

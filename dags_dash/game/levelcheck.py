@@ -3,7 +3,8 @@
 The reachability check is rough on purpose: can Dag get from the start to the goal by
 hopping between places he can stand? Jumps reach 4 tiles up and clear a 4-5 tile gap (more
 when dropping); moving platforms count as standing room anywhere along their track, and
-a springboard launches Dag up to 8 tiles.
+a springboard launches Dag up to 8 tiles. In water he can swim anywhere open: every water
+tile is somewhere he can be, joined to the open tiles around it.
 Ceilings are ignored, so it catches impossible gaps and walls, not every awkward ceiling.
 """
 from collections import deque
@@ -30,6 +31,10 @@ def spring_cells(L):
     return {(x, y - 1) for kind, x, y in L.ents if kind == 'spring'}
 
 
+def wet(L, x, y):
+    return L.water is not None and y >= L.water and (not L.shore or x < L.shore)
+
+
 def standable(L):
     rows = L.rows
     extra = platform_cells(L) | spring_cells(L)
@@ -44,7 +49,7 @@ def standable(L):
     def stand(x, y):
         if not (0 <= x < L.len and 0 <= y < ROWS - 1) or solid(x, y):
             return False
-        return solid(x, y + 1) or (x, y) in extra
+        return solid(x, y + 1) or (x, y) in extra or wet(L, x, y)
     return stand
 
 
@@ -66,6 +71,12 @@ def reachable(L, start=None):
             reach = 4 if rise >= 3 + boost else 5 if rise > 0 else 5 + min(2, -rise // 2)
             for x2 in range(x - reach, x + reach + 1):
                 if (x2, y2) not in seen and stand(x2, y2):
+                    seen.add((x2, y2))
+                    q.append((x2, y2))
+        if wet(L, x, y):
+            # swimming: up, down and sideways through open water, as far as he likes
+            for x2, y2 in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                if (x2, y2) not in seen and wet(L, x2, y2) and stand(x2, y2):
                     seen.add((x2, y2))
                     q.append((x2, y2))
     return seen
@@ -112,6 +123,8 @@ def problems(L):
         elif not (sol(L.checkpoint, 13) and not sol(L.checkpoint, 12)):
             out.append('the checkpoint is not on open ground')
         n = sum(1 for k, _, _ in L.ents if k == 'mitten')
+        if L.room:
+            n += sum(1 for k, _, _ in L.room.ents if k == 'mitten')
         if n != 3:
             out.append(f'there are {n} mittens, not 3')
     for k, x, y in L.ents:
@@ -125,4 +138,33 @@ def problems(L):
     for i, (x, y) in enumerate(L.mittens()):
         if not mitten_reachable(L, x, y, seen):
             out.append(f'mitten {i + 1} at column {x}, row {y} looks out of reach')
+    if L.room:
+        out += room_problems(L, seen)
+    return out
+
+
+def room_problems(L, seen):
+    """The bonus room: a hatch Dag can get to, a start on open ground, a reachable door and
+    mittens, and room to climb out of the exit hatch."""
+    out = []
+    R = L.room
+    hatches = [(x, y) for y, row in enumerate(L.rows) for x, c in enumerate(row) if c == 'K' and x != L.exit]
+    if not any((x, y - 1) in seen for x, y in hatches):
+        out.append('no hatch into the room can be reached')
+    ex = [y for y in range(1, ROWS) if L.rows[y][L.exit] == 'K' and L.rows[y - 1][L.exit] not in SOLID
+          and L.rows[y - 2][L.exit] not in SOLID]
+    if not ex:
+        out.append('the exit hatch needs two open tiles above it to climb out into')
+    rs = lambda x, y: 0 <= y < ROWS and (x < 0 or x >= R.len or R.rows[y][x] in SOLID)
+    if not (rs(R.start, 13) and not rs(R.start, 12)):
+        out.append('the room start is not on open ground')
+        return out
+    inside = reachable(R)
+    doors = [(x, y) for y, row in enumerate(R.rows) for x, c in enumerate(row) if c == 'D']
+    if not any(abs(sx - x) <= 1 and abs(sy - y) <= 1 for x, y in doors for sx, sy in inside):
+        out.append('the room door cannot be reached')
+    first = len(L.mittens())
+    for i, (x, y) in enumerate(R.mittens()):
+        if not mitten_reachable(R, x, y, inside):
+            out.append(f'mitten {first + i + 1} at column {x}, row {y} of the room looks out of reach')
     return out

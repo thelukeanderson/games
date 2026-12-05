@@ -486,6 +486,8 @@ class PlayScene(Scene):
         cw = campaign.world_of(self.L.id) if self.L.id else None
         if self.L.boss:
             name = 'final' if self.L.boss == 'king' else 'boss'
+        elif self.L.water is not None and self.L.water <= 3:
+            name = 'underwater'
         else:
             name = cw.theme if cw else self.L.theme
         return name + '_fast' if w.hurry and self.L.time > 100 else name
@@ -622,7 +624,9 @@ class PauseScene(Scene):
     def update(self):
         super().update()
         c = self.c
-        if c.was_pressed('START') or c.back():
+        # B / Esc resumes. Start (Enter on a keyboard) chooses the highlighted option, like A:
+        # RESUME is highlighted when the pause opens, so pressing Start again still resumes.
+        if c.back():
             self.sfx('pause')
             self.game.pop()
             return
@@ -654,7 +658,7 @@ class PauseScene(Scene):
         else:
             hint = 'ARROWS MOVE    UP / Z / SPACE JUMP    X / SHIFT RUN, THROW SNOWBALLS'
         r.text(surf, hint, W / 2, 190, UI.SOFT, 'center', 6.5)
-        r.text(surf, 'A CHOOSE    B / START RESUME', W / 2, 204, UI.GREY, 'center', 7)
+        r.text(surf, 'A / START CHOOSE    B RESUME', W / 2, 204, UI.GREY, 'center', 7)
 
 
 # ---------------------------------------------------------------- options

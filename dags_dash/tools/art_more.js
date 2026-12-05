@@ -249,6 +249,19 @@ function drawSalmon(g,k,up){
   g.restore();
 }
 
+// a lion's mane jellyfish (brennmanet): a pulsing orange-pink bell trailing stinging
+// tentacles; pulse phase k; centred on (0,0)
+function drawJelly(g,k){
+  const p=Math.sin(k),w=6+p*0.8,h=4.6-p*0.6;
+  g.strokeStyle='rgba(230,110,90,.8)';g.lineWidth=0.5;
+  for(let i=0;i<6;i++){const x=-4+i*1.6;g.beginPath();g.moveTo(x,0.6);
+    g.bezierCurveTo(x+Math.sin(k+i)*1.4,3.4,x-Math.sin(k+i)*1.4,5.6,x+Math.sin(k*0.7+i),8.4);g.stroke()}
+  g.beginPath();g.moveTo(-w,1);g.bezierCurveTo(-w,-h*1.5,w,-h*1.5,w,1);g.quadraticCurveTo(0,-0.2,-w,1);g.closePath();
+  fs(g,grad(g,0,-h,0,1,['rgba(255,190,160,.95)','rgba(240,110,80,.9)']),'#7a2a1c',0.45);
+  g.fillStyle='rgba(255,255,255,.5)';ell(g,-2,-h*0.6,1.6,0.8,-0.4);g.fill();
+  g.fillStyle='rgba(160,40,30,.55)';for(const x of [-3,0,3]){ell(g,x,-0.6,0.9,0.6);g.fill()}
+}
+
 function moreSprites(sprite,range){
   sprite('mitten',[-8,-8,8,8],range(8,i=>g=>drawMitten(g,i*TAU/8)));
   // bosses (facing right, feet at the anchor)
@@ -284,5 +297,6 @@ function moreSprites(sprite,range){
   sprite('life',[-8,-15,10,1],[g=>drawLifeHat(g)]);
   sprite('spring',[-8,-15,8,1],range(3,i=>g=>drawSpring(g,i/2)));
   sprite('salmon_up',[-11,-11,11,11],range(4,i=>g=>drawSalmon(g,i*TAU/4,true)));
+  sprite('jelly',[-8,-8,8,10],range(4,i=>g=>drawJelly(g,i*TAU/4)));
   sprite('salmon_down',[-11,-11,11,11],range(4,i=>g=>drawSalmon(g,i*TAU/4,false)));
 }

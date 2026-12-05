@@ -4,7 +4,7 @@ import unittest
 import pygame
 
 from tests import helpers  # noqa: F401
-from game.controls import REPEAT_DELAY, REPEAT_EVERY, Controls
+from game.controls import PAUSE_HOLD, REPEAT_DELAY, REPEAT_EVERY, Controls
 
 PAD = {'A': 1, 'B': 2, 'START': 9, 'SELECT': 8}
 
@@ -91,10 +91,19 @@ class Gamepad(unittest.TestCase):
         self.assertFalse(c.held('LEFT'))
         self.assertTrue(c.held('DOWN'))
 
-    def test_down_a_and_b_together_pause_on_a_pad_without_start(self):
+    def test_holding_down_a_and_b_pauses_on_a_pad_without_start(self):
         c = Controls({'A': 1, 'B': 2, 'START': None, 'SELECT': None})
         frame(c, pygame.event.Event(pygame.JOYHATMOTION, hat=0, value=(0, -1), joy=0, instance_id=0), button(1))
-        self.assertEqual(frame(c, button(2)), {'START'})
+        pauses = [frame(c, button(2))] + [frame(c) for _ in range(PAUSE_HOLD + 30)]
+        self.assertEqual(sum('START' in p for p in pauses), 1, 'once, after a moment')
+        self.assertNotIn('START', pauses[0])
+
+    def test_a_running_crouch_jump_does_not_pause(self):
+        c = Controls({'A': 1, 'B': 2, 'START': None, 'SELECT': None})
+        frame(c, button(2))                                  # running
+        frame(c, pygame.event.Event(pygame.JOYHATMOTION, hat=0, value=(0, -1), joy=0, instance_id=0))   # crouch
+        presses = [frame(c, button(1))] + [frame(c) for _ in range(25)] + [frame(c, button(1, False))]  # a full jump
+        self.assertFalse(any('START' in p for p in presses))
 
     def test_unplugging_the_pad_lets_go_of_its_buttons(self):
         c = Controls(dict(PAD))

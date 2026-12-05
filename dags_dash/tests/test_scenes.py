@@ -424,6 +424,37 @@ class Flow(unittest.TestCase):
         self.assertIsNone(g.renderer.life_icon)
         g.set_look('norway')
 
+    # ---- the pause menu: Start (Enter) picks the highlighted option, as A does
+    def pause_and_pick(self, downs):
+        self.play('1-1')
+        g = self.g
+        press(g, 'START')
+        self.assertIsInstance(g.scene, scenes.PauseScene)
+        for _ in range(downs):
+            press(g, 'DOWN')
+        press(g, 'START')
+        return g
+
+    def test_start_on_resume_resumes(self):
+        self.assertIsInstance(self.pause_and_pick(0).scene, scenes.PlayScene)
+
+    def test_start_on_restart_restarts(self):
+        self.assertIsInstance(self.pause_and_pick(1).scene, scenes.CardScene)
+
+    def test_start_on_back_to_map_goes_to_the_map(self):
+        self.assertIsInstance(self.pause_and_pick(2).scene, scenes.MapScene)
+
+    def test_start_on_options_opens_the_options(self):
+        self.assertIsInstance(self.pause_and_pick(3).scene, scenes.OptionsScene)
+
+    def test_b_still_resumes_from_anywhere_in_the_pause_menu(self):
+        self.play('1-1')
+        g = self.g
+        press(g, 'START')
+        press(g, 'DOWN')
+        press(g, 'B')
+        self.assertIsInstance(g.scene, scenes.PlayScene)
+
 class Options(unittest.TestCase):
     def setUp(self):
         self.g = game()
