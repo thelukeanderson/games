@@ -221,7 +221,7 @@ class Renderer:
         self.hazards(surf, w, cam, k)
         if w.boss:
             self.boss(surf, w, cam, k)
-        if w.trans in ('down', 'up'):
+        if w.trans and w.area == 'main':
             # going into or out of a hatch: only the part of Dag above the hatch shows
             surf.set_clip((0, 0, surf.get_width(), self.px(w.hatch_y) + self.oy))
             self.player(surf, w, cam, k)
@@ -525,7 +525,7 @@ class Renderer:
         for i in range(3):
             found = i in w.mittens_found
             known = i in w.mittens_known
-            if not w.mittens or i >= len(w.mittens):
+            if i >= w.mitten_count:
                 break
             self.sprite(surf, 'mitten', 0, 214 + i * 12, 18, alpha=255 if found else 140 if known else 50)
         self.text(surf, 'TIME', 260, 7, lab, size=6.5)

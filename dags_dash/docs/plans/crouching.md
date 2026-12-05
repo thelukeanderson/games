@@ -74,6 +74,10 @@ Checked against the code (`world.py`, `controls.py`):
    would pause the game. *Change:* on those pads the combo must be held for 3/4 of a
    second (45 frames). A crouch-jump never holds all three that long, and pausing still
    works when meant. Tests for both. (Pads with Start or Select are unaffected.)
+   *Code review:* a full crouch-jump held a moment past landing still reached 45 frames,
+   and the buttons still down then scrolled the pause menu on their own. Now the hold is
+   90 frames, only counts on a pad with no Start or Select (never the keyboard), and the
+   held buttons are ignored by the pause menu until they are let go.
 3. **Crouching only starts on the ground.** Pressing Down in mid-air does nothing, but a
    crouch-jump stays crouched until he lands.
 4. **Clear the crouch at the flag and on death,** so the flag slide and the death

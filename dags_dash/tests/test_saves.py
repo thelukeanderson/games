@@ -4,7 +4,7 @@ import os
 import unittest
 
 from tests import helpers  # noqa: F401  (sets up the scratch data folder)
-from game import paths, saves, settings, storage
+from game import campaign, paths, saves, settings, storage
 
 
 class Slots(unittest.TestCase):
@@ -58,6 +58,19 @@ class Slots(unittest.TestCase):
         raw['checkpoints'] = {'1-2': [0, 2, 7, 'x'], '1-4': [0], '1-B': [], 'zz': [1], '1-1': 'odd'}
         s = saves.tidy(raw)
         self.assertEqual(s['checkpoints'], {'1-2': [0, 2]}, 'only open, non-boss levels with real mittens')
+
+    def test_an_old_save_forgets_what_it_knew_of_the_replaced_3_3(self):
+        old = dict(saves.new_slot(), version=1, cleared=list(campaign.ORDER[:9]),
+                   mittens={'3-3': [1, 2], '3-2': [0]}, best={'3-3': 900, '3-2': 50}, at='3-3')
+        old.pop('checkpoints')
+        s = saves.tidy(old)
+        self.assertNotIn('3-3', s['mittens'])
+        self.assertNotIn('3-3', s['best'])
+        self.assertEqual(s['mittens']['3-2'], [0])
+        self.assertEqual(s['best']['3-2'], 50)
+        self.assertEqual(s['cleared'], list(campaign.ORDER[:9]), 'cleared levels stay cleared')
+        again = saves.tidy(dict(s, mittens={'3-3': [0]}))     # saved by this version: kept
+        self.assertEqual(again['mittens']['3-3'], [0])
 
     def test_game_over_forgets_checkpoints(self):
         s = saves.new_slot()

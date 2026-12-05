@@ -24,7 +24,7 @@ KEYS = {
     pygame.K_ESCAPE: 'BACK',
 }
 REPEAT_DELAY = 18   # frames a direction is held before menus start repeating it
-PAUSE_HOLD = 45     # frames Down + A + B must be held to pause (for pads with no Start)
+PAUSE_HOLD = 90     # frames Down + A + B must be held to pause (only on pads with no Start)
 REPEAT_EVERY = 6
 
 
@@ -36,6 +36,7 @@ class Controls:
         self.keys_down = set()
         self.held_for = {a: 0 for a in ACTIONS}
         self.trio_t = 0
+        self.trio_lock = False   # the hold just paused: ignore those buttons until let go
         self.joysticks = {}
         self.capture = False            # the controller screen wants the next raw button
         self.captured = None
@@ -127,16 +128,28 @@ class Controls:
 
     def begin_frame(self):
         """Call after feeding the frame's events and before the game reads them."""
-        # Down + A + B pauses on pads with no Start button. It has to be held for a moment,
-        # because a running crouch-jump presses all three too, but only briefly.
-        if all(self.held(a) for a in ('DOWN', 'A', 'B')):
+        # Down + A + B pauses on a pad with no Start (or Select) button. It has to be held for
+        # a second and a half, longer than any crouch-jump (which presses all three too). A
+        # keyboard has Enter, so it never needs this.
+        trio = ('DOWN', 'A', 'B')
+        no_start = self.pad_map.get('START') is None and self.pad_map.get('SELECT') is None
+        if all(self.held(a) for a in trio) and no_start and self.last_device == 'pad':
             self.trio_t += 1
             if self.trio_t == PAUSE_HOLD:
                 self.pressed.add('START')
+                self.trio_lock = True
         else:
             self.trio_t = 0
         for a in ACTIONS:
             self.held_for[a] = self.held_for[a] + 1 if self.held(a) else 0
+        if self.trio_lock:
+            # the buttons still down from the pause hold must not drive the pause menu
+            if any(self.held(a) for a in trio):
+                for a in trio:
+                    self.held_for[a] = 0
+                    self.pressed.discard(a)
+            else:
+                self.trio_lock = False
 
     def end_frame(self):
         self.pressed.clear()

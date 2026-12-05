@@ -151,7 +151,7 @@ def room_problems(L, seen):
     hatches = [(x, y) for y, row in enumerate(L.rows) for x, c in enumerate(row) if c == 'K' and x != L.exit]
     if not any((x, y - 1) in seen for x, y in hatches):
         out.append('no hatch into the room can be reached')
-    ex = [y for y in range(1, ROWS) if L.rows[y][L.exit] == 'K' and L.rows[y - 1][L.exit] not in SOLID
+    ex = [y for y in range(2, ROWS) if L.rows[y][L.exit] == 'K' and L.rows[y - 1][L.exit] not in SOLID
           and L.rows[y - 2][L.exit] not in SOLID]
     if not ex:
         out.append('the exit hatch needs two open tiles above it to climb out into')

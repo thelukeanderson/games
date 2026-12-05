@@ -45,13 +45,13 @@ python3 main.py --level 2-3 # jump into one level to try it (nothing is saved)
 | Choose (menus) | Z / Space / Enter | A |
 | Run, throw snowballs, back | X / Shift | B |
 | Crouch (when big): duck, slide, crawl | Down / S | D-pad down |
-| Pause | Enter / Esc | Start (or Down + A + B) |
+| Pause | Enter / Esc | Start (or hold Down + A + B) |
 | Fullscreen / mute / FPS | F / M / F3 | |
 
 Any USB gamepad works. Cheap pads number their buttons differently, so if A and B are
 wrong, set them in **Options → Set up controller**. Everything can be played with only a
-D-pad and two buttons. On a pad with no Start button, hold Down + A + B for a moment to
-pause. Jumps are forgiving: a jump pressed just before landing, or just
+D-pad and two buttons. On a pad with no Start button, hold Down + A + B for a second and a
+half to pause. Jumps are forgiving: a jump pressed just before landing, or just
 after running off a ledge, still counts. The pause menu shows the controls and the mittens
 found so far.
 

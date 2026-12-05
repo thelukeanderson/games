@@ -5,7 +5,10 @@ import os
 from . import campaign, paths, storage
 
 SLOTS = 3
-VERSION = 1
+VERSION = 2
+# levels that were replaced by new ones: mittens, best scores and checkpoints saved before that
+# version belong to the old level, so they are dropped (a level cleared stays cleared)
+REPLACED = {'3-3': 2}     # Windy Ridge became Under the Fjord
 
 
 def new_slot():
@@ -48,6 +51,11 @@ def tidy(raw):
         for lid, found in raw['checkpoints'].items():
             if lid in known and not campaign.is_boss(lid) and campaign.unlocked(s['cleared'], lid) and isinstance(found, list):
                 s['checkpoints'][lid] = sorted({i for i in found if isinstance(i, int) and 0 <= i < campaign.MITTENS_PER_LEVEL})
+    old = raw.get('version') if isinstance(raw.get('version'), int) else 1
+    for lid, v in REPLACED.items():
+        if old < v:
+            for k in ('mittens', 'best', 'checkpoints'):
+                s[k].pop(lid, None)
     at = raw.get('at')
     s['at'] = at if at in known and campaign.unlocked(s['cleared'], at) else campaign.ORDER[0]
     return s

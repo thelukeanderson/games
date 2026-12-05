@@ -105,6 +105,34 @@ class Gamepad(unittest.TestCase):
         presses = [frame(c, button(1))] + [frame(c) for _ in range(25)] + [frame(c, button(1, False))]  # a full jump
         self.assertFalse(any('START' in p for p in presses))
 
+    def test_a_long_crouch_jump_held_past_landing_does_not_pause(self):
+        c = Controls({'A': 1, 'B': 2, 'START': None, 'SELECT': None})
+        frame(c, button(2), pygame.event.Event(pygame.JOYHATMOTION, hat=0, value=(0, -1), joy=0, instance_id=0))
+        presses = [frame(c, button(1))] + [frame(c) for _ in range(60)]   # 42 in the air, then some
+        self.assertFalse(any('START' in p for p in presses))
+
+    def test_the_hold_never_pauses_on_a_keyboard_or_a_pad_with_start(self):
+        c = Controls(dict(PAD))
+        frame(c, pygame.event.Event(pygame.JOYHATMOTION, hat=0, value=(0, -1), joy=0, instance_id=0), button(1), button(2))
+        self.assertFalse(any('START' in frame(c) for _ in range(PAUSE_HOLD * 2)), 'this pad has a Start button')
+        k = Controls(dict(PAD))
+        frame(k, key(pygame.K_DOWN), key(pygame.K_z), key(pygame.K_x))
+        self.assertFalse(any('START' in frame(k) for _ in range(PAUSE_HOLD * 2)), 'a keyboard has Enter')
+
+    def test_buttons_still_held_from_the_pause_hold_do_not_move_the_menu(self):
+        c = Controls({'A': 1, 'B': 2, 'START': None, 'SELECT': None})
+        hat = lambda v: pygame.event.Event(pygame.JOYHATMOTION, hat=0, value=v, joy=0, instance_id=0)
+        frame(c, hat((0, -1)), button(1), button(2))
+        while 'START' not in frame(c):
+            pass
+        for _ in range(40):                  # slow to let go: no repeats of Down, no A
+            c.begin_frame()
+            self.assertFalse(c.nav('DOWN') or c.confirm())
+            c.end_frame()
+        frame(c, hat((0, 0)), button(1, False), button(2, False))
+        self.assertIn('DOWN', frame(c, hat((0, -1))), 'once let go, the buttons work again')
+        self.assertIn('A', frame(c, button(1)))
+
     def test_unplugging_the_pad_lets_go_of_its_buttons(self):
         c = Controls(dict(PAD))
         frame(c, button(1), pygame.event.Event(pygame.JOYHATMOTION, hat=0, value=(1, 0), joy=0, instance_id=0))

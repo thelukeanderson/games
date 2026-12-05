@@ -175,6 +175,26 @@ class Going(unittest.TestCase):
         self.assertEqual(w.P.h, 21)
 
 
+    def test_the_level_has_three_mittens_whichever_map_dag_is_in(self):
+        w = World(level())                   # two mittens up top, one in the room
+        self.assertEqual(w.mitten_count, 3)
+        go_down(w)
+        self.assertEqual(w.area, 'room')
+        self.assertEqual(w.mitten_count, 3)
+
+    def test_running_out_of_time_in_a_hatch_leaves_no_fade_behind(self):
+        w = World(level())
+        stand(w, 10)
+        w.time = 2                           # runs out partway through the hatch
+        w.step(inp(down=True))
+        for _ in range(300):
+            w.step(inp())
+            if w.state != 'play':
+                break
+        self.assertEqual(w.state, 'dying')
+        self.assertIsNone(w.trans)
+        self.assertEqual(w.fade, 0)
+
 class Checker(unittest.TestCase):
     def test_a_good_room_passes(self):
         self.assertEqual(levelcheck.problems(level()), [])
@@ -194,6 +214,13 @@ class Checker(unittest.TestCase):
     def test_an_exit_hatch_under_a_wall_is_reported(self):
         L = level()
         L.rows[12][40] = 'S'
+        self.assertIn('the exit hatch needs two open tiles above it to climb out into', levelcheck.problems(L))
+
+    def test_an_exit_hatch_in_the_top_row_has_no_room_above_it(self):
+        L = level()
+        L.rows[13][40] = 'G'
+        L.rows[1][40] = 'K'                  # one open tile above, and nothing above that
+        L.rows[14][40] = '.'                 # (an open bottom row must not count as the second)
         self.assertIn('the exit hatch needs two open tiles above it to climb out into', levelcheck.problems(L))
 
     def test_the_campaign_has_rooms(self):

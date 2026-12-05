@@ -98,9 +98,10 @@ class World:
             self.L = level.room
             self.rows = [list(r) for r in level.room.rows]
             self.items, self.hazards, self.multi, self.bumps = [], [], {}, {}
-            self.populate(level.room, -1, mittens_taken, mi)
+            mi = self.populate(level.room, -1, mittens_taken, mi)
             self.other = self.save_area()
             self.load_area(main)
+        self.mitten_count = mi      # in the whole level, main map and room together
         self.riding = None
         self.gate = False
         self.coyote = 0
@@ -463,6 +464,7 @@ class World:
         self.set_height(14)
         p.size = 0
         p.star = 0
+        self.trans, self.trans_t = None, 0      # out of time mid-hatch: no fade left behind
         p.vx = 0
         p.vy = 0 if pit else -6.5
         p.freeze = 999 if pit else 30
