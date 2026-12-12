@@ -1,525 +1,541 @@
 {
- "scale": 4,
+ "scale": 6,
  "sprites": {
   "berry": {
-   "ax": 28,
-   "ay": 64,
+   "ax": 42,
+   "ay": 96,
    "file": "sprites/berry.png",
    "frames": 1,
-   "h": 68,
-   "w": 56
+   "h": 102,
+   "w": 84
   },
   "cannon": {
-   "ax": 32,
-   "ay": 64,
+   "ax": 48,
+   "ay": 96,
    "file": "sprites/cannon.png",
    "frames": 1,
-   "h": 64,
-   "w": 64
+   "h": 96,
+   "w": 96
   },
   "cloud_tile": {
-   "ax": 32,
-   "ay": 64,
+   "ax": 48,
+   "ay": 96,
    "file": "sprites/cloud_tile.png",
    "frames": 1,
-   "h": 64,
-   "w": 64
+   "h": 96,
+   "w": 96
   },
   "cp_pole": {
-   "ax": 16,
-   "ay": 228,
+   "ax": 24,
+   "ay": 342,
    "file": "sprites/cp_pole.png",
    "frames": 1,
-   "h": 232,
-   "w": 32
+   "h": 348,
+   "w": 48
   },
   "crate_plank": {
-   "ax": 4,
-   "ay": 12,
+   "ax": 6,
+   "ay": 18,
    "file": "sprites/crate_plank.png",
    "frames": 1,
-   "h": 48,
-   "w": 200
+   "h": 72,
+   "w": 300
   },
   "crystal": {
-   "ax": 32,
-   "ay": 64,
+   "ax": 48,
+   "ay": 96,
    "file": "sprites/crystal.png",
    "frames": 12,
-   "h": 68,
-   "w": 64
+   "h": 102,
+   "w": 96
   },
   "den": {
-   "ax": 40,
-   "ay": 12,
+   "ax": 60,
+   "ay": 18,
    "file": "sprites/den.png",
    "frames": 1,
-   "h": 28,
-   "w": 80
+   "h": 42,
+   "w": 120
   },
   "eagle_fly": {
-   "ax": 128,
-   "ay": 152,
+   "ax": 192,
+   "ay": 228,
    "file": "sprites/eagle_fly.png",
    "frames": 4,
-   "h": 168,
-   "w": 256
+   "h": 252,
+   "w": 384
   },
   "eagle_landed": {
-   "ax": 128,
-   "ay": 152,
+   "ax": 192,
+   "ay": 228,
    "file": "sprites/eagle_landed.png",
    "frames": 8,
-   "h": 168,
-   "w": 256
+   "h": 252,
+   "w": 384
   },
   "eagle_swoop": {
-   "ax": 128,
-   "ay": 152,
+   "ax": 192,
+   "ay": 228,
    "file": "sprites/eagle_swoop.png",
    "frames": 1,
-   "h": 168,
-   "w": 256
+   "h": 252,
+   "w": 384
   },
   "egg": {
-   "ax": 20,
-   "ay": 40,
+   "ax": 30,
+   "ay": 60,
    "file": "sprites/egg.png",
    "frames": 1,
-   "h": 44,
-   "w": 40
+   "h": 66,
+   "w": 60
   },
   "fish": {
-   "ax": 36,
-   "ay": 20,
+   "ax": 54,
+   "ay": 30,
    "file": "sprites/fish.png",
    "frames": 2,
-   "h": 40,
-   "w": 72
+   "h": 60,
+   "w": 108
   },
   "fox": {
-   "ax": 48,
-   "ay": 64,
+   "ax": 72,
+   "ay": 96,
    "file": "sprites/fox.png",
    "frames": 4,
-   "h": 68,
-   "w": 96
+   "h": 102,
+   "w": 144
   },
   "gem": {
-   "ax": 24,
-   "ay": 28,
+   "ax": 36,
+   "ay": 42,
    "file": "sprites/gem.png",
    "frames": 12,
-   "h": 56,
-   "w": 48
-  },
-  "glow_crystal": {
-   "ax": 120,
-   "ay": 120,
-   "file": "sprites/glow_crystal.png",
-   "frames": 1,
-   "h": 240,
-   "w": 240
-  },
-  "glow_firefly": {
-   "ax": 20,
-   "ay": 20,
-   "file": "sprites/glow_firefly.png",
-   "frames": 1,
-   "h": 40,
-   "w": 40
-  },
-  "glow_gold": {
-   "ax": 88,
-   "ay": 88,
-   "file": "sprites/glow_gold.png",
-   "frames": 1,
-   "h": 176,
-   "w": 176
-  },
-  "glow_white": {
-   "ax": 32,
-   "ay": 32,
-   "file": "sprites/glow_white.png",
-   "frames": 1,
-   "h": 64,
-   "w": 64
-  },
-  "gull": {
-   "ax": 48,
-   "ay": 64,
-   "file": "sprites/gull.png",
-   "frames": 4,
-   "h": 80,
-   "w": 96
-  },
-  "hedgehog_walk": {
-   "ax": 48,
-   "ay": 60,
-   "file": "sprites/hedgehog_walk.png",
-   "frames": 6,
-   "h": 68,
-   "w": 96
-  },
-  "icicle_cave": {
-   "ax": 20,
-   "ay": 4,
-   "file": "sprites/icicle_cave.png",
-   "frames": 1,
-   "h": 64,
-   "w": 40
-  },
-  "icicle_snow": {
-   "ax": 20,
-   "ay": 4,
-   "file": "sprites/icicle_snow.png",
-   "frames": 1,
-   "h": 64,
-   "w": 40
-  },
-  "jelly": {
-   "ax": 32,
-   "ay": 32,
-   "file": "sprites/jelly.png",
-   "frames": 4,
-   "h": 72,
-   "w": 64
-  },
-  "king_dazed": {
-   "ax": 136,
-   "ay": 304,
-   "file": "sprites/king_dazed.png",
-   "frames": 8,
-   "h": 312,
-   "w": 272
-  },
-  "king_pound": {
-   "ax": 136,
-   "ay": 304,
-   "file": "sprites/king_pound.png",
-   "frames": 1,
-   "h": 312,
-   "w": 272
-  },
-  "king_raise": {
-   "ax": 136,
-   "ay": 304,
-   "file": "sprites/king_raise.png",
-   "frames": 1,
-   "h": 312,
-   "w": 272
-  },
-  "king_walk": {
-   "ax": 136,
-   "ay": 304,
-   "file": "sprites/king_walk.png",
-   "frames": 8,
-   "h": 312,
-   "w": 272
-  },
-  "lemming_flat": {
-   "ax": 44,
-   "ay": 56,
-   "file": "sprites/lemming_flat.png",
-   "frames": 1,
-   "h": 64,
-   "w": 88
-  },
-  "lemming_walk": {
-   "ax": 44,
-   "ay": 56,
-   "file": "sprites/lemming_walk.png",
-   "frames": 6,
-   "h": 64,
-   "w": 88
-  },
-  "life": {
-   "ax": 32,
-   "ay": 60,
-   "file": "sprites/life.png",
-   "frames": 1,
-   "h": 64,
+   "h": 84,
    "w": 72
   },
+  "glow_crystal": {
+   "ax": 180,
+   "ay": 180,
+   "file": "sprites/glow_crystal.png",
+   "frames": 1,
+   "h": 360,
+   "w": 360
+  },
+  "glow_firefly": {
+   "ax": 30,
+   "ay": 30,
+   "file": "sprites/glow_firefly.png",
+   "frames": 1,
+   "h": 60,
+   "w": 60
+  },
+  "glow_gold": {
+   "ax": 132,
+   "ay": 132,
+   "file": "sprites/glow_gold.png",
+   "frames": 1,
+   "h": 264,
+   "w": 264
+  },
+  "glow_white": {
+   "ax": 48,
+   "ay": 48,
+   "file": "sprites/glow_white.png",
+   "frames": 1,
+   "h": 96,
+   "w": 96
+  },
+  "gull": {
+   "ax": 72,
+   "ay": 96,
+   "file": "sprites/gull.png",
+   "frames": 4,
+   "h": 120,
+   "w": 144
+  },
+  "hedgehog_walk": {
+   "ax": 72,
+   "ay": 90,
+   "file": "sprites/hedgehog_walk.png",
+   "frames": 6,
+   "h": 102,
+   "w": 144
+  },
+  "icicle_cave": {
+   "ax": 30,
+   "ay": 6,
+   "file": "sprites/icicle_cave.png",
+   "frames": 1,
+   "h": 96,
+   "w": 60
+  },
+  "icicle_snow": {
+   "ax": 30,
+   "ay": 6,
+   "file": "sprites/icicle_snow.png",
+   "frames": 1,
+   "h": 96,
+   "w": 60
+  },
+  "jelly": {
+   "ax": 48,
+   "ay": 48,
+   "file": "sprites/jelly.png",
+   "frames": 4,
+   "h": 108,
+   "w": 96
+  },
+  "king_dazed": {
+   "ax": 204,
+   "ay": 456,
+   "file": "sprites/king_dazed.png",
+   "frames": 8,
+   "h": 468,
+   "w": 408
+  },
+  "king_pound": {
+   "ax": 204,
+   "ay": 456,
+   "file": "sprites/king_pound.png",
+   "frames": 1,
+   "h": 468,
+   "w": 408
+  },
+  "king_raise": {
+   "ax": 204,
+   "ay": 456,
+   "file": "sprites/king_raise.png",
+   "frames": 1,
+   "h": 468,
+   "w": 408
+  },
+  "king_walk": {
+   "ax": 204,
+   "ay": 456,
+   "file": "sprites/king_walk.png",
+   "frames": 8,
+   "h": 468,
+   "w": 408
+  },
+  "lemming_flat": {
+   "ax": 66,
+   "ay": 84,
+   "file": "sprites/lemming_flat.png",
+   "frames": 1,
+   "h": 96,
+   "w": 132
+  },
+  "lemming_walk": {
+   "ax": 66,
+   "ay": 84,
+   "file": "sprites/lemming_walk.png",
+   "frames": 6,
+   "h": 96,
+   "w": 132
+  },
+  "life": {
+   "ax": 48,
+   "ay": 90,
+   "file": "sprites/life.png",
+   "frames": 1,
+   "h": 96,
+   "w": 108
+  },
   "log": {
-   "ax": 56,
-   "ay": 56,
+   "ax": 84,
+   "ay": 84,
    "file": "sprites/log.png",
    "frames": 8,
-   "h": 64,
-   "w": 112
+   "h": 96,
+   "w": 168
   },
   "mitten": {
-   "ax": 32,
-   "ay": 32,
+   "ax": 48,
+   "ay": 48,
    "file": "sprites/mitten.png",
    "frames": 8,
-   "h": 64,
-   "w": 64
+   "h": 96,
+   "w": 96
   },
   "mole_dazed": {
-   "ax": 96,
-   "ay": 160,
+   "ax": 144,
+   "ay": 240,
    "file": "sprites/mole_dazed.png",
    "frames": 8,
-   "h": 168,
-   "w": 192
+   "h": 252,
+   "w": 288
   },
   "mole_idle": {
-   "ax": 96,
-   "ay": 160,
+   "ax": 144,
+   "ay": 240,
    "file": "sprites/mole_idle.png",
    "frames": 6,
-   "h": 168,
-   "w": 192
+   "h": 252,
+   "w": 288
   },
   "mole_throw": {
-   "ax": 96,
-   "ay": 160,
+   "ax": 144,
+   "ay": 240,
    "file": "sprites/mole_throw.png",
    "frames": 1,
-   "h": 168,
-   "w": 192
+   "h": 252,
+   "w": 288
   },
   "moose_charge": {
-   "ax": 144,
-   "ay": 224,
+   "ax": 216,
+   "ay": 336,
    "file": "sprites/moose_charge.png",
    "frames": 6,
-   "h": 232,
-   "w": 320
+   "h": 348,
+   "w": 480
   },
   "moose_dazed": {
-   "ax": 144,
-   "ay": 224,
+   "ax": 216,
+   "ay": 336,
    "file": "sprites/moose_dazed.png",
    "frames": 8,
-   "h": 232,
-   "w": 320
+   "h": 348,
+   "w": 480
   },
   "moose_walk": {
-   "ax": 144,
-   "ay": 224,
+   "ax": 216,
+   "ay": 336,
    "file": "sprites/moose_walk.png",
    "frames": 6,
-   "h": 232,
-   "w": 320
+   "h": 348,
+   "w": 480
   },
   "mound": {
-   "ax": 64,
-   "ay": 48,
+   "ax": 96,
+   "ay": 72,
    "file": "sprites/mound.png",
    "frames": 6,
-   "h": 56,
-   "w": 128
+   "h": 84,
+   "w": 192
+  },
+  "pipe_top": {
+   "ax": 105,
+   "ay": 99,
+   "file": "sprites/pipe_top.png",
+   "frames": 1,
+   "h": 99,
+   "w": 210
+  },
+  "pipe_trunk": {
+   "ax": 93,
+   "ay": 96,
+   "file": "sprites/pipe_trunk.png",
+   "frames": 1,
+   "h": 96,
+   "w": 186
   },
   "plank": {
-   "ax": 4,
-   "ay": 4,
+   "ax": 6,
+   "ay": 6,
    "file": "sprites/plank.png",
    "frames": 1,
-   "h": 40,
-   "w": 200
+   "h": 60,
+   "w": 300
   },
   "pole": {
-   "ax": 20,
-   "ay": 668,
+   "ax": 30,
+   "ay": 1002,
    "file": "sprites/pole.png",
    "frames": 1,
-   "h": 672,
-   "w": 40
+   "h": 1008,
+   "w": 60
   },
   "pulley": {
-   "ax": 20,
-   "ay": 20,
+   "ax": 30,
+   "ay": 30,
    "file": "sprites/pulley.png",
    "frames": 1,
-   "h": 40,
-   "w": 40
+   "h": 60,
+   "w": 60
   },
   "rune_hatch": {
-   "ax": 32,
-   "ay": 64,
+   "ax": 48,
+   "ay": 96,
    "file": "sprites/rune_hatch.png",
    "frames": 1,
-   "h": 64,
-   "w": 64
+   "h": 96,
+   "w": 96
   },
   "salmon_down": {
-   "ax": 44,
-   "ay": 44,
+   "ax": 66,
+   "ay": 66,
    "file": "sprites/salmon_down.png",
    "frames": 4,
-   "h": 88,
-   "w": 88
+   "h": 132,
+   "w": 132
   },
   "salmon_up": {
-   "ax": 44,
-   "ay": 44,
+   "ax": 66,
+   "ay": 66,
    "file": "sprites/salmon_up.png",
    "frames": 4,
-   "h": 88,
-   "w": 88
+   "h": 132,
+   "w": 132
   },
   "shard": {
-   "ax": 24,
-   "ay": 24,
+   "ax": 36,
+   "ay": 36,
    "file": "sprites/shard.png",
    "frames": 6,
-   "h": 48,
-   "w": 48
+   "h": 72,
+   "w": 72
   },
   "shell": {
-   "ax": 32,
-   "ay": 48,
+   "ax": 48,
+   "ay": 72,
    "file": "sprites/shell.png",
    "frames": 8,
-   "h": 56,
-   "w": 64
+   "h": 84,
+   "w": 96
   },
   "shell_twitch": {
-   "ax": 32,
-   "ay": 48,
+   "ax": 48,
+   "ay": 72,
    "file": "sprites/shell_twitch.png",
    "frames": 1,
-   "h": 56,
-   "w": 64
+   "h": 84,
+   "w": 96
   },
   "sky_gate": {
-   "ax": 40,
-   "ay": 136,
+   "ax": 60,
+   "ay": 204,
    "file": "sprites/sky_gate.png",
    "frames": 1,
-   "h": 140,
-   "w": 80
+   "h": 210,
+   "w": 120
   },
   "snail_walk": {
-   "ax": 40,
-   "ay": 60,
+   "ax": 60,
+   "ay": 90,
    "file": "sprites/snail_walk.png",
    "frames": 6,
-   "h": 68,
-   "w": 80
+   "h": 102,
+   "w": 120
   },
   "snowball": {
-   "ax": 28,
-   "ay": 48,
+   "ax": 42,
+   "ay": 72,
    "file": "sprites/snowball.png",
    "frames": 6,
-   "h": 56,
-   "w": 56
+   "h": 84,
+   "w": 84
   },
   "snowshot": {
-   "ax": 20,
-   "ay": 20,
+   "ax": 30,
+   "ay": 30,
    "file": "sprites/snowshot.png",
    "frames": 8,
-   "h": 40,
-   "w": 40
+   "h": 60,
+   "w": 60
   },
   "spring": {
-   "ax": 32,
-   "ay": 60,
+   "ax": 48,
+   "ay": 90,
    "file": "sprites/spring.png",
    "frames": 3,
-   "h": 64,
-   "w": 64
+   "h": 96,
+   "w": 96
   },
   "star": {
-   "ax": 40,
-   "ay": 68,
+   "ax": 60,
+   "ay": 102,
    "file": "sprites/star.png",
    "frames": 8,
-   "h": 76,
-   "w": 80
+   "h": 114,
+   "w": 120
   },
   "troll_dazed": {
-   "ax": 136,
-   "ay": 304,
+   "ax": 204,
+   "ay": 456,
    "file": "sprites/troll_dazed.png",
    "frames": 8,
-   "h": 312,
-   "w": 272
+   "h": 468,
+   "w": 408
   },
   "troll_pound": {
-   "ax": 136,
-   "ay": 304,
+   "ax": 204,
+   "ay": 456,
    "file": "sprites/troll_pound.png",
    "frames": 1,
-   "h": 312,
-   "w": 272
+   "h": 468,
+   "w": 408
   },
   "troll_raise": {
-   "ax": 136,
-   "ay": 304,
+   "ax": 204,
+   "ay": 456,
    "file": "sprites/troll_raise.png",
    "frames": 1,
-   "h": 312,
-   "w": 272
+   "h": 468,
+   "w": 408
   },
   "troll_walk": {
-   "ax": 136,
-   "ay": 304,
+   "ax": 204,
+   "ay": 456,
    "file": "sprites/troll_walk.png",
    "frames": 8,
-   "h": 312,
-   "w": 272
+   "h": 468,
+   "w": 408
   },
   "urchin": {
-   "ax": 32,
-   "ay": 56,
+   "ax": 48,
+   "ay": 84,
    "file": "sprites/urchin.png",
    "frames": 8,
-   "h": 60,
-   "w": 64
+   "h": 90,
+   "w": 96
   },
   "vine": {
-   "ax": 28,
+   "ax": 42,
    "ay": 0,
    "file": "sprites/vine.png",
    "frames": 2,
-   "h": 64,
-   "w": 56
+   "h": 96,
+   "w": 84
   },
   "vine_top": {
-   "ax": 28,
-   "ay": 4,
+   "ax": 42,
+   "ay": 6,
    "file": "sprites/vine_top.png",
    "frames": 1,
-   "h": 68,
-   "w": 56
+   "h": 102,
+   "w": 84
   },
   "wave_night": {
-   "ax": 40,
-   "ay": 40,
+   "ax": 60,
+   "ay": 60,
    "file": "sprites/wave_night.png",
    "frames": 4,
-   "h": 48,
-   "w": 80
+   "h": 72,
+   "w": 120
   },
   "wave_snow": {
-   "ax": 40,
-   "ay": 40,
+   "ax": 60,
+   "ay": 60,
    "file": "sprites/wave_snow.png",
    "frames": 4,
-   "h": 48,
-   "w": 80
+   "h": 72,
+   "w": 120
   },
   "wings": {
-   "ax": 48,
-   "ay": 72,
+   "ax": 72,
+   "ay": 108,
    "file": "sprites/wings.png",
    "frames": 4,
-   "h": 76,
-   "w": 88
+   "h": 114,
+   "w": 132
   },
   "wisp": {
-   "ax": 20,
-   "ay": 20,
+   "ax": 30,
+   "ay": 30,
    "file": "sprites/wisp.png",
    "frames": 4,
-   "h": 40,
-   "w": 40
+   "h": 60,
+   "w": 60
   }
  },
  "styles": {
@@ -648,412 +664,412 @@
    },
    "sprites": {
     "debris_cave": {
-     "ax": 16,
-     "ay": 16,
+     "ax": 24,
+     "ay": 24,
      "file": "colorful/sprites/debris_cave.png",
      "frames": 1,
-     "h": 32,
-     "w": 32
+     "h": 48,
+     "w": 48
     },
     "debris_dusk": {
-     "ax": 16,
-     "ay": 16,
+     "ax": 24,
+     "ay": 24,
      "file": "colorful/sprites/debris_dusk.png",
      "frames": 1,
-     "h": 32,
-     "w": 32
+     "h": 48,
+     "w": 48
     },
     "debris_meadow": {
-     "ax": 16,
-     "ay": 16,
+     "ax": 24,
+     "ay": 24,
      "file": "colorful/sprites/debris_meadow.png",
      "frames": 1,
-     "h": 32,
-     "w": 32
+     "h": 48,
+     "w": 48
     },
     "debris_night": {
-     "ax": 16,
-     "ay": 16,
+     "ax": 24,
+     "ay": 24,
      "file": "colorful/sprites/debris_night.png",
      "frames": 1,
-     "h": 32,
-     "w": 32
+     "h": 48,
+     "w": 48
     },
     "debris_snow": {
-     "ax": 16,
-     "ay": 16,
+     "ax": 24,
+     "ay": 24,
      "file": "colorful/sprites/debris_snow.png",
      "frames": 1,
-     "h": 32,
-     "w": 32
+     "h": 48,
+     "w": 48
     },
     "hero_big_blink": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "colorful/sprites/hero_big_blink.png",
      "frames": 1,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_big_crouch": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "colorful/sprites/hero_big_crouch.png",
      "frames": 1,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_big_jump": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "colorful/sprites/hero_big_jump.png",
      "frames": 4,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_big_skid": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "colorful/sprites/hero_big_skid.png",
      "frames": 1,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_big_stand": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "colorful/sprites/hero_big_stand.png",
      "frames": 8,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_big_swim": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "colorful/sprites/hero_big_swim.png",
      "frames": 8,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_big_walk": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "colorful/sprites/hero_big_walk.png",
      "frames": 8,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_card_blink": {
-     "ax": 72,
-     "ay": 144,
+     "ax": 108,
+     "ay": 216,
      "file": "colorful/sprites/hero_card_blink.png",
      "frames": 1,
-     "h": 152,
-     "w": 144
+     "h": 228,
+     "w": 216
     },
     "hero_card_jump": {
-     "ax": 72,
-     "ay": 144,
+     "ax": 108,
+     "ay": 216,
      "file": "colorful/sprites/hero_card_jump.png",
      "frames": 4,
-     "h": 152,
-     "w": 144
+     "h": 228,
+     "w": 216
     },
     "hero_card_skid": {
-     "ax": 72,
-     "ay": 144,
+     "ax": 108,
+     "ay": 216,
      "file": "colorful/sprites/hero_card_skid.png",
      "frames": 1,
-     "h": 152,
-     "w": 144
+     "h": 228,
+     "w": 216
     },
     "hero_card_stand": {
-     "ax": 72,
-     "ay": 144,
+     "ax": 108,
+     "ay": 216,
      "file": "colorful/sprites/hero_card_stand.png",
      "frames": 8,
-     "h": 152,
-     "w": 144
+     "h": 228,
+     "w": 216
     },
     "hero_card_swim": {
-     "ax": 72,
-     "ay": 144,
+     "ax": 108,
+     "ay": 216,
      "file": "colorful/sprites/hero_card_swim.png",
      "frames": 8,
-     "h": 152,
-     "w": 144
+     "h": 228,
+     "w": 216
     },
     "hero_card_walk": {
-     "ax": 72,
-     "ay": 144,
+     "ax": 108,
+     "ay": 216,
      "file": "colorful/sprites/hero_card_walk.png",
      "frames": 8,
-     "h": 152,
-     "w": 144
+     "h": 228,
+     "w": 216
     },
     "hero_frost_blink": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "colorful/sprites/hero_frost_blink.png",
      "frames": 1,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_frost_crouch": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "colorful/sprites/hero_frost_crouch.png",
      "frames": 1,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_frost_jump": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "colorful/sprites/hero_frost_jump.png",
      "frames": 4,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_frost_skid": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "colorful/sprites/hero_frost_skid.png",
      "frames": 1,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_frost_stand": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "colorful/sprites/hero_frost_stand.png",
      "frames": 8,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_frost_swim": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "colorful/sprites/hero_frost_swim.png",
      "frames": 8,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_frost_walk": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "colorful/sprites/hero_frost_walk.png",
      "frames": 8,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_small_blink": {
-     "ax": 40,
-     "ay": 76,
+     "ax": 60,
+     "ay": 114,
      "file": "colorful/sprites/hero_small_blink.png",
      "frames": 1,
-     "h": 84,
-     "w": 80
+     "h": 126,
+     "w": 120
     },
     "hero_small_jump": {
-     "ax": 40,
-     "ay": 76,
+     "ax": 60,
+     "ay": 114,
      "file": "colorful/sprites/hero_small_jump.png",
      "frames": 4,
-     "h": 84,
-     "w": 80
+     "h": 126,
+     "w": 120
     },
     "hero_small_skid": {
-     "ax": 40,
-     "ay": 76,
+     "ax": 60,
+     "ay": 114,
      "file": "colorful/sprites/hero_small_skid.png",
      "frames": 1,
-     "h": 84,
-     "w": 80
+     "h": 126,
+     "w": 120
     },
     "hero_small_stand": {
-     "ax": 40,
-     "ay": 76,
+     "ax": 60,
+     "ay": 114,
      "file": "colorful/sprites/hero_small_stand.png",
      "frames": 8,
-     "h": 84,
-     "w": 80
+     "h": 126,
+     "w": 120
     },
     "hero_small_swim": {
-     "ax": 40,
-     "ay": 76,
+     "ax": 60,
+     "ay": 114,
      "file": "colorful/sprites/hero_small_swim.png",
      "frames": 8,
-     "h": 84,
-     "w": 80
+     "h": 126,
+     "w": 120
     },
     "hero_small_walk": {
-     "ax": 40,
-     "ay": 76,
+     "ax": 60,
+     "ay": 114,
      "file": "colorful/sprites/hero_small_walk.png",
      "frames": 8,
-     "h": 84,
-     "w": 80
+     "h": 126,
+     "w": 120
     },
     "hut_cave": {
-     "ax": 32,
-     "ay": 292,
+     "ax": 48,
+     "ay": 438,
      "file": "colorful/sprites/hut_cave.png",
      "frames": 1,
-     "h": 296,
-     "w": 320
+     "h": 444,
+     "w": 480
     },
     "hut_dusk": {
-     "ax": 32,
-     "ay": 292,
+     "ax": 48,
+     "ay": 438,
      "file": "colorful/sprites/hut_dusk.png",
      "frames": 1,
-     "h": 296,
-     "w": 320
+     "h": 444,
+     "w": 480
     },
     "hut_meadow": {
-     "ax": 32,
-     "ay": 292,
+     "ax": 48,
+     "ay": 438,
      "file": "colorful/sprites/hut_meadow.png",
      "frames": 1,
-     "h": 296,
-     "w": 320
+     "h": 444,
+     "w": 480
     },
     "hut_night": {
-     "ax": 32,
-     "ay": 292,
+     "ax": 48,
+     "ay": 438,
      "file": "colorful/sprites/hut_night.png",
      "frames": 1,
-     "h": 296,
-     "w": 320
+     "h": 444,
+     "w": 480
     },
     "hut_snow": {
-     "ax": 32,
-     "ay": 292,
+     "ax": 48,
+     "ay": 438,
      "file": "colorful/sprites/hut_snow.png",
      "frames": 1,
-     "h": 296,
-     "w": 320
+     "h": 444,
+     "w": 480
     },
     "pennant_cave": {
-     "ax": 92,
-     "ay": 16,
+     "ax": 138,
+     "ay": 24,
      "file": "colorful/sprites/pennant_cave.png",
      "frames": 8,
-     "h": 88,
-     "w": 96
+     "h": 132,
+     "w": 144
     },
     "pennant_dusk": {
-     "ax": 92,
-     "ay": 16,
+     "ax": 138,
+     "ay": 24,
      "file": "colorful/sprites/pennant_dusk.png",
      "frames": 8,
-     "h": 88,
-     "w": 96
+     "h": 132,
+     "w": 144
     },
     "pennant_meadow": {
-     "ax": 92,
-     "ay": 16,
+     "ax": 138,
+     "ay": 24,
      "file": "colorful/sprites/pennant_meadow.png",
      "frames": 8,
-     "h": 88,
-     "w": 96
+     "h": 132,
+     "w": 144
     },
     "pennant_night": {
-     "ax": 92,
-     "ay": 16,
+     "ax": 138,
+     "ay": 24,
      "file": "colorful/sprites/pennant_night.png",
      "frames": 8,
-     "h": 88,
-     "w": 96
+     "h": 132,
+     "w": 144
     },
     "pennant_snow": {
-     "ax": 92,
-     "ay": 16,
+     "ax": 138,
+     "ay": 24,
      "file": "colorful/sprites/pennant_snow.png",
      "frames": 8,
-     "h": 88,
-     "w": 96
+     "h": 132,
+     "w": 144
     },
     "platform_cave": {
-     "ax": 4,
-     "ay": 4,
+     "ax": 6,
+     "ay": 6,
      "file": "colorful/sprites/platform_cave.png",
      "frames": 1,
-     "h": 40,
-     "w": 200
+     "h": 60,
+     "w": 300
     },
     "platform_dusk": {
-     "ax": 4,
-     "ay": 4,
+     "ax": 6,
+     "ay": 6,
      "file": "colorful/sprites/platform_dusk.png",
      "frames": 1,
-     "h": 40,
-     "w": 200
+     "h": 60,
+     "w": 300
     },
     "platform_meadow": {
-     "ax": 4,
-     "ay": 4,
+     "ax": 6,
+     "ay": 6,
      "file": "colorful/sprites/platform_meadow.png",
      "frames": 1,
-     "h": 40,
-     "w": 200
+     "h": 60,
+     "w": 300
     },
     "platform_night": {
-     "ax": 4,
-     "ay": 4,
+     "ax": 6,
+     "ay": 6,
      "file": "colorful/sprites/platform_night.png",
      "frames": 1,
-     "h": 40,
-     "w": 200
+     "h": 60,
+     "w": 300
     },
     "platform_snow": {
-     "ax": 4,
-     "ay": 4,
+     "ax": 6,
+     "ay": 6,
      "file": "colorful/sprites/platform_snow.png",
      "frames": 1,
-     "h": 40,
-     "w": 200
+     "h": 60,
+     "w": 300
     },
     "vimpel_cave": {
-     "ax": 104,
-     "ay": 12,
+     "ax": 156,
+     "ay": 18,
      "file": "colorful/sprites/vimpel_cave.png",
      "frames": 8,
-     "h": 52,
-     "w": 108
+     "h": 78,
+     "w": 162
     },
     "vimpel_dusk": {
-     "ax": 104,
-     "ay": 12,
+     "ax": 156,
+     "ay": 18,
      "file": "colorful/sprites/vimpel_dusk.png",
      "frames": 8,
-     "h": 52,
-     "w": 108
+     "h": 78,
+     "w": 162
     },
     "vimpel_meadow": {
-     "ax": 104,
-     "ay": 12,
+     "ax": 156,
+     "ay": 18,
      "file": "colorful/sprites/vimpel_meadow.png",
      "frames": 8,
-     "h": 52,
-     "w": 108
+     "h": 78,
+     "w": 162
     },
     "vimpel_night": {
-     "ax": 104,
-     "ay": 12,
+     "ax": 156,
+     "ay": 18,
      "file": "colorful/sprites/vimpel_night.png",
      "frames": 8,
-     "h": 52,
-     "w": 108
+     "h": 78,
+     "w": 162
     },
     "vimpel_snow": {
-     "ax": 104,
-     "ay": 12,
+     "ax": 156,
+     "ay": 18,
      "file": "colorful/sprites/vimpel_snow.png",
      "frames": 8,
-     "h": 52,
-     "w": 108
+     "h": 78,
+     "w": 162
     }
    },
    "themes": {
@@ -1564,412 +1580,412 @@
    },
    "sprites": {
     "debris_cave": {
-     "ax": 16,
-     "ay": 16,
+     "ax": 24,
+     "ay": 24,
      "file": "dark/sprites/debris_cave.png",
      "frames": 1,
-     "h": 32,
-     "w": 32
+     "h": 48,
+     "w": 48
     },
     "debris_dusk": {
-     "ax": 16,
-     "ay": 16,
+     "ax": 24,
+     "ay": 24,
      "file": "dark/sprites/debris_dusk.png",
      "frames": 1,
-     "h": 32,
-     "w": 32
+     "h": 48,
+     "w": 48
     },
     "debris_meadow": {
-     "ax": 16,
-     "ay": 16,
+     "ax": 24,
+     "ay": 24,
      "file": "dark/sprites/debris_meadow.png",
      "frames": 1,
-     "h": 32,
-     "w": 32
+     "h": 48,
+     "w": 48
     },
     "debris_night": {
-     "ax": 16,
-     "ay": 16,
+     "ax": 24,
+     "ay": 24,
      "file": "dark/sprites/debris_night.png",
      "frames": 1,
-     "h": 32,
-     "w": 32
+     "h": 48,
+     "w": 48
     },
     "debris_snow": {
-     "ax": 16,
-     "ay": 16,
+     "ax": 24,
+     "ay": 24,
      "file": "dark/sprites/debris_snow.png",
      "frames": 1,
-     "h": 32,
-     "w": 32
+     "h": 48,
+     "w": 48
     },
     "hero_big_blink": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "dark/sprites/hero_big_blink.png",
      "frames": 1,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_big_crouch": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "dark/sprites/hero_big_crouch.png",
      "frames": 1,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_big_jump": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "dark/sprites/hero_big_jump.png",
      "frames": 4,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_big_skid": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "dark/sprites/hero_big_skid.png",
      "frames": 1,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_big_stand": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "dark/sprites/hero_big_stand.png",
      "frames": 8,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_big_swim": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "dark/sprites/hero_big_swim.png",
      "frames": 8,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_big_walk": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "dark/sprites/hero_big_walk.png",
      "frames": 8,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_card_blink": {
-     "ax": 72,
-     "ay": 144,
+     "ax": 108,
+     "ay": 216,
      "file": "dark/sprites/hero_card_blink.png",
      "frames": 1,
-     "h": 152,
-     "w": 144
+     "h": 228,
+     "w": 216
     },
     "hero_card_jump": {
-     "ax": 72,
-     "ay": 144,
+     "ax": 108,
+     "ay": 216,
      "file": "dark/sprites/hero_card_jump.png",
      "frames": 4,
-     "h": 152,
-     "w": 144
+     "h": 228,
+     "w": 216
     },
     "hero_card_skid": {
-     "ax": 72,
-     "ay": 144,
+     "ax": 108,
+     "ay": 216,
      "file": "dark/sprites/hero_card_skid.png",
      "frames": 1,
-     "h": 152,
-     "w": 144
+     "h": 228,
+     "w": 216
     },
     "hero_card_stand": {
-     "ax": 72,
-     "ay": 144,
+     "ax": 108,
+     "ay": 216,
      "file": "dark/sprites/hero_card_stand.png",
      "frames": 8,
-     "h": 152,
-     "w": 144
+     "h": 228,
+     "w": 216
     },
     "hero_card_swim": {
-     "ax": 72,
-     "ay": 144,
+     "ax": 108,
+     "ay": 216,
      "file": "dark/sprites/hero_card_swim.png",
      "frames": 8,
-     "h": 152,
-     "w": 144
+     "h": 228,
+     "w": 216
     },
     "hero_card_walk": {
-     "ax": 72,
-     "ay": 144,
+     "ax": 108,
+     "ay": 216,
      "file": "dark/sprites/hero_card_walk.png",
      "frames": 8,
-     "h": 152,
-     "w": 144
+     "h": 228,
+     "w": 216
     },
     "hero_frost_blink": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "dark/sprites/hero_frost_blink.png",
      "frames": 1,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_frost_crouch": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "dark/sprites/hero_frost_crouch.png",
      "frames": 1,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_frost_jump": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "dark/sprites/hero_frost_jump.png",
      "frames": 4,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_frost_skid": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "dark/sprites/hero_frost_skid.png",
      "frames": 1,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_frost_stand": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "dark/sprites/hero_frost_stand.png",
      "frames": 8,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_frost_swim": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "dark/sprites/hero_frost_swim.png",
      "frames": 8,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_frost_walk": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "dark/sprites/hero_frost_walk.png",
      "frames": 8,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_small_blink": {
-     "ax": 40,
-     "ay": 76,
+     "ax": 60,
+     "ay": 114,
      "file": "dark/sprites/hero_small_blink.png",
      "frames": 1,
-     "h": 84,
-     "w": 80
+     "h": 126,
+     "w": 120
     },
     "hero_small_jump": {
-     "ax": 40,
-     "ay": 76,
+     "ax": 60,
+     "ay": 114,
      "file": "dark/sprites/hero_small_jump.png",
      "frames": 4,
-     "h": 84,
-     "w": 80
+     "h": 126,
+     "w": 120
     },
     "hero_small_skid": {
-     "ax": 40,
-     "ay": 76,
+     "ax": 60,
+     "ay": 114,
      "file": "dark/sprites/hero_small_skid.png",
      "frames": 1,
-     "h": 84,
-     "w": 80
+     "h": 126,
+     "w": 120
     },
     "hero_small_stand": {
-     "ax": 40,
-     "ay": 76,
+     "ax": 60,
+     "ay": 114,
      "file": "dark/sprites/hero_small_stand.png",
      "frames": 8,
-     "h": 84,
-     "w": 80
+     "h": 126,
+     "w": 120
     },
     "hero_small_swim": {
-     "ax": 40,
-     "ay": 76,
+     "ax": 60,
+     "ay": 114,
      "file": "dark/sprites/hero_small_swim.png",
      "frames": 8,
-     "h": 84,
-     "w": 80
+     "h": 126,
+     "w": 120
     },
     "hero_small_walk": {
-     "ax": 40,
-     "ay": 76,
+     "ax": 60,
+     "ay": 114,
      "file": "dark/sprites/hero_small_walk.png",
      "frames": 8,
-     "h": 84,
-     "w": 80
+     "h": 126,
+     "w": 120
     },
     "hut_cave": {
-     "ax": 32,
-     "ay": 292,
+     "ax": 48,
+     "ay": 438,
      "file": "dark/sprites/hut_cave.png",
      "frames": 1,
-     "h": 296,
-     "w": 320
+     "h": 444,
+     "w": 480
     },
     "hut_dusk": {
-     "ax": 32,
-     "ay": 292,
+     "ax": 48,
+     "ay": 438,
      "file": "dark/sprites/hut_dusk.png",
      "frames": 1,
-     "h": 296,
-     "w": 320
+     "h": 444,
+     "w": 480
     },
     "hut_meadow": {
-     "ax": 32,
-     "ay": 292,
+     "ax": 48,
+     "ay": 438,
      "file": "dark/sprites/hut_meadow.png",
      "frames": 1,
-     "h": 296,
-     "w": 320
+     "h": 444,
+     "w": 480
     },
     "hut_night": {
-     "ax": 32,
-     "ay": 292,
+     "ax": 48,
+     "ay": 438,
      "file": "dark/sprites/hut_night.png",
      "frames": 1,
-     "h": 296,
-     "w": 320
+     "h": 444,
+     "w": 480
     },
     "hut_snow": {
-     "ax": 32,
-     "ay": 292,
+     "ax": 48,
+     "ay": 438,
      "file": "dark/sprites/hut_snow.png",
      "frames": 1,
-     "h": 296,
-     "w": 320
+     "h": 444,
+     "w": 480
     },
     "pennant_cave": {
-     "ax": 92,
-     "ay": 16,
+     "ax": 138,
+     "ay": 24,
      "file": "dark/sprites/pennant_cave.png",
      "frames": 8,
-     "h": 88,
-     "w": 96
+     "h": 132,
+     "w": 144
     },
     "pennant_dusk": {
-     "ax": 92,
-     "ay": 16,
+     "ax": 138,
+     "ay": 24,
      "file": "dark/sprites/pennant_dusk.png",
      "frames": 8,
-     "h": 88,
-     "w": 96
+     "h": 132,
+     "w": 144
     },
     "pennant_meadow": {
-     "ax": 92,
-     "ay": 16,
+     "ax": 138,
+     "ay": 24,
      "file": "dark/sprites/pennant_meadow.png",
      "frames": 8,
-     "h": 88,
-     "w": 96
+     "h": 132,
+     "w": 144
     },
     "pennant_night": {
-     "ax": 92,
-     "ay": 16,
+     "ax": 138,
+     "ay": 24,
      "file": "dark/sprites/pennant_night.png",
      "frames": 8,
-     "h": 88,
-     "w": 96
+     "h": 132,
+     "w": 144
     },
     "pennant_snow": {
-     "ax": 92,
-     "ay": 16,
+     "ax": 138,
+     "ay": 24,
      "file": "dark/sprites/pennant_snow.png",
      "frames": 8,
-     "h": 88,
-     "w": 96
+     "h": 132,
+     "w": 144
     },
     "platform_cave": {
-     "ax": 4,
-     "ay": 4,
+     "ax": 6,
+     "ay": 6,
      "file": "dark/sprites/platform_cave.png",
      "frames": 1,
-     "h": 40,
-     "w": 200
+     "h": 60,
+     "w": 300
     },
     "platform_dusk": {
-     "ax": 4,
-     "ay": 4,
+     "ax": 6,
+     "ay": 6,
      "file": "dark/sprites/platform_dusk.png",
      "frames": 1,
-     "h": 40,
-     "w": 200
+     "h": 60,
+     "w": 300
     },
     "platform_meadow": {
-     "ax": 4,
-     "ay": 4,
+     "ax": 6,
+     "ay": 6,
      "file": "dark/sprites/platform_meadow.png",
      "frames": 1,
-     "h": 40,
-     "w": 200
+     "h": 60,
+     "w": 300
     },
     "platform_night": {
-     "ax": 4,
-     "ay": 4,
+     "ax": 6,
+     "ay": 6,
      "file": "dark/sprites/platform_night.png",
      "frames": 1,
-     "h": 40,
-     "w": 200
+     "h": 60,
+     "w": 300
     },
     "platform_snow": {
-     "ax": 4,
-     "ay": 4,
+     "ax": 6,
+     "ay": 6,
      "file": "dark/sprites/platform_snow.png",
      "frames": 1,
-     "h": 40,
-     "w": 200
+     "h": 60,
+     "w": 300
     },
     "vimpel_cave": {
-     "ax": 104,
-     "ay": 12,
+     "ax": 156,
+     "ay": 18,
      "file": "dark/sprites/vimpel_cave.png",
      "frames": 8,
-     "h": 52,
-     "w": 108
+     "h": 78,
+     "w": 162
     },
     "vimpel_dusk": {
-     "ax": 104,
-     "ay": 12,
+     "ax": 156,
+     "ay": 18,
      "file": "dark/sprites/vimpel_dusk.png",
      "frames": 8,
-     "h": 52,
-     "w": 108
+     "h": 78,
+     "w": 162
     },
     "vimpel_meadow": {
-     "ax": 104,
-     "ay": 12,
+     "ax": 156,
+     "ay": 18,
      "file": "dark/sprites/vimpel_meadow.png",
      "frames": 8,
-     "h": 52,
-     "w": 108
+     "h": 78,
+     "w": 162
     },
     "vimpel_night": {
-     "ax": 104,
-     "ay": 12,
+     "ax": 156,
+     "ay": 18,
      "file": "dark/sprites/vimpel_night.png",
      "frames": 8,
-     "h": 52,
-     "w": 108
+     "h": 78,
+     "w": 162
     },
     "vimpel_snow": {
-     "ax": 104,
-     "ay": 12,
+     "ax": 156,
+     "ay": 18,
      "file": "dark/sprites/vimpel_snow.png",
      "frames": 8,
-     "h": 52,
-     "w": 108
+     "h": 78,
+     "w": 162
     }
    },
    "themes": {
@@ -2486,412 +2502,412 @@
    },
    "sprites": {
     "debris_cave": {
-     "ax": 16,
-     "ay": 16,
+     "ax": 24,
+     "ay": 24,
      "file": "norway/sprites/debris_cave.png",
      "frames": 1,
-     "h": 32,
-     "w": 32
+     "h": 48,
+     "w": 48
     },
     "debris_dusk": {
-     "ax": 16,
-     "ay": 16,
+     "ax": 24,
+     "ay": 24,
      "file": "norway/sprites/debris_dusk.png",
      "frames": 1,
-     "h": 32,
-     "w": 32
+     "h": 48,
+     "w": 48
     },
     "debris_meadow": {
-     "ax": 16,
-     "ay": 16,
+     "ax": 24,
+     "ay": 24,
      "file": "norway/sprites/debris_meadow.png",
      "frames": 1,
-     "h": 32,
-     "w": 32
+     "h": 48,
+     "w": 48
     },
     "debris_night": {
-     "ax": 16,
-     "ay": 16,
+     "ax": 24,
+     "ay": 24,
      "file": "norway/sprites/debris_night.png",
      "frames": 1,
-     "h": 32,
-     "w": 32
+     "h": 48,
+     "w": 48
     },
     "debris_snow": {
-     "ax": 16,
-     "ay": 16,
+     "ax": 24,
+     "ay": 24,
      "file": "norway/sprites/debris_snow.png",
      "frames": 1,
-     "h": 32,
-     "w": 32
+     "h": 48,
+     "w": 48
     },
     "hero_big_blink": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "norway/sprites/hero_big_blink.png",
      "frames": 1,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_big_crouch": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "norway/sprites/hero_big_crouch.png",
      "frames": 1,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_big_jump": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "norway/sprites/hero_big_jump.png",
      "frames": 4,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_big_skid": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "norway/sprites/hero_big_skid.png",
      "frames": 1,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_big_stand": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "norway/sprites/hero_big_stand.png",
      "frames": 8,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_big_swim": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "norway/sprites/hero_big_swim.png",
      "frames": 8,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_big_walk": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "norway/sprites/hero_big_walk.png",
      "frames": 8,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_card_blink": {
-     "ax": 72,
-     "ay": 144,
+     "ax": 108,
+     "ay": 216,
      "file": "norway/sprites/hero_card_blink.png",
      "frames": 1,
-     "h": 152,
-     "w": 144
+     "h": 228,
+     "w": 216
     },
     "hero_card_jump": {
-     "ax": 72,
-     "ay": 144,
+     "ax": 108,
+     "ay": 216,
      "file": "norway/sprites/hero_card_jump.png",
      "frames": 4,
-     "h": 152,
-     "w": 144
+     "h": 228,
+     "w": 216
     },
     "hero_card_skid": {
-     "ax": 72,
-     "ay": 144,
+     "ax": 108,
+     "ay": 216,
      "file": "norway/sprites/hero_card_skid.png",
      "frames": 1,
-     "h": 152,
-     "w": 144
+     "h": 228,
+     "w": 216
     },
     "hero_card_stand": {
-     "ax": 72,
-     "ay": 144,
+     "ax": 108,
+     "ay": 216,
      "file": "norway/sprites/hero_card_stand.png",
      "frames": 8,
-     "h": 152,
-     "w": 144
+     "h": 228,
+     "w": 216
     },
     "hero_card_swim": {
-     "ax": 72,
-     "ay": 144,
+     "ax": 108,
+     "ay": 216,
      "file": "norway/sprites/hero_card_swim.png",
      "frames": 8,
-     "h": 152,
-     "w": 144
+     "h": 228,
+     "w": 216
     },
     "hero_card_walk": {
-     "ax": 72,
-     "ay": 144,
+     "ax": 108,
+     "ay": 216,
      "file": "norway/sprites/hero_card_walk.png",
      "frames": 8,
-     "h": 152,
-     "w": 144
+     "h": 228,
+     "w": 216
     },
     "hero_frost_blink": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "norway/sprites/hero_frost_blink.png",
      "frames": 1,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_frost_crouch": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "norway/sprites/hero_frost_crouch.png",
      "frames": 1,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_frost_jump": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "norway/sprites/hero_frost_jump.png",
      "frames": 4,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_frost_skid": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "norway/sprites/hero_frost_skid.png",
      "frames": 1,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_frost_stand": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "norway/sprites/hero_frost_stand.png",
      "frames": 8,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_frost_swim": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "norway/sprites/hero_frost_swim.png",
      "frames": 8,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_frost_walk": {
-     "ax": 56,
-     "ay": 112,
+     "ax": 84,
+     "ay": 168,
      "file": "norway/sprites/hero_frost_walk.png",
      "frames": 8,
-     "h": 120,
-     "w": 112
+     "h": 180,
+     "w": 168
     },
     "hero_small_blink": {
-     "ax": 40,
-     "ay": 76,
+     "ax": 60,
+     "ay": 114,
      "file": "norway/sprites/hero_small_blink.png",
      "frames": 1,
-     "h": 84,
-     "w": 80
+     "h": 126,
+     "w": 120
     },
     "hero_small_jump": {
-     "ax": 40,
-     "ay": 76,
+     "ax": 60,
+     "ay": 114,
      "file": "norway/sprites/hero_small_jump.png",
      "frames": 4,
-     "h": 84,
-     "w": 80
+     "h": 126,
+     "w": 120
     },
     "hero_small_skid": {
-     "ax": 40,
-     "ay": 76,
+     "ax": 60,
+     "ay": 114,
      "file": "norway/sprites/hero_small_skid.png",
      "frames": 1,
-     "h": 84,
-     "w": 80
+     "h": 126,
+     "w": 120
     },
     "hero_small_stand": {
-     "ax": 40,
-     "ay": 76,
+     "ax": 60,
+     "ay": 114,
      "file": "norway/sprites/hero_small_stand.png",
      "frames": 8,
-     "h": 84,
-     "w": 80
+     "h": 126,
+     "w": 120
     },
     "hero_small_swim": {
-     "ax": 40,
-     "ay": 76,
+     "ax": 60,
+     "ay": 114,
      "file": "norway/sprites/hero_small_swim.png",
      "frames": 8,
-     "h": 84,
-     "w": 80
+     "h": 126,
+     "w": 120
     },
     "hero_small_walk": {
-     "ax": 40,
-     "ay": 76,
+     "ax": 60,
+     "ay": 114,
      "file": "norway/sprites/hero_small_walk.png",
      "frames": 8,
-     "h": 84,
-     "w": 80
+     "h": 126,
+     "w": 120
     },
     "hut_cave": {
-     "ax": 32,
-     "ay": 292,
+     "ax": 48,
+     "ay": 438,
      "file": "norway/sprites/hut_cave.png",
      "frames": 1,
-     "h": 296,
-     "w": 320
+     "h": 444,
+     "w": 480
     },
     "hut_dusk": {
-     "ax": 32,
-     "ay": 292,
+     "ax": 48,
+     "ay": 438,
      "file": "norway/sprites/hut_dusk.png",
      "frames": 1,
-     "h": 296,
-     "w": 320
+     "h": 444,
+     "w": 480
     },
     "hut_meadow": {
-     "ax": 32,
-     "ay": 292,
+     "ax": 48,
+     "ay": 438,
      "file": "norway/sprites/hut_meadow.png",
      "frames": 1,
-     "h": 296,
-     "w": 320
+     "h": 444,
+     "w": 480
     },
     "hut_night": {
-     "ax": 32,
-     "ay": 292,
+     "ax": 48,
+     "ay": 438,
      "file": "norway/sprites/hut_night.png",
      "frames": 1,
-     "h": 296,
-     "w": 320
+     "h": 444,
+     "w": 480
     },
     "hut_snow": {
-     "ax": 32,
-     "ay": 292,
+     "ax": 48,
+     "ay": 438,
      "file": "norway/sprites/hut_snow.png",
      "frames": 1,
-     "h": 296,
-     "w": 320
+     "h": 444,
+     "w": 480
     },
     "pennant_cave": {
-     "ax": 92,
-     "ay": 16,
+     "ax": 138,
+     "ay": 24,
      "file": "norway/sprites/pennant_cave.png",
      "frames": 8,
-     "h": 88,
-     "w": 96
+     "h": 132,
+     "w": 144
     },
     "pennant_dusk": {
-     "ax": 92,
-     "ay": 16,
+     "ax": 138,
+     "ay": 24,
      "file": "norway/sprites/pennant_dusk.png",
      "frames": 8,
-     "h": 88,
-     "w": 96
+     "h": 132,
+     "w": 144
     },
     "pennant_meadow": {
-     "ax": 92,
-     "ay": 16,
+     "ax": 138,
+     "ay": 24,
      "file": "norway/sprites/pennant_meadow.png",
      "frames": 8,
-     "h": 88,
-     "w": 96
+     "h": 132,
+     "w": 144
     },
     "pennant_night": {
-     "ax": 92,
-     "ay": 16,
+     "ax": 138,
+     "ay": 24,
      "file": "norway/sprites/pennant_night.png",
      "frames": 8,
-     "h": 88,
-     "w": 96
+     "h": 132,
+     "w": 144
     },
     "pennant_snow": {
-     "ax": 92,
-     "ay": 16,
+     "ax": 138,
+     "ay": 24,
      "file": "norway/sprites/pennant_snow.png",
      "frames": 8,
-     "h": 88,
-     "w": 96
+     "h": 132,
+     "w": 144
     },
     "platform_cave": {
-     "ax": 4,
-     "ay": 4,
+     "ax": 6,
+     "ay": 6,
      "file": "norway/sprites/platform_cave.png",
      "frames": 1,
-     "h": 40,
-     "w": 200
+     "h": 60,
+     "w": 300
     },
     "platform_dusk": {
-     "ax": 4,
-     "ay": 4,
+     "ax": 6,
+     "ay": 6,
      "file": "norway/sprites/platform_dusk.png",
      "frames": 1,
-     "h": 40,
-     "w": 200
+     "h": 60,
+     "w": 300
     },
     "platform_meadow": {
-     "ax": 4,
-     "ay": 4,
+     "ax": 6,
+     "ay": 6,
      "file": "norway/sprites/platform_meadow.png",
      "frames": 1,
-     "h": 40,
-     "w": 200
+     "h": 60,
+     "w": 300
     },
     "platform_night": {
-     "ax": 4,
-     "ay": 4,
+     "ax": 6,
+     "ay": 6,
      "file": "norway/sprites/platform_night.png",
      "frames": 1,
-     "h": 40,
-     "w": 200
+     "h": 60,
+     "w": 300
     },
     "platform_snow": {
-     "ax": 4,
-     "ay": 4,
+     "ax": 6,
+     "ay": 6,
      "file": "norway/sprites/platform_snow.png",
      "frames": 1,
-     "h": 40,
-     "w": 200
+     "h": 60,
+     "w": 300
     },
     "vimpel_cave": {
-     "ax": 104,
-     "ay": 12,
+     "ax": 156,
+     "ay": 18,
      "file": "norway/sprites/vimpel_cave.png",
      "frames": 8,
-     "h": 52,
-     "w": 108
+     "h": 78,
+     "w": 162
     },
     "vimpel_dusk": {
-     "ax": 104,
-     "ay": 12,
+     "ax": 156,
+     "ay": 18,
      "file": "norway/sprites/vimpel_dusk.png",
      "frames": 8,
-     "h": 52,
-     "w": 108
+     "h": 78,
+     "w": 162
     },
     "vimpel_meadow": {
-     "ax": 104,
-     "ay": 12,
+     "ax": 156,
+     "ay": 18,
      "file": "norway/sprites/vimpel_meadow.png",
      "frames": 8,
-     "h": 52,
-     "w": 108
+     "h": 78,
+     "w": 162
     },
     "vimpel_night": {
-     "ax": 104,
-     "ay": 12,
+     "ax": 156,
+     "ay": 18,
      "file": "norway/sprites/vimpel_night.png",
      "frames": 8,
-     "h": 52,
-     "w": 108
+     "h": 78,
+     "w": 162
     },
     "vimpel_snow": {
-     "ax": 104,
-     "ay": 12,
+     "ax": 156,
+     "ay": 18,
      "file": "norway/sprites/vimpel_snow.png",
      "frames": 8,
-     "h": 52,
-     "w": 108
+     "h": 78,
+     "w": 162
     }
    },
    "themes": {

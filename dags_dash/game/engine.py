@@ -13,7 +13,7 @@ import pygame
 from . import looks, saves, settings as settings_mod
 from .assets import Assets
 from .audio import Audio
-from .consts import H, STEP_MS, W
+from .consts import H, MAX_SCALE, STEP_MS, W
 from .controls import Controls
 from .render import Renderer
 
@@ -29,13 +29,7 @@ class Game:
         self.size = (W * self.scale, H * self.scale)
         self.screen = self._open_window()
         looks.use(settings['theme'])
-        self.assets = Assets(self.scale, settings['theme'])
-        self.renderer = Renderer(self.assets)
-        # load all the art now (about a second on a Raspberry Pi) so nothing stutters mid-level
-        self.screen.fill(looks.UI.BG)
-        self.renderer.text(self.screen, 'LOADING…', W / 2, H / 2 - 6, looks.UI.DIM, 'center', 10)
-        pygame.display.flip()
-        self.assets.preload()
+        self.load_art()
         self.audio = Audio(settings)
         self.controls = Controls(settings['pad'])
         for i in range(pygame.joystick.get_count()):
@@ -53,6 +47,36 @@ class Game:
         self.saved_t = 0            # frames left to show "saved"
         pygame.mouse.set_visible(False)
 
+    def load_art(self):
+        """Load all the art at the current detail now (about a second on a Raspberry Pi), so
+        nothing stutters mid-level."""
+        self.assets = Assets(self.scale, self.settings['theme'])
+        self.renderer = Renderer(self.assets)
+        self.screen.fill(looks.UI.BG)
+        self.renderer.text(self.screen, 'LOADING…', W / 2, H / 2 - 6, looks.UI.DIM, 'center', 10)
+        pygame.display.flip()
+        self.assets.preload()
+
+    def set_scale(self, scale):
+        """Change the detail (pixels per game unit) straight away: a new window size, and the
+        art loaded again at the new size."""
+        scale = max(1, min(MAX_SCALE, scale))
+        if scale == self.scale:
+            return True
+        old = self.scale
+        self.scale, self.size = scale, (W * scale, H * scale)
+        try:
+            self.screen = self._reopen_window()
+        except pygame.error:
+            # the display can't make a window that size: stay as we were
+            self.scale, self.size = old, (W * old, H * old)
+            self.screen = self._reopen_window()
+            self.settings['scale'] = old
+            return False
+        self.settings['scale'] = scale
+        self.load_art()
+        return True
+
     def set_look(self, look):
         """Change the look (the THEME option) straight away, art and colours both."""
         look = looks.valid(look)
@@ -60,6 +84,16 @@ class Game:
         looks.use(look)
         self.assets.use_look(look)
         self.renderer.restyle()
+
+    def _reopen_window(self):
+        """A window at a new size. SDL can't give a SCALED window a second renderer, so the
+        display starts afresh (the art is loaded again after, so nothing is lost)."""
+        pygame.display.quit()
+        pygame.display.init()
+        pygame.display.set_caption("Dag's Dash")
+        screen = self._open_window()
+        pygame.mouse.set_visible(False)
+        return screen
 
     def _open_window(self):
         flags = pygame.SCALED | (pygame.FULLSCREEN if self.settings['fullscreen'] else pygame.RESIZABLE)

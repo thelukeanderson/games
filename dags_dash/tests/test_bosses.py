@@ -3,6 +3,7 @@ import unittest
 
 from tests.helpers import Body, T, inp, run, world
 from game import bosses, campaign, level as level_mod
+from game.world import World
 
 BOSS_LEVELS = [w.boss for w in campaign.WORLDS]
 
@@ -61,9 +62,10 @@ class Bosses(unittest.TestCase):
             w = world(level_mod.load(lid))
             w.P.x = (w.L.arena - 4) * T      # just past the pillar before the arena
             w.cam = max(0, w.P.x - 100)
-            for _ in range(400):
+            for n in range(400):
                 w.P.inv = 999
-                w.step(inp(right=True))
+                # hopping now and then, over the troll's pipe at the arena's mouth
+                w.step(inp(right=True, jump=n % 40 < 20, jump_pressed=n % 40 == 0))
                 if w.gate:
                     break
             self.assertTrue(w.gate, lid)
@@ -278,6 +280,80 @@ class Bosses(unittest.TestCase):
                 break
         self.assertEqual(b.state, 'dazed')
         self.assertEqual(len(w.enemies), before + 1)
+
+    def test_the_forest_troll_is_a_little_gentler(self):
+        w = enter_arena('4-B')
+        b = w.boss
+        # it stays dazed for 3 seconds after a slam
+        b.state, b.t = 'pound', 1
+        w.step(inp())
+        self.assertEqual(b.state, 'dazed')
+        dazed = 0
+        while b.state == 'dazed':
+            w.P.inv = 999
+            w.step(inp())
+            dazed += 1
+        self.assertGreaterEqual(dazed, 179)
+        # its logs and shockwaves are slower
+        w.hazards.clear()
+        b.throw(w)
+        b.slam(w)
+        log, *waves = w.hazards
+        self.assertLessEqual(abs(log.vx), 1.7)
+        self.assertEqual(sorted(round(h.vx, 2) for h in waves), [-2.2, 2.2])
+        # and it speeds up less as it is hurt
+        b.hp, b.state, b.t = 1, 'walk', 30
+        w.step(inp())
+        self.assertLessEqual(abs(b.vx), 0.45 + 7 * 0.035 + 1e-9)
+
+    def test_the_last_two_arenas_have_a_power_up_box_the_boss_can_walk_under(self):
+        for lid in ('4-B', '5-B'):
+            with self.subTest(lid):
+                self.arena_box(lid)
+
+    def arena_box(self, lid):
+        w = enter_arena(lid)
+        L, b, P = w.L, w.boss, w.P
+        boxes = [(x, y) for y in range(15) for x in range(L.arena, L.len) if w.rows[y][x] == 'P']
+        self.assertEqual(len(boxes), 1)
+        bx, by = boxes[0]
+        # Dag, hurt down to small, can still bump it for a power-up
+        w.set_size(0)
+        b.state, b.t = 'dazed', 999
+        P.x, P.y, P.vy, P.on = bx * T + T / 2 - P.w / 2, 13 * T - P.h, 0, True
+        w.step(inp(jump=True, jump_pressed=True))
+        for _ in range(40):
+            w.P.inv = 999
+            w.step(inp(jump=True))
+        self.assertNotEqual(w.rows[by][bx], 'P', lid)
+        self.assertTrue(any(it.type == 'berry' for it in w.items))
+        # the boss walks right under it (as far as the pipe Dag is standing on) without being stopped
+        P.x, P.y, P.vy = L.arena * T + T - P.w / 2, 11 * T - P.h, 0
+        b.x, b.state, b.t, b.count = (bx + 4) * T, 'walk', 999, 0
+        for _ in range(400):
+            w.P.inv = 999
+            w.step(inp())
+        self.assertLess(b.x, bx * T, 'it got under the box')
+        self.assertAlmostEqual(b.x, (L.arena + 2) * T, msg='and on to the pipe')
+
+    def test_the_mountain_king_is_a_little_gentler(self):
+        w = enter_arena('5-B')
+        b = w.boss
+        self.assertEqual(b.hp_max, 10)
+        self.assertEqual(World(level_mod.load('5-B'), hard=True).boss.hp_max, 12, 'round 2 adds its two')
+        w.hazards.clear()
+        b.throw(w)
+        self.assertEqual(len(w.hazards), 2, 'two snowballs a throw')
+        for angry, n in ((False, 2), (True, 3)):
+            w.hazards.clear()
+            b.angry, b.leaps = angry, 5
+            b.slam(w)
+            self.assertEqual(sum(h.kind == 'icicle' for h in w.hazards), n)
+        b.angry = False
+        # he shares the Forest Troll's longer daze
+        b.state, b.t = 'pound', 1
+        w.step(inp())
+        self.assertEqual((b.state, b.t), ('dazed', bosses.ForestTroll.DAZE))
 
     def test_the_troll_king_gets_furious_at_half_health(self):
         w = enter_arena('5-B')

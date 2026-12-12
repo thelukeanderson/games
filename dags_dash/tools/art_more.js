@@ -414,6 +414,28 @@ function drawRuneHatch(g){
   g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=0.5;g.beginPath();g.moveTo(-8,-6);g.lineTo(8,-6);g.stroke();
 }
 
+// a hollow-log pipe: an upright birch trunk two tiles wide. Its mouth has a lip and a dark
+// hole to drop into; its trunk is plain bark. Each is a whole two-tile row, feet at (0,0)
+function birchBark(g,x,y,w,h,seed){
+  g.fillStyle=grad(g,x,0,x+w,0,['#b8b2a6','#f4f2ec','#ffffff','#e6e2da','#a8a296']);g.fillRect(x,y,w,h);
+  g.fillStyle='#2a2622';
+  for(let i=0;i<5;i++){const mx=x+3+((i*11+seed*7)%(w-8)),my=y+2+((i*5+seed*3)%(h-3));
+    rrect(g,mx,my,3+(i%3),0.9,0.45);g.fill()}
+}
+function drawPipeTop(g){
+  birchBark(g,-15,-12,30,12,1);
+  g.strokeStyle=OUT;g.lineWidth=0.5;g.strokeRect(-15,-12,30,12);
+  rrect(g,-17,-16,34,6,2);fs(g,grad(g,-17,0,17,0,['#a8a296','#f8f6f0','#ffffff','#d8d4cc','#9a9488']),OUT,0.5);
+  ell(g,0,-15.2,14.2,2.4);g.fillStyle='#d8b880';g.fill();                       // the cut wood's rings
+  ell(g,0,-15.2,11.6,1.8);g.fillStyle='#1a120c';g.fill();                       // the hollow
+  g.strokeStyle='rgba(160,120,70,.6)';g.lineWidth=0.35;ell(g,0,-15.2,13,2.1);g.stroke();
+  g.fillStyle='#5a8a4a';for(const [x,r] of [[-13,1.6],[-10.6,1.2],[12.4,1.4]]){ell(g,x,-11,r,r*0.8);g.fill()}   // moss
+}
+function drawPipeTrunk(g){
+  birchBark(g,-15,-16,30,16,2);
+  g.strokeStyle=OUT;g.lineWidth=0.5;g.beginPath();g.moveTo(-15,-16);g.lineTo(-15,0);g.moveTo(15,-16);g.lineTo(15,0);g.stroke();
+}
+
 function moreSprites(sprite,range){
   sprite('mitten',[-8,-8,8,8],range(8,i=>g=>drawMitten(g,i*TAU/8)));
   // bosses (facing right, feet at the anchor)
@@ -467,4 +489,6 @@ function moreSprites(sprite,range){
   sprite('cloud_tile',[-8,-16,8,0],[g=>drawCloudTile(g)]);
   sprite('sky_gate',[-10,-34,10,1],[g=>drawSkyGate(g)]);
   sprite('rune_hatch',[-8,-16,8,0],[g=>drawRuneHatch(g)]);
+  sprite('pipe_top',[-17.5,-16.5,17.5,0],[g=>drawPipeTop(g)]);
+  sprite('pipe_trunk',[-15.5,-16,15.5,0],[g=>drawPipeTrunk(g)]);
 }

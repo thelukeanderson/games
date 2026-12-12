@@ -3,7 +3,7 @@
 // Lifted from the browser version (pips_dash/Pips-Dash.html) and grown from there.
 'use strict';
 const W=320,H=240,T=16;
-let S=4,camX=0;
+let S=6,camX=0;     // export scale: pixels per game unit (the game's highest detail)
 const TAU=Math.PI*2,OUT='#1c1030';
 function mkCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function rng(a){return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}

@@ -394,6 +394,12 @@ class ForestTroll(Boss):
     SAFE = ('dazed',)
     wave = 'wave_night'
     art = 'troll'
+    # tuned a little gentler than at first: a longer daze, slower logs and shockwaves, and
+    # less of a speed-up as it is hurt
+    DAZE = 180          # frames it stays dazed after a slam (was 140)
+    LOG_SPEED = 1.7     # how fast its logs roll (was 2.0)
+    WAVE_SPEED = 2.2    # how fast the shockwaves run (was 2.6)
+    SPEED_UP = 0.035    # extra walking speed for each hit taken (was 0.05)
 
     def think(self, world):
         if self.state == 'intro':
@@ -403,7 +409,7 @@ class ForestTroll(Boss):
                 self.state, self.t, self.count = 'walk', 60, 0
         elif self.state == 'walk':
             self.face_dag(world)
-            self.vx = self.face * (0.45 + (self.hp_max - self.hp) * 0.05)
+            self.vx = self.face * (0.45 + (self.hp_max - self.hp) * self.SPEED_UP)
             self.fall(world)
             if self.t <= 0:
                 self.vx = 0
@@ -424,7 +430,7 @@ class ForestTroll(Boss):
         elif self.state == 'pound':
             self.fall(world)
             if self.t <= 0:
-                self.state, self.t = 'dazed', 140
+                self.state, self.t = 'dazed', self.DAZE
         elif self.state == 'dazed':
             self.fall(world)
             if self.t <= 0:
@@ -432,7 +438,7 @@ class ForestTroll(Boss):
 
     def throw(self, world):
         cx = self.x + self.w / 2
-        world.hazards.append(Projectile('log', cx - 11, self.y + 10, 22, 12, vx=self.face * 2.0, vy=-2, rolls=True))
+        world.hazards.append(Projectile('log', cx - 11, self.y + 10, 22, 12, vx=self.face * self.LOG_SPEED, vy=-2, rolls=True))
         world.sfx('throw')
 
     def leap(self, world):
@@ -449,7 +455,7 @@ class ForestTroll(Boss):
         feet = self.y + self.h
         for d in (-1, 1):
             x = self.x + self.w / 2 + d * 20 - 7
-            world.hazards.append(Projectile(self.wave, x, feet - 10, 14, 10, vx=d * 2.6, grav=0.3, rolls=True))
+            world.hazards.append(Projectile(self.wave, x, feet - 10, 14, 10, vx=d * self.WAVE_SPEED, grav=0.3, rolls=True))
 
     def after_hit(self, world):
         if self.state == 'dazed':
@@ -472,9 +478,13 @@ class MountainKing(ForestTroll):
     and makes icicles rain when he slams. Below half health he gets angry and leaps straight
     at Dag, twice in a row."""
     name = 'THE MOUNTAIN KING'
-    hp_max = 12
+    hp_max = 10         # was 12: five stomps, not six
     wave = 'wave_snow'
     art = 'king'
+    # tuned a little gentler than at first (he also has the Forest Troll's longer daze, slower
+    # shockwaves and smaller speed-up): two snowballs a throw, not three, and fewer icicles
+    SNOWBALLS = ((1.4, -4.5), (2.2, -3.5))      # (speed, lift) of each snowball in a throw
+    ICICLES = (2, 3)                            # icicles a slam brings down: calm, furious
 
     def think(self, world):
         if self.hp <= self.hp_max // 2 and not getattr(self, 'angry', False) and self.state not in ('air', 'pound', 'dazed'):
@@ -491,14 +501,14 @@ class MountainKing(ForestTroll):
 
     def throw(self, world):
         cx = self.x + self.w / 2
-        for vx, vy in ((1.4, -4.5), (2.2, -3.5), (3.0, -5)):
+        for vx, vy in self.SNOWBALLS:
             world.hazards.append(Projectile('snowball', cx - 5, self.y + 6, 10, 10, vx=self.face * vx, vy=vy,
                                             grav=0.25, bounces=1, bounce_v=3))
         world.sfx('throw')
 
     def slam(self, world):
         super().slam(world)
-        self.drop_icicles(world, 4 if getattr(self, 'angry', False) else 3)
+        self.drop_icicles(world, self.ICICLES[1] if getattr(self, 'angry', False) else self.ICICLES[0])
         if getattr(self, 'angry', False):
             if getattr(self, 'leaps', 0) < 2:
                 self.state, self.t = 'walk', 20   # straight into another leap

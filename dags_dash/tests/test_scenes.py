@@ -5,6 +5,7 @@ import pygame
 
 from tests.helpers import T, game
 from game import campaign, level as level_mod, looks, saves, scenes
+from game.consts import MAX_SCALE
 
 
 def press(g, *actions, frames=1):
@@ -491,6 +492,63 @@ class Flow(unittest.TestCase):
     def test_start_on_options_opens_the_options(self):
         self.assertIsInstance(self.pause_and_pick(3).scene, scenes.OptionsScene)
 
+    def test_quit_game_in_the_pause_menu_asks_once_more_then_closes(self):
+        g = self.g
+        try:
+            self.play('1-1')
+            g.slot['lives'] = 3
+            press(g, 'START')
+            pause = g.scene
+            for _ in range(4):
+                press(g, 'DOWN')
+            self.assertEqual(pause.menu.label(4), 'QUIT GAME')
+            press(g, 'A')
+            self.assertTrue(g.running, 'the first press only asks')
+            self.assertTrue(pause.menu.label(4).startswith('REALLY QUIT?'))
+            press(g, 'UP')
+            press(g, 'DOWN')
+            self.assertEqual(pause.menu.label(4), 'QUIT GAME', 'moving away takes the question back')
+            press(g, 'A')
+            press(g, 'A')
+            self.assertFalse(g.running, 'the second press closes the game')
+        finally:
+            g.running = True
+
+    def test_options_from_the_pause_menu_play_the_levels_music_to_set_it_by(self):
+        g = self.pause_and_pick(3)
+        self.assertIsInstance(g.scene, scenes.OptionsScene)
+        play = g.scenes[-3]
+        self.assertEqual(g.audio.song, play.song(), 'there is music to hear while turning it up or down')
+        press(g, 'B')
+        self.assertIsInstance(g.scene, scenes.PauseScene)
+        self.assertIsNone(g.audio.song, 'quiet again back in the pause menu')
+
+    def test_options_from_the_title_keep_the_titles_music(self):
+        g = self.g
+        g.replace(scenes.TitleScene(g))
+        g.step()
+        song = g.audio.song
+        g.push(scenes.OptionsScene(g))
+        self.assertEqual(g.audio.song, song)
+        press(g, 'B')
+        self.assertEqual(g.audio.song, song)
+
+    def test_changing_a_volume_turns_mute_off(self):
+        g = self.g
+        g.replace(scenes.TitleScene(g))
+        g.push(scenes.OptionsScene(g))
+        g.audio.toggle_mute()
+        self.assertTrue(g.audio.muted)
+        music = g.settings['music']
+        try:
+            press(g, 'LEFT' if music else 'RIGHT')
+            self.assertFalse(g.audio.muted)
+            self.assertAlmostEqual(g.audio.music_ch.get_volume(), g.settings['music'] / 10, delta=0.01)
+        finally:
+            g.audio.muted = False
+            g.settings['music'] = music
+            g.audio.apply_volume()
+
     def test_b_still_resumes_from_anywhere_in_the_pause_menu(self):
         self.play('1-1')
         g = self.g
@@ -554,7 +612,7 @@ class Options(unittest.TestCase):
     def test_a_turns_volumes_and_detail_up_and_wraps_round(self):
         g = self.g
         s = g.settings
-        s['music'], s['sfx'], s['scale'] = 9, 3, 4
+        s['music'], s['sfx'], s['scale'] = 9, 3, MAX_SCALE
         press(g, 'A')
         self.assertEqual(s['music'], 10)
         press(g, 'START')                    # Enter works the same as A
@@ -566,7 +624,7 @@ class Options(unittest.TestCase):
             press(g, 'DOWN')
         self.assertTrue(g.scene.menu.label(4).startswith('DETAIL'))
         press(g, 'A')
-        self.assertEqual(s['scale'], 1, 'detail wraps from 4 to 1')
+        self.assertEqual(s['scale'], 1, 'detail wraps from the highest to 1')
         press(g, 'A')
         self.assertEqual(s['scale'], 2)
         s['music'], s['sfx'], s['scale'] = 7, 8, 3

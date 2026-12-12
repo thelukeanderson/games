@@ -15,6 +15,8 @@ per tile, read left to right. Tiles:
     V  a vine box (looks like a gem box): bumped from below, a rowan vine grows to the sky
     A  cloud (solid), for sky gardens
     Z  a troll tunnel: press Down on it to take the secret shortcut in the `warp` setting
+    E  the mouth of a hollow-log pipe, two side by side (EE); J its trunk below (JJ). A map has
+       none or two pipes: Down on one takes Dag through to the other
     [ ] { }  the top-left, top-right, left and right halves of a two-wide pillar
 
 Things placed on the map (the tile under them is empty):
@@ -64,7 +66,7 @@ ENTITIES = {'l': 'lemming', 's': 'snail', 'h': 'hedgehog', '*': 'mitten', '=': '
             'w': 'winglemming', 'g': 'gull', 'r': 'wisps', 'R': 'wisps_ccw', '_': 'platform_fall',
             'b': 'platform_pair'}
 LEAVES = {'r': 'S', 'R': 'S'}       # entities that leave a tile behind them (the wisps' stone)
-TILES = set('GBPMUSI?CLNHKD[]{}OVAZ ')
+TILES = set('GBPMUSI?CLNHKD[]{}OVAZEJ ')
 PAIR_GAP = (3, 12)  # how far apart the two planks of a balance lift may be, in columns
 THEMES = ('meadow', 'cave', 'dusk', 'night', 'snow')
 INT_KEYS = ('time', 'start', 'checkpoint', 'flag', 'hut', 'arena', 'exit', 'room_start', 'water', 'shore',
@@ -226,6 +228,14 @@ def read_grid(L, lines, level_id, what):
     if pairs_of(L.ents) is None:
         raise LevelError(f'{level_id}: the {what}\'s balance lifts (b) must come in pairs on a row, '
                          f'{PAIR_GAP[0]} to {PAIR_GAP[1]} columns apart')
+    mouths = []
+    for y, row in enumerate(L.rows):
+        run = ''.join('E' if c == 'E' else ' ' for c in row).split()
+        if any(len(m) != 2 for m in run):
+            raise LevelError(f'{level_id}: a pipe\'s mouth is two E tiles side by side (row {y} of the {what})')
+        mouths += run
+    if len(mouths) not in (0, 2):
+        raise LevelError(f'{level_id}: the {what} has {len(mouths)} pipes; pipes come in a linked pair')
 
 
 def read_room(L, lines, level_id):

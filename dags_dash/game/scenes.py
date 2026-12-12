@@ -10,7 +10,7 @@ import pygame
 
 from . import campaign, level as level_mod, looks, saves
 from .looks import UI
-from .consts import H, T, W
+from .consts import H, MAX_SCALE, T, W
 from .render import frame_of
 from .world import World
 
@@ -57,7 +57,7 @@ class Scene:
         """The starry purple card behind menus and level cards."""
         bg = getattr(self.game, '_backdrop', None)
         R = self.r.R
-        if bg is None or bg[0] != UI.name:
+        if bg is None or bg[0] != (UI.name, R):
             img = pygame.Surface((W * R, H * R))
             img.fill(UI.BG)
             steps = 40
@@ -65,7 +65,7 @@ class Scene:
                 k = i / steps
                 col = [round(a + (b - a) * k) for a, b in zip(UI.BG, UI.GLOW)]
                 pygame.draw.circle(img, col, (W * R // 2, H * R // 2), round(220 * R * (1 - k)))
-            bg = self.game._backdrop = (UI.name, img)
+            bg = self.game._backdrop = ((UI.name, R), img)
         surf.blit(bg[1], (0, 0))
         k = self.game.frame
         for i in range(30 if UI.STARS else 0):
@@ -397,11 +397,11 @@ class MapScene(Scene):
                 w = campaign.world_of(lid)
                 art = {'1': 'moose_walk', '2': 'mole_idle', '3': 'eagle_fly', '4': 'troll_walk', '5': 'king_walk'}[lid[0]]
                 img, ax, ay = self.game.assets.sprite(art).get(0, True)
-                small = getattr(self, '_icons', {}).get(art)
+                small = getattr(self, '_icons', {}).get((art, r.R))
                 if small is None:
                     s = 0.5
                     small = (pygame.transform.smoothscale(img, (round(img.get_width() * s), round(img.get_height() * s))), ax * s, ay * s)
-                    self.__dict__.setdefault('_icons', {})[art] = small
+                    self.__dict__.setdefault('_icons', {})[(art, r.R)] = small
                 im, sx, sy = small
                 if not open_:
                     im = im.copy()
@@ -643,7 +643,9 @@ class PauseScene(Scene):
     def __init__(self, game, play):
         super().__init__(game)
         self.play = play
-        self.menu = Menu(self, ['RESUME', 'RESTART LEVEL', 'BACK TO MAP', 'OPTIONS'])
+        self.menu = Menu(self, ['RESUME', 'RESTART LEVEL', 'BACK TO MAP', 'OPTIONS',
+                                lambda: 'REALLY QUIT?   A YES' if self.sure else 'QUIT GAME'])
+        self.sure = False       # QUIT GAME asks once more before closing the game
 
     def enter(self):
         self.game.audio.music(None)
@@ -660,10 +662,17 @@ class PauseScene(Scene):
             self.sfx('pause')
             self.game.pop()
             return
-        if self.menu.update():
+        chose = self.menu.update()
+        if self.menu.sel != 4:
+            self.sure = False
+        if chose:
             g = self.game
             s = self.menu.sel
-            if s == 0:
+            if s == 4:
+                if self.sure:
+                    g.running = False   # closing saves: the level is given back, as at the map
+                self.sure = True
+            elif s == 0:
                 g.pop()
             elif s == 1:
                 self.play.restart()
@@ -684,7 +693,7 @@ class PauseScene(Scene):
             r.text(surf, 'ROUND 2', W / 2, 30, UI.GOLD, 'center', 8)
         if w.mitten_count:
             mitten_row(surf, r, w.mittens_found | w.mittens_known, W / 2, 84, w.mittens_found)
-        self.menu.draw(surf, 104, 18, 11)
+        self.menu.draw(surf, 100, 16, 11)
         if self.c.pad_name():
             hint = 'D-PAD MOVE    UP / A JUMP    B RUN, THROW SNOWBALLS    DOWN+A+B PAUSE'
         else:
@@ -698,12 +707,31 @@ class OptionsScene(Scene):
     def __init__(self, game):
         super().__init__(game)
         s = game.settings
+        self.scale_was = s['scale']     # detail only changes (on leaving) if it was changed here
         self.menu = Menu(self, [lambda: f'MUSIC   {"▮" * s["music"]}{"▯" * (10 - s["music"])}',
                                 lambda: f'SOUNDS   {"▮" * s["sfx"]}{"▯" * (10 - s["sfx"])}',
                                 lambda: 'FULLSCREEN   ' + ('ON' if s['fullscreen'] else 'OFF'),
                                 lambda: 'THEME   ◂ ' + looks.NAMES[s['theme']] + ' ▸',
-                                lambda: f'DETAIL   {s["scale"]}×' + ('  (restart to apply)' if s['scale'] != game.scale else ''),
+                                lambda: f'DETAIL   ◂ {s["scale"]}× ▸   {W * s["scale"]}×{H * s["scale"]}'
+                                + ('  (on leaving)' if s['scale'] != game.scale else ''),
                                 'SET UP CONTROLLER', 'BACK'])
+
+    def enter(self):
+        # music to hear the MUSIC level by: the pause menu stops the level's song, so play it
+        # again while Options is open (or the map's tune), and put things back on leaving
+        audio = self.game.audio
+        self.song_was = audio.song
+        if audio.song is None:
+            below = self.game.scenes[-2] if len(self.game.scenes) > 1 else None
+            audio.music(below.play.song() if isinstance(below, PauseScene) else 'map')
+
+    def set_volume(self, k, v):
+        """Change the music or sound volume, and hear it: a volume change also unmutes (M)."""
+        s = self.game.settings
+        s[k] = v
+        self.game.audio.muted = False
+        self.game.audio.apply_volume()
+        self.sfx('coin' if k == 'sfx' else 'menu_move')
 
     def update(self):
         super().update()
@@ -713,14 +741,12 @@ class OptionsScene(Scene):
         d = 1 if c.nav('RIGHT') else -1 if c.nav('LEFT') else 0
         if d and sel in (0, 1):
             k = ('music', 'sfx')[sel]
-            s[k] = max(0, min(10, s[k] + d))
-            self.game.audio.apply_volume()
-            self.sfx('coin' if sel == 1 else 'menu_move')
+            self.set_volume(k, max(0, min(10, s[k] + d)))
         elif d and sel == 3:
             self.game.set_look(looks.next_look(s['theme'], d))
             self.sfx('menu_move')
         elif d and sel == 4:
-            s['scale'] = max(1, min(4, s['scale'] + d))
+            s['scale'] = max(1, min(MAX_SCALE, s['scale'] + d))
             self.sfx('menu_move')
         if c.back():
             self.leave()
@@ -731,13 +757,11 @@ class OptionsScene(Scene):
             elif sel in (0, 1) and not d:
                 # A / Enter turns a volume up a step, wrapping round from full to silent
                 k = ('music', 'sfx')[sel]
-                s[k] = (s[k] + 1) % 11
-                self.game.audio.apply_volume()
-                self.sfx('coin' if sel == 1 else 'menu_move')
+                self.set_volume(k, (s[k] + 1) % 11)
             elif sel == 3 and not d:
                 self.game.set_look(looks.next_look(s['theme']))
             elif sel == 4 and not d:
-                s['scale'] = s['scale'] % 4 + 1
+                s['scale'] = s['scale'] % MAX_SCALE + 1
             elif sel == 5:
                 self.game.push(PadScene(self.game))
             elif sel == 6:
@@ -745,7 +769,10 @@ class OptionsScene(Scene):
 
     def leave(self):
         self.sfx('menu_back')
+        if self.game.settings['scale'] != self.scale_was:
+            self.game.set_scale(self.game.settings['scale'])    # a new detail applies now, once
         self.game.save_settings()
+        self.game.audio.music(self.song_was)
         self.game.pop()
 
     def draw(self, surf):
