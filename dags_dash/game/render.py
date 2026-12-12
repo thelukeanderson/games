@@ -35,6 +35,9 @@ class Renderer:
         self.A = assets
         self.R = assets.scale
         R = self.R
+        # how much extra to draw: 0 at 1-2x (light, for a Raspberry Pi), 1 at 3-4x, 2 at 5-6x
+        self.tier = 0 if R <= 2 else 1 if R <= 4 else 2
+        self.shadow = None
         self.restyle()
         self.cave_shade = pygame.Surface((W * R, 32 * R), pygame.SRCALPHA)
         for y in range(32 * R):
@@ -206,6 +209,82 @@ class Renderer:
                 y = (i * 29 + k * (0.3 + (i % 3) * 0.15)) % H
                 self.dot(surf, x, y, 0.7 if i % 4 else 1.2, (255, 255, 255, 230))
 
+    # ---------- extra detail (3x and up) ----------
+    def ambient(self, surf, theme, cam, k, wind):
+        """Life in the air between the far scenery and the level: more of it at higher detail."""
+        n = 1 if self.tier == 1 else 2
+        if theme == 'meadow':
+            # butterflies fluttering by, and pollen drifting in the sun
+            for i in range(2 * n):
+                x = (i * 157 + k * 0.35 - cam * 0.7) % (W + 40) - 20
+                y = 120 + (i * 41) % 60 + math.sin(k * 0.04 + i * 2) * 10
+                f = abs(math.sin(k * 0.35 + i))
+                col = ((255, 220, 90), (255, 255, 255), (250, 150, 190), (150, 200, 255))[i % 4]
+                for d in (-1, 1):
+                    self.ellipse(surf, x + d * 1.6 * f, y, 1.5 * f + 0.3, 1.2, col + (230,))
+                self.dot(surf, x, y, 0.5, (60, 40, 30, 255))
+            for i in range(10 * n):
+                x = (i * 71 + math.sin(k / 60 + i) * 14 - cam * 0.8 + k * 0.1) % W
+                y = (i * 37 - k * 0.08) % (H - 40) + 20
+                a = round((0.5 + 0.5 * math.sin(k / 30 + i)) * 160)
+                self.dot(surf, x, y, 0.6, (255, 250, 210, a))
+        elif theme == 'cave':
+            # dust motes glinting in the crystals' light
+            for i in range(12 * n):
+                x = (i * 89 + math.sin(k / 70 + i) * 8 - cam * 0.6) % W
+                y = 50 + (i * 47 + k * 0.05) % 160
+                a = round((0.5 + 0.5 * math.sin(k / 25 + i * 1.7)) * 120)
+                self.dot(surf, x, y, 0.5, (200, 255, 240, a))
+        elif theme == 'dusk':
+            # more gulls far off, and the low sun glittering on the sea
+            for i in range(2 * n):
+                bx = (k * 0.18 + i * 130 - cam * 0.08) % (W + 40) - 20
+                by = 40 + i * 11 + math.sin(k * 0.04 + i) * 2
+                f = math.sin(k * 0.18 + i * 2) * 1.2
+                pts = [(bx - 2.4, by - f), (bx - 1.2, by - 0.6), (bx, by), (bx + 1.2, by - 0.6), (bx + 2.4, by - f)]
+                pygame.draw.lines(surf, (230, 220, 240), False, [(self.px(x), self.px(y)) for x, y in pts], max(1, self.px(0.5)))
+            for i in range(14 * n):
+                x = (i * 53 - cam * 0.3) % W
+                y = 150 + (i * 23) % 30
+                on = math.sin(k / 9 + i * 2.3)
+                if on > 0.6:
+                    self.ellipse(surf, x, y, 1.6, 0.4, (255, 240, 200, round((on - 0.6) * 400)))
+        elif theme == 'night':
+            # more fireflies, and now and then a shooting star
+            for i in range(5 * n):
+                x = (i * 131 + 40 - cam * 0.75 + math.sin(k / 33 + i) * 12) % (W + 20) - 10
+                y = 120 + (i * 29) % 90 + math.cos(k / 27 + i) * 7
+                on = (math.sin(k / 21 + i * 2) + 1) / 2
+                self.sprite(surf, 'glow_firefly', 0, x, y, alpha=round(on * 0.8 * 255))
+            t = k % 400
+            if t < 30:
+                sx = (k // 400 * 97) % (W - 80) + 60 - t * 3
+                sy = 20 + (k // 400 * 31) % 50 + t * 1.2
+                for j in range(8):
+                    self.dot(surf, sx + j * 1.5, sy - j * 0.6, 0.7 - j * 0.07, (255, 255, 240, round(255 * (1 - j / 8) * (1 - t / 30))))
+        elif theme == 'snow':
+            # a heavier fall, with big soft flakes close by
+            for i in range(25 * n):
+                x = (i * 47 + math.sin(k / 45 + i) * 16 - cam * 0.9 + k * wind * 2) % W
+                y = (i * 31 + k * (0.45 + (i % 4) * 0.12)) % H
+                big = i % 6 == 0
+                self.dot(surf, x, y, 1.6 if big else 0.9, (255, 255, 255, 150 if big else 200))
+
+    def shadows(self, surf, w, cam):
+        """Soft shadows under Dag, enemies and items standing on something."""
+        if self.shadow is None:
+            R = self.R
+            self.shadow = pygame.Surface((16 * R, 4 * R), pygame.SRCALPHA)
+            for j in range(4):
+                pygame.draw.ellipse(self.shadow, (0, 0, 0, 28), (j * 2 * R, j * R // 2, (16 - j * 4) * R, (4 - j) * R))
+        bodies = [w.P] if w.P.on and not w.P.hidden and w.state != 'dying' else []
+        bodies += [e for e in w.enemies if e.active and e.on and e.state not in ('flip', 'wait', 'hide')]
+        bodies += [it for it in w.items if it.on]
+        for b in bodies:
+            x = b.x + b.w / 2 - cam
+            if -20 < x < W + 20:
+                surf.blit(self.shadow, (self.px(x - 8) + self.ox, self.px(b.y + b.h - 2) + self.oy))
+
     # ---------- the world ----------
     def draw_world(self, surf, w, hud=True):
         R = self.R
@@ -218,8 +297,12 @@ class Renderer:
             amp = min(3, w.shake / 6)
             self.ox = round(math.sin(k * 2.1) * amp * R)
             self.oy = round(math.cos(k * 2.7) * amp * R)
+        if self.tier and not w.L.sky:
+            self.ambient(surf, theme, cam, k, w.gust() if w.L.wind else 0)
         self.items(surf, w, cam, behind=True, k=k)
         self.tiles(surf, w, cam, k)
+        if self.tier:
+            self.shadows(surf, w, cam)
         self.checkpoint(surf, w, cam, k)
         self.goal(surf, w, cam, k)
         self.platforms(surf, w, cam, k)
@@ -311,6 +394,7 @@ class Renderer:
         rows = w.rows
         gems = []
         sprites = []
+        pipes = []
         for ty in range(ROWS):
             row = rows[ty]
             for tx in range(x0, x1 + 1):
@@ -333,6 +417,14 @@ class Renderer:
                 elif c in SPRITE_TILES:
                     sprites.append((c, tx, ty))
                     continue
+                elif c in 'EJ':
+                    # a pipe is two tiles wide: drawn once, from its left tile
+                    name = 'pipe_top' if c == 'E' else 'pipe_trunk'
+                    if tx == 0 or row[tx - 1] != c:
+                        pipes.append((name, tx, ty))
+                    elif tx == x0:
+                        pipes.append((name, tx - 1, ty))     # its left half is just off screen
+                    continue
                 elif c == 'V':
                     img = tiles['Q'][qf]    # a vine box looks like any other box
                 elif c == 'D' and w.L.sky:
@@ -346,6 +438,8 @@ class Renderer:
                 b = w.bumps.get((tx, ty))
                 oy = -math.sin((8 - b) / 8 * math.pi) * 5 if b else 0
                 surf.blit(img, (round((tx * T - cam) * R) + self.ox, round((ty * T + oy) * R) + self.oy))
+        for name, tx, ty in pipes:
+            self.sprite(surf, name, 0, tx * T + T - cam, (ty + 1) * T)
         for c, tx, ty in sprites:
             b = w.bumps.get((tx, ty))
             oy = -math.sin((8 - b) / 8 * math.pi) * 5 if b else 0
@@ -560,6 +654,10 @@ class Renderer:
                     self.dot(surf, p.x - cam + math.cos(a) * r, p.y + math.sin(a) * r, 1.2, (255, 240, 200, round(p.t / 24 * 255)))
             elif p.k == 'txt':
                 self.text(surf, p.text, p.x - cam, p.y, size=8)
+            elif p.k == 'dust':
+                if self.tier:
+                    r = 1.2 + (20 - p.t) * 0.12
+                    self.dot(surf, p.x - cam, p.y, r, (235, 225, 205, round(p.t / 20 * 140)))
             elif p.k == 'firework':
                 age = 50 - p.t
                 r = 34 * (1 - (1 - min(age, 30) / 30) ** 2)        # flies out fast, then slows

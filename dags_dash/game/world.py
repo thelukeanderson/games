@@ -136,6 +136,7 @@ class World:
         self.trans = None       # going through a hatch or door: down, dark, light or up
         self.trans_t = 0
         self.hatch_y = 0
+        self.pipe_to = None     # the other pipe's mouth, while going through a pipe
         mi = self.populate(level, level.checkpoint + 10 if from_checkpoint else -1, mittens_taken, 0)
         if level.room:
             main = self.save_area()
@@ -307,6 +308,48 @@ class World:
         self.sfx('hatch')
         return True
 
+    # ---------- hollow-log pipes: Down on one, out of the other ----------
+    PIPE_WAIT = 10          # frames hidden inside, between sinking and rising
+
+    def pipe_mouths(self):
+        """The pipes in the area Dag is in, as (left column, mouth row): each mouth is two
+        E tiles side by side, and a level has none or two of them."""
+        out = []
+        for ty, row in enumerate(self.rows):
+            for tx in range(len(row)):
+                if row[tx] == 'E' and (tx == 0 or row[tx - 1] != 'E'):
+                    out.append((tx, ty))
+        return out
+
+    def pipe_blocked(self, tx, ty):
+        """Something (the boss) is standing on that pipe's mouth, so Dag can't come out there."""
+        P, b = self.P, self.boss
+        if not b or b.state == 'defeated':
+            return False
+        x0, x1, y1 = tx * T, (tx + 2) * T, ty * T
+        return b.x < x1 and b.x + b.w > x0 and b.y < y1 and b.y + b.h > y1 - P.h - 4
+
+    def try_pipe(self, p, inp):
+        """Down on top of a pipe sends Dag down it and up out of the other one."""
+        if not (inp.down and p.on and not p.climb):
+            return False
+        ty = int(round(p.y + p.h) // T)
+        tx = int((p.x + p.w / 2) // T)
+        if not (0 <= ty < ROWS and 0 <= tx < self.L.len) or self.rows[ty][tx] != 'E':
+            return False
+        here = tx if tx == 0 or self.rows[ty][tx - 1] != 'E' else tx - 1
+        others = [m for m in self.pipe_mouths() if m != (here, ty)]
+        if len(others) != 1 or self.pipe_blocked(*others[0]):
+            return False
+        p.x = here * T + T - p.w / 2
+        p.vx = 0
+        p.crouch = False
+        self.hatch_y = ty * T
+        self.pipe_to = others[0]
+        self.trans, self.trans_t = 'pipe', 0
+        self.sfx('hatch')
+        return True
+
     def at_door(self, p):
         if self.area != 'room' or not p.on:
             return False
@@ -338,6 +381,27 @@ class World:
             P.y += P.h / self.HATCH_T
             if t >= self.HATCH_T:
                 self.trans, self.trans_t = 'dark', 0
+        elif self.trans == 'pipe':
+            # sink in, wait a moment out of sight, then rise out of the other pipe
+            if t <= self.HATCH_T:
+                P.y += P.h / self.HATCH_T
+            if t == self.HATCH_T:
+                tx, ty = self.pipe_to
+                P.x = tx * T + T - P.w / 2
+                self.hatch_y = ty * T
+                P.y = self.hatch_y
+                if not (self.cam <= P.x and P.x + P.w <= self.cam + W):
+                    self.snap_camera()
+            elif t > self.HATCH_T + self.PIPE_WAIT:
+                if t == self.HATCH_T + self.PIPE_WAIT + 1:
+                    self.sfx('hatch')
+                P.y -= P.h / self.HATCH_T
+                if t >= 2 * self.HATCH_T + self.PIPE_WAIT:
+                    P.y = self.hatch_y - P.h
+                    P.on = True
+                    P.vy = 0
+                    P.inv = max(P.inv, 30)      # a moment to get his bearings
+                    self.trans = None
         elif self.trans == 'climb':
             P.y -= CLIMB                        # climbing on up, out of sight
             if t >= 24:
@@ -627,7 +691,7 @@ class World:
         mx = 2.7 if run else 1.6
         slip = p.on and self.on_ice(p)
         acc = (0.04 if slip else 0.11 if run else 0.08) if p.on else 0.07
-        if self.try_hatch(p, inp):
+        if self.try_hatch(p, inp) or self.try_pipe(p, inp):
             return
         if self.update_climb(p, inp):
             self.player_tail(p)
@@ -720,6 +784,7 @@ class World:
                 p.vx = 0
         self.push_out_of_springs(p)
         bottom_before = p.y + p.h
+        was_on, fall = p.on, p.vy
         p.y += p.vy
         if p.vy < 0:
             self.find_hidden_box(p, bottom_before - p.h)
@@ -730,6 +795,13 @@ class World:
         self.land_on_springs(p, bottom_before, inp)
         if p.on:
             self.combo = 0
+            if not wet:
+                # dust: kicked up by a hard landing, or a skid (only drawn at higher detail)
+                if not was_on and fall > 3.5:
+                    for d in (-1, 1):
+                        self.parts.append(Body(p.x + p.w / 2 + d * 4, p.y + p.h - 2, 0, 0, k='dust', vx=d * 0.7, vy=-0.25, t=20))
+                elif p.skid and self.frame % 5 == 0:
+                    self.parts.append(Body(p.x + p.w / 2 - p.face * 4, p.y + p.h - 2, 0, 0, k='dust', vx=-p.face * 0.5, vy=-0.3, t=16))
         if self.at_door(p):
             self.trans, self.trans_t = 'dark', 0
             self.sfx('door')
@@ -1413,6 +1485,10 @@ class World:
                     self.parts.append(Body(p.x - 2, p.y, 0, 0, k='txt', vy=-0.6, t=35, text='200'))
             elif p.k == 'txt':
                 p.y += p.vy
+            elif p.k == 'dust':
+                p.x += p.vx
+                p.y += p.vy
+                p.vx *= 0.92
             elif p.k == 'bubble':
                 p.y += p.vy
                 p.x += math.sin(p.t * 0.2) * 0.2

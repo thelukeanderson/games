@@ -21,6 +21,9 @@ earns extra lives. At 100 seconds left the clock warns you to hurry and the musi
 
 Some levels hide a root cellar: stand on a wooden hatch in the ground and press Down to
 climb in. It's full of gems, and its door lets you out of another hatch further along.
+In the last two boss arenas (the Forest Troll's and the Mountain King's), a hollow-log
+pipe stands at each end: press Down on top of one to pop out of the other. Whatever the boss
+throws stops at the pipes. A power-up box also hangs in each of those arenas.
 Big Dag can crouch (Down) to duck, slide under low overhangs and crawl through them.
 
 In water Dag swims: every press of jump is a stroke, he sinks slowly in between, and a
@@ -80,7 +83,8 @@ wrong, set them in **Options → Set up controller**. Everything can be played w
 D-pad and two buttons. On a pad with no Start button, hold Down + A + B for a second and a
 half to pause. Jumps are forgiving: a jump pressed just before landing, or just
 after running off a ledge, still counts. The pause menu shows the controls and the mittens
-found so far.
+found so far. It also has QUIT GAME, which asks once more and then closes the game. As with
+leaving to the map, whatever was picked up in the unfinished level is given back.
 
 **Options → Theme** picks the look, and it changes straight away:
 
@@ -124,8 +128,14 @@ tests/               python3 run_tests.py
 ```
 
 The game logic runs at a fixed 60 steps a second. Drawing happens at `scale` pixels per game
-unit (the screen is 320 × 240 units): 3 by default, and 2 is lighter for a Raspberry Pi
-(Options → Detail, or `--scale 2`). The GPU stretches the picture to the window.
+unit (the screen is 320 × 240 units), from 1 to 6: 3 by default, 2 is lighter for a Raspberry
+Pi, and 6 draws a full 1920 × 1440 (Options → Detail, or `--scale 6`). A new detail takes
+effect on leaving Options. The GPU stretches the picture to the window. The art is exported
+at 6 pixels per unit, so it is never stretched up. From 3× up the game draws more as well:
+soft shadows under everyone, dust from hard landings and skids, and more life in the air
+(butterflies and pollen, dust motes in the caves, far gulls and sparkling sea at dusk,
+extra fireflies and shooting stars at night, heavier snow). At 5× and 6× there's twice as
+much of that life.
 
 ### Making levels
 

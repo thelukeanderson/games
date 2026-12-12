@@ -2,6 +2,7 @@
 import os
 
 from . import looks, paths, storage
+from .consts import MAX_SCALE
 
 DEFAULTS = {
     'music': 7,          # 0..10
@@ -28,7 +29,7 @@ def load():
             s['fullscreen'] = raw['fullscreen']
         if raw.get('theme') in looks.LOOKS:
             s['theme'] = raw['theme']
-        if raw.get('scale') in (1, 2, 3, 4):
+        if raw.get('scale') in range(1, MAX_SCALE + 1):
             s['scale'] = raw['scale']
         if isinstance(raw.get('pad'), dict):
             for k, v in raw['pad'].items():

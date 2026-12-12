@@ -4,6 +4,7 @@
     python3 main.py                 play (in a window)
     python3 main.py --fullscreen    play full screen (F toggles it while playing)
     python3 main.py --scale 2       draw at 2 pixels per game unit: lighter, for a Raspberry Pi
+    python3 main.py --scale 6       draw at 6 (the most detail, 1920 x 1440)
     python3 main.py --level 3-2     jump straight into a level (for testing; nothing is saved)
 
 Keys: arrows / WASD move, Up, Z or Space jumps, X or Shift runs and throws snowballs, Enter pauses,
@@ -18,7 +19,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Dag's Dash")
     ap.add_argument('--fullscreen', action='store_true', default=None)
     ap.add_argument('--windowed', dest='fullscreen', action='store_false')
-    ap.add_argument('--scale', type=int, choices=(1, 2, 3, 4))
+    ap.add_argument('--scale', type=int, choices=range(1, 7))
     ap.add_argument('--level', help='start a level directly, e.g. 1-1 or 2-B')
     args = ap.parse_args(argv)
 
