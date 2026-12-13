@@ -19,6 +19,7 @@ STAR_TIME = 600     # frames of the Selbu star's invincibility
 CRAWL = 0.6         # top speed crawling while crouched (so a low tunnel never traps him)
 SWIM_MAX = 1.3      # top speed swimming
 STROKE = -2.4       # the push of one swim stroke
+SWIM_LEAN = 60      # degrees Dag leans into a swim at full speed (the picture only, not his body)
 SURFACE_HOP = -5.2  # a stroke at the surface lifts Dag out of the water
 HURRY = 100         # seconds left when the clock warns Dag to hurry
 STOMP_POINTS = (100, 200, 400, 500, 800, 1000, 2000, 4000, 8000)    # then an extra life each
@@ -513,7 +514,7 @@ class World:
     def new_player(self, tx, size):
         h = 21 if size else 14
         return Body(tx * T + 2, 13 * T - h, 12, h, face=1, size=size, inv=0, anim=0.0, skid=False, freeze=0,
-                    hidden=False, star=0, crouch=False, climb=False, unclimb=0, pound=0, squash=0.0)
+                    hidden=False, star=0, crouch=False, climb=False, unclimb=0, pound=0, squash=0.0, tilt=0.0)
 
     def sfx(self, name):
         self.events.append(('sfx', name))
@@ -986,6 +987,13 @@ class World:
                 self.star_chain = 0
         p.anim += abs(p.vx) * 0.12
         p.squash = 0.0 if abs(p.squash) < 0.02 else p.squash * 0.84
+        # swimming, he leans the way he goes: less on the way up, and upright when he only sinks
+        lean = 0.0
+        if not p.on and self.in_water(p):
+            lean = SWIM_LEAN * max(-1.0, min(1.0, p.vx / SWIM_MAX)) * (1 - 0.5 * max(0.0, min(1.0, p.vy / STROKE)))
+        p.tilt += (lean - p.tilt) * 0.1
+        if not lean and abs(p.tilt) < 1:
+            p.tilt = 0.0
         if p.y > H + 8:
             self.kill(True)
             return

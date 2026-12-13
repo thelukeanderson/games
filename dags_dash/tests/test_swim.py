@@ -1,9 +1,12 @@
 """Swimming: water levels, strokes, sinking, the surface, enemies and snowballs under water."""
 import unittest
+from unittest import mock
 
-from tests.helpers import T, critter, flat_level, inp, run, stand, world
+import pygame
+
+from tests.helpers import T, critter, flat_level, game, inp, run, stand, world
 from game import level as level_mod, levelcheck
-from game.world import Body, STROKE, SWIM_MAX
+from game.world import Body, STROKE, SWIM_LEAN, SWIM_MAX
 
 
 def sea(**kw):
@@ -36,6 +39,99 @@ class Water(unittest.TestCase):
         b.x = 41 * T
         self.assertFalse(w.in_water(b), 'past the shore')
         self.assertFalse(world().in_water(b), 'a dry level')
+
+
+class Leaning(unittest.TestCase):
+    """Dag leans into a swim; only his picture, never his body."""
+
+    def swim(self, frames=60, size=0, **held):
+        w = sea(width=200, shore=150)
+        P = afloat(w, 12, 5, size)
+        run(w, frames, **held)
+        self.assertFalse(P.on)
+        return w, P
+
+    def test_he_leans_the_way_he_swims(self):
+        right, left = self.swim(right=True)[1].tilt, self.swim(left=True)[1].tilt
+        self.assertTrue(30 < right <= SWIM_LEAN, right)
+        self.assertAlmostEqual(left, -right, delta=0.5)
+
+    def test_sinking_or_treading_water_he_is_upright(self):
+        w, P = self.swim()
+        self.assertEqual(P.tilt, 0)
+        w.step(inp(jump_pressed=True))
+        self.assertEqual(P.tilt, 0)
+
+    def test_he_leans_less_on_the_way_up(self):
+        w, P = self.swim(right=True)
+        before = P.tilt
+        for _ in range(8):
+            P.vy = STROKE
+            w.step(inp(right=True))
+        self.assertLess(P.tilt, before - 5)
+
+    def test_it_eases_in_turns_over_gradually_and_straightens_again(self):
+        w, P = self.swim(frames=1, right=True)
+        was = P.tilt
+        for held in ({'right': True}, {'left': True}, {}):
+            for _ in range(150):
+                P.y, P.vy = 8 * T, 0
+                w.step(inp(**held))
+                self.assertLess(abs(P.tilt - was), 8)
+                was = P.tilt
+        self.assertEqual(P.tilt, 0)
+
+    def test_on_land_and_on_the_bottom_he_never_leans(self):
+        for w in (world(flat_level(width=100)), sea(width=100, shore=90)):
+            P = stand(w, 10)
+            run(w, 60, right=True)
+            self.assertTrue(P.on)
+            self.assertEqual(P.tilt, 0)
+
+    def test_his_body_keeps_its_shape(self):
+        for size, h in ((0, 14), (1, 21)):
+            _, P = self.swim(size=size, right=True)
+            self.assertEqual((P.w, P.h), (12, h))
+
+    def test_the_picture_leans_the_right_way_about_the_middle_of_his_body(self):
+        g = game()
+        r = g.renderer
+        r.ox = r.oy = 0
+        tall = r.px(20)
+
+        class Bar:              # a thin bar with a red top, standing on its anchor
+            n = 1
+
+            def get(self, i, flip_x):
+                img = pygame.Surface((4, tall), pygame.SRCALPHA)
+                img.fill((0, 0, 255))
+                img.fill((255, 0, 0), (0, 0, 4, tall // 4))
+                return img, 2, tall
+
+        def drawn(deg):
+            surf = pygame.Surface(g.screen.get_size(), pygame.SRCALPHA)
+            with mock.patch.object(r.A, 'sprite', lambda name: Bar()):
+                r.tilted(surf, 'bar', 0, 100, 100, 20, False, deg)
+            red = pygame.mask.from_threshold(surf, (255, 0, 0), (90, 90, 90, 255)).centroid()
+            return surf.get_bounding_rect(), red
+        for deg, side in ((60, 1), (-60, -1)):
+            rect, top = drawn(deg)
+            self.assertGreater(rect.w, rect.h)
+            self.assertLess(abs(rect.centerx - r.px(100)), 3)
+            self.assertLess(abs(rect.centery - r.px(90)), 3)
+            self.assertGreater((top[0] - rect.centerx) * side, 5, 'head first')
+            self.assertLess(top[1], rect.centery)
+        r._tilted.clear()
+
+    def test_a_leaning_swimmer_draws_at_every_size(self):
+        g = game()
+        for size in (0, 1, 2):
+            w, P = self.swim(size=size, right=True)
+            pictures = []
+            for P.tilt in (0.0, 50.0):
+                g.renderer.draw_world(g.screen, w)
+                pictures.append(pygame.image.tostring(g.screen, 'RGB'))
+            self.assertNotEqual(*pictures)
 
 
 class Swimming(unittest.TestCase):

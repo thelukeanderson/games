@@ -58,6 +58,7 @@ class Renderer:
         pygame.draw.rect(self.hud, UI.PANEL + (107,), self.hud.get_rect(), border_radius=round(7 * R))
         self.life_icon = None       # Dag's look changed too
         self._squashed = {}
+        self._tilted = {}
 
     def make_aurora(self, seed):
         """One curtain of the northern lights, two screens wide so it can scroll and wrap:
@@ -113,6 +114,23 @@ class Renderer:
             got = self._squashed[key] = (img, ax * sx, ay * sy)
         img, ax, ay = got
         surf.blit(img, (round(x * self.R - ax) + self.ox, round(y * self.R - ay) + self.oy))
+
+    def tilted(self, surf, name, i, x, y, h, flip_x, deg):
+        """A sprite standing at (x, y) and h tall, leaned deg degrees to the right (below 0: left)
+        about its middle."""
+        deg = round(deg / 5) * 5
+        key = (name, i % self.A.sprite(name).n, flip_x, h, deg)
+        got = self._tilted.get(key)
+        if got is None:
+            if len(self._tilted) > 200:
+                self._tilted.clear()
+            img, ax, ay = self.A.sprite(name).get(i, flip_x)
+            # from the middle of the body to the middle of the picture, turned along with it
+            mid = pygame.Vector2(img.get_width() / 2 - ax, img.get_height() / 2 - ay + h / 2 * self.R).rotate(deg)
+            img = pygame.transform.rotozoom(img, -deg, 1)
+            got = self._tilted[key] = (img, img.get_width() / 2 - mid.x, img.get_height() / 2 - mid.y)
+        img, ax, ay = got
+        surf.blit(img, (round(x * self.R - ax) + self.ox, round((y - h / 2) * self.R - ay) + self.oy))
 
     def dot(self, surf, x, y, r, color):
         pygame.gfxdraw.filled_circle(surf, self.px(x) + self.ox, self.px(y) + self.oy, max(1, self.px(r)), color)
@@ -694,6 +712,9 @@ class Renderer:
             pose, i = ('blink', 0) if k % 220 < 6 else ('stand', int(k / 3.14))
         base = 'hero_frost' if P.size == 2 else 'hero_big' if P.size else 'hero_small'
         flip = w.state == 'dying' and P.freeze < 999
+        if pose == 'swim' and abs(P.tilt) >= 2.5:
+            self.tilted(surf, f'{base}_{pose}', i, P.x + P.w / 2 - cam, P.y + P.h, P.h, P.face < 0, P.tilt)
+            return
         if P.squash and not flip and pose != 'crouch':
             self.squashed(surf, f'{base}_{pose}', i, P.x + P.w / 2 - cam, P.y + P.h, P.face < 0, P.squash)
             return
