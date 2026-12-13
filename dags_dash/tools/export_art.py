@@ -45,6 +45,7 @@ def find_browser():
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    out = OUT               # where the pictures go for now
     result = None
     done = threading.Event()
     written = 0
@@ -52,8 +53,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0))))
         if self.path == '/save':
-            path = os.path.normpath(os.path.join(OUT, body['file']))
-            if not path.startswith(OUT + os.sep):
+            path = os.path.normpath(os.path.join(self.out, body['file']))
+            if not path.startswith(self.out + os.sep):
                 self.send_error(400)
                 return
             os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -79,9 +80,17 @@ def main():
     if not browser:
         print('No Chrome or Edge found; set DAGSDASH_BROWSER.')
         return 2
-    if os.path.isdir(OUT):
-        shutil.rmtree(OUT)
-    os.makedirs(OUT)
+    # drawn beside the old art, which is only replaced once everything has worked
+    Handler.out = OUT + '-new'
+    shutil.rmtree(Handler.out, ignore_errors=True)
+    os.makedirs(Handler.out)
+    try:
+        return export(browser)
+    finally:
+        shutil.rmtree(Handler.out, ignore_errors=True)
+
+
+def export(browser):
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Handler, directory=HERE))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f'http://127.0.0.1:{server.server_address[1]}/export_art.html'
@@ -103,8 +112,10 @@ def main():
     if 'error' in Handler.result:
         print('Export failed in the browser:\n' + Handler.result['error'])
         return 1
-    with open(os.path.join(OUT, 'manifest.json'), 'w') as f:
+    with open(os.path.join(Handler.out, 'manifest.json'), 'w') as f:
         json.dump(Handler.result, f, indent=1, sort_keys=True)
+    shutil.rmtree(OUT, ignore_errors=True)
+    os.replace(Handler.out, OUT)
     print(f'Wrote {Handler.written} images and manifest.json to {OUT}')
     return 0
 

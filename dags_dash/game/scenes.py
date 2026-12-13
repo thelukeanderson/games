@@ -314,7 +314,8 @@ class CardScene(Scene):
             r.text(surf, 'ROUND 2', W / 2, 40, UI.GOLD, 'center', 10)
         if not boss:
             found = set(self.game.slot['mittens'].get(self.level_id, [])) | set(self.taken)
-            mitten_row(surf, r, found, W / 2, 124)
+            if campaign.has_mittens(self.level_id):
+                mitten_row(surf, r, found, W / 2, 124)
             if self.from_checkpoint:
                 r.text(surf, 'FROM THE CHECKPOINT', W / 2, 200, UI.GOLD, 'center', 8)
         r.sprite(surf, 'hero_card_walk', int(self.game.frame * 0.15 / TAU * 8 * 2), W / 2 - 14, 165)

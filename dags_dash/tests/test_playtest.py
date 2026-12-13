@@ -141,3 +141,20 @@ class Report(unittest.TestCase):
         with open(path, 'w') as f:
             f.write('{"t": 1, "what": "walk"}\n[1]\n{"t": "x", "what": "y"}\n{"t": 2, "wh')
         self.assertEqual(rep.read(path), [ev(1, 'walk')])
+
+
+class ReportCorners(unittest.TestCase):
+    def test_being_lost_gives_up_hurts_and_lessons_are_all_told(self):
+        s = [ev(0, 'screen', name='Map'), ev(50, 'screen', name='Play'), ev(50, 'level', level='1-1'), ev(51, 'lesson', name='run'),
+             ev(55, 'hurt', level='1-1', col=9), ev(60, 'gave_up', level='1-1'), ev(61, 'level', level='1-1'), ev(70, 'gave_up', level='1-1'),
+             ev(71, 'died', level='somewhere else')]
+        out = '\n'.join(rep.report({'kari': [s, []]}))
+        for words in ('lost on the map? 1 stays', 'lessons seen: run', 'gave up 2 times', '1-1: given up 2 times', 'nobody has cleared it (2 tries)'):
+            self.assertIn(words, out)
+
+    def test_many_deaths_for_few_clears_and_deaths_down_in_the_cellar(self):
+        s = [ev(0, 'level', level='1-2')] + [ev(n, 'died', level='1-2', col=20 + n % 2, why='hit', room=True) for n in range(1, 5)] + \
+            [ev(9, 'cleared', level='1-2', secs=40)]
+        out = '\n'.join(rep.report({'ola': [s]}))
+        self.assertIn('1-2: 4 deaths for 1 clears', out)
+        self.assertIn('of the cellar or sky: 4 deaths by 1 player, mostly "hit"', out)

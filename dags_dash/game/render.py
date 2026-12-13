@@ -8,6 +8,7 @@ import math
 import pygame
 import pygame.gfxdraw
 
+from .assets import quick
 from .consts import H, ROWS, T, W
 from .creatures import (ALL as CREATURES, KETTLE_CYCLE, KETTLE_STEAM, KETTLE_WARN, SHEEP_CYCLE, SHEEP_SPARKS,
                         SHEEP_WARN, STEAM_H)
@@ -22,6 +23,18 @@ TAU = math.pi * 2
 def h1(n):
     x = math.sin(n * 127.1 + 311.7) * 43758.5453
     return x - math.floor(x)
+
+
+def cut_strips(surf, width):
+    """A picture cut into upright strips, each trimmed to what shows in it: [(x, y, strip)]."""
+    strips = []
+    w, h = surf.get_size()
+    for x in range(0, w, width):
+        strip = surf.subsurface((x, 0, min(width, w - x), h))
+        box = strip.get_bounding_rect()
+        if box.w:
+            strips.append((x + box.x, box.y, strip.subsurface(box)))
+    return strips
 
 
 # tiles drawn as shared sprites (the same in every look)
@@ -75,6 +88,7 @@ class Renderer:
         self.cave_shade = pygame.Surface((W * R, 32 * R), pygame.SRCALPHA)
         for y in range(32 * R):
             pygame.draw.line(self.cave_shade, (10, 8, 24, round(255 * (1 - y / (32 * R)))), (0, y), (W * R, y))
+        quick(self.cave_shade)
         self.dark = pygame.Surface((W * R, H * R), pygame.SRCALPHA)
         self.aurora = [self.make_aurora(seed) for seed in (0, 1)]
         self._holes = {}
@@ -102,15 +116,18 @@ class Renderer:
         R = self.R
         self.hud = pygame.Surface((round((W - 8) * R), round(27 * R)), pygame.SRCALPHA)
         pygame.draw.rect(self.hud, UI.PANEL + (107,), self.hud.get_rect(), border_radius=round(7 * R))
+        quick(self.hud)
         self.life_icon = None       # Dag's look changed too
         self._shaded = {}
+        self._shades = {}
         self._squashed = {}
         self._tilted = {}
         self._rot = {}
 
     def make_aurora(self, seed):
         """One curtain of the northern lights, two screens wide so it can scroll and wrap:
-        green light hanging from a wavy top edge, fading downwards, with a purple fringe."""
+        green light hanging from a wavy top edge, fading downwards, with a purple fringe.
+        Cut into strips, each no taller than its light: [(x, y, strip)] and the width of it all."""
         R = self.R
         w, h = 2 * W * R, 130 * R
         surf = pygame.Surface((w, h), pygame.SRCALPHA)
@@ -129,7 +146,7 @@ class Renderer:
                 else:
                     a, col = bright * (1 - (y - top) / length) ** 1.6, green
                 pygame.draw.rect(surf, col + (round(150 * max(0.0, min(1.0, a))),), (x, y, max(1, R // 2), max(1, R // 2)))
-        return surf
+        return cut_strips(surf, 20 * R), w
 
     # ---------- small helpers ----------
     def px(self, v):
@@ -144,6 +161,15 @@ class Renderer:
         surf.blit(img, (round(x * self.R - ax) + self.ox, round(y * self.R - ay) + self.oy))
         if alpha is not None:
             img.set_alpha(255)        # not None: on pygame 2.6 that strips the art's own transparency
+
+    def shade(self, surf, alpha):
+        """Dim the whole picture, so that a menu over it stands out."""
+        got = self._shades.get(alpha)
+        if got is None:
+            got = pygame.Surface((W * self.R, H * self.R), pygame.SRCALPHA)
+            got.fill(UI.BG + (alpha,))
+            self._shades[alpha] = quick(got)
+        surf.blit(got, (0, 0))
 
     def shaded(self, name):
         """A block that every look shares; the dark look dims its own blocks, so dim this too."""
@@ -245,14 +271,17 @@ class Renderer:
                 a = 0.4 + 0.6 * abs(math.sin(k / 40 + i * 2))
                 self.dot(surf, x, y, 0.5 if i % 5 else 0.9, (255, 255, 240, round(a * 255)))
             # the northern lights: two curtains drifting slowly and breathing in and out
-            for j, img in enumerate(self.aurora):
-                span = img.get_width()
+            right = W * self.R
+            for j, (strips, span) in enumerate(self.aurora):
                 x = -((cam * 0.04 * self.R + k * (0.25 + j * 0.15) * self.R) % span)
-                img.set_alpha(round(255 * (0.55 + 0.35 * math.sin(k / (90 + j * 40) + j * 2))))
-                while x < W * self.R:
-                    surf.blit(img, (round(x), 0))
+                glow = round(255 * (0.55 + 0.35 * math.sin(k / (90 + j * 40) + j * 2)))
+                while x < right:
+                    for dx, y, strip in strips:
+                        at = round(x) + dx
+                        if -strip.get_width() < at < right:
+                            strip.set_alpha(glow)
+                            surf.blit(strip, (at, y))
                     x += span
-                img.set_alpha(255)        # not None: on pygame 2.6 that strips the art's own transparency
         if sky_only:
             # a sky garden: high above the hills, only clouds drifting by below
             for i in range(7):
@@ -1016,6 +1045,7 @@ class Renderer:
             for y in range(H * R):
                 a = 70 + 50 * y / (H * R)
                 pygame.draw.line(self._water, (30, 100, 170, round(a)), (0, y), (W * R, y))
+            quick(self._water)
         y0 = self.px(top)
         surf.blit(self._water, (0, y0), (0, 0, self.px(right), H * R - y0))
         if top > 0:

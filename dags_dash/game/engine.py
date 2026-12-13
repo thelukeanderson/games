@@ -1,7 +1,8 @@
 """The window and the main loop.
 
 The game logic runs at a fixed 60 steps a second whatever the screen does: on a slow
-machine frames are dropped rather than the game slowing down. The picture is drawn at
+machine frames are dropped rather than the game slowing down, and on a fast screen nothing is
+drawn until something has moved. The picture is drawn at
 `scale` pixels per game unit (320 x 240 units) and SDL stretches it to the window or the
 whole screen on the graphics card.
 """
@@ -246,13 +247,16 @@ class Game:
             acc += min((now - last) * 1000, 100)
             last = now
             self.handle_events()
+            moved = False
             while acc >= STEP_MS and self.running:
                 self.step()
                 acc -= STEP_MS
+                moved = True
             if not self.scenes:
                 break
-            self.draw()
-            frames += 1
+            if moved:
+                self.draw()
+                frames += 1
             if now - fps_t >= 0.5:
                 self.fps = frames / (now - fps_t)
                 frames, fps_t = 0, now

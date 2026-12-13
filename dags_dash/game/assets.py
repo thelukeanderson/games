@@ -4,6 +4,7 @@ The art is exported at 4 pixels per game unit; it is scaled once, at load, to `s
 pixels per unit, so drawing never has to resize anything. Sprites are loaded on first use.
 """
 import json
+import math
 import os
 
 import pygame
@@ -13,6 +14,39 @@ from .consts import ART_SCALE, OUT, T
 
 GFX = os.path.join(paths.ASSETS, 'gfx')
 FONT = os.path.join(paths.ASSETS, 'fonts', 'Fredoka-SemiBold.ttf')
+
+
+def quick(img, like=None):
+    """The same picture, packed so that drawing it skips what is clear and copies what is solid:
+    several times faster for scenery and panels. Only for pictures that are drawn as they are:
+    set_alpha unpacks them again. `like` is a picture of the kind it will be drawn on; given one,
+    the packing is done now and not at the first drawing."""
+    img.set_alpha(255, pygame.RLEACCEL)
+    if like is not None:
+        like.blit(img, (0, 0))
+    return img
+
+
+def outlined(fill, edge, r):
+    """Text `fill` with an outline r pixels wide all round, made of copies of `edge`. The outline
+    is a disc of copies; a row of it is one copy of a run of them, and a run is made by doubling,
+    which for big letters is far fewer drawings than one for every pixel of the disc."""
+    w, h = fill.get_size()
+    img = pygame.Surface((w + 2 * r, h + 2 * r), pygame.SRCALPHA)
+    run = pygame.Surface((w + 2 * r, h), pygame.SRCALPHA)
+    run.blit(edge, (0, 0))
+    n = 1                                   # how many copies wide the run is
+    for dy in range(r, -1, -1):             # from the top and bottom rows in to the widest
+        half = min(r, int(math.sqrt(r * r + 1 - dy * dy)))
+        while n < 2 * half + 1:
+            step = min(n, 2 * half + 1 - n)
+            wider = run.copy()
+            wider.blit(run, (step, 0))
+            run, n = wider, n + step
+        for y in {r - dy, r + dy}:
+            img.blit(run, (r - half, y))
+    img.blit(fill, (r, r))
+    return img
 
 
 class Sprite:
@@ -42,6 +76,8 @@ class Sprite:
 class Assets:
     """Art for one look at a time. Sprites that are the same in every look (enemies, bosses,
     items) are shared; Dag, flags, huts, platforms, tiles and backgrounds come from the look."""
+
+    KEEP_TEXT = 600     # how many pieces of text are kept ready
 
     def __init__(self, scale, look=looks.DEFAULT):
         self.scale = scale
@@ -106,7 +142,7 @@ class Assets:
         if b is None:
             m = self.style['backgrounds'][theme]
             sky = self._load(m['sky']).convert()
-            layers = [(self._load(l['file']), l['f'], l['y0'], l['period']) for l in m['layers']]
+            layers = [(quick(self._load(l['file']), sky.copy()), l['f'], l['y0'], l['period']) for l in m['layers']]
             b = self._bgs[theme] = {'sky': sky, 'layers': layers, 'live_first': m['liveFirst']}
         return b
 
@@ -132,21 +168,15 @@ class Assets:
         key = (s, tuple(color), size, outline)
         img = self._text.get(key)
         if img is None:
-            if len(self._text) > 600:
-                self._text.clear()
+            while len(self._text) >= self.KEEP_TEXT:
+                del self._text[next(iter(self._text))]      # the oldest only: making them all again would stutter
             f = self.font(size)
             fill = f.render(s, True, color)
             if not outline:
                 img = fill
             else:
-                r = max(1, round(size * 0.12 * self.scale))
-                edge = f.render(s, True, OUT)
-                w, h = fill.get_width() + 2 * r, fill.get_height() + 2 * r
-                img = pygame.Surface((w, h), pygame.SRCALPHA)
-                for dx in range(-r, r + 1):
-                    for dy in range(-r, r + 1):
-                        if dx * dx + dy * dy <= r * r + 1 and (dx or dy):
-                            img.blit(edge, (r + dx, r + dy))
-                img.blit(fill, (r, r))
-            self._text[key] = img
+                img = outlined(fill, f.render(s, True, OUT), max(1, round(size * 0.12 * self.scale)))
+        else:
+            del self._text[key]         # put back last: what is in use is kept longest
+        self._text[key] = img
         return img

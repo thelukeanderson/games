@@ -1588,19 +1588,16 @@ class World(Moves, Creatures, Surprises):
                 self.touch_enemy(e, inp)
         en = self.enemies
         for i, a in enumerate(en):
-            if not a.active or a.state != 'walk':
+            if not a.active or a.state not in ('walk', 'shell'):
                 continue
             for b in en[i + 1:]:
                 if not b.active or b.state not in ('walk', 'shell') or not a.overlaps(b):
                     continue
-                if a.x < b.x:
-                    a.vx = -abs(a.vx)
-                    if b.state == 'walk':
-                        b.vx = abs(b.vx)
-                else:
-                    a.vx = abs(a.vx)
-                    if b.state == 'walk':
-                        b.vx = -abs(b.vx)
+                left, right = (a, b) if a.x < b.x else (b, a)
+                if left.state == 'walk':            # a shell lies where it is
+                    left.vx = -abs(left.vx)
+                if right.state == 'walk':
+                    right.vx = abs(right.vx)
         self.enemies = [e for e in en if not e.dead]
 
     def update_fox(self, e):
