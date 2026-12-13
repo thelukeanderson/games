@@ -146,6 +146,24 @@ def mitten_reachable(L, mx, my, seen=None):
     return any(abs(sx - mx) <= 2 and sy - jump_height(L) <= my <= sy + 3 for sx, sy in seen)
 
 
+QUIET = 5           # columns either side of Bestefar with nothing to fear in them
+HARMLESS = ('mitten', 'spring', 'switch', 'platform_h', 'platform_v', 'platform_fall', 'platform_pair')
+
+
+def lesson_problems(L, x, name, sol):
+    """A lesson is for trying things out: no enemies and no pits close by."""
+    out = []
+    if not sol(x, 13) and not any(sol(x, y) for y in range(8, 13)):
+        out.append(f'Bestefar ({name}) at column {x} has nothing to stand on')
+    near = range(max(0, x - QUIET), min(L.len, x + QUIET + 1))
+    for k, ex, _ in L.ents:
+        if ex in near and k not in HARMLESS:
+            out.append(f'a {k} is too near Bestefar ({name}) at column {x}')
+    if L.water is None and any(not sol(c, 13) for c in near):
+        out.append(f'a pit is too near Bestefar ({name}) at column {x}')
+    return out
+
+
 def problems(L):
     """Everything wrong with a level, as readable strings (empty if it is fine)."""
     out = []
@@ -177,6 +195,8 @@ def problems(L):
             n += sum(1 for k, _, _ in L.room.ents if k == 'mitten')
         if n != 3:
             out.append(f'there are {n} mittens, not 3')
+    for x, name in L.lessons:
+        out += lesson_problems(L, x, name, sol)
     for k, x, y in L.ents:
         if k in ('lemming', 'snail', 'hedgehog', 'spring', 'fox', 'winglemming', 'switch') and not sol(x, y + 1):
             out.append(f'the {k} at column {x}, row {y} starts over nothing')

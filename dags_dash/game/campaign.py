@@ -53,6 +53,7 @@ VILLAGE_NAMES = {'1-V': 'CURLING VILLAGE', '3-V': 'SKI JUMP VILLAGE', '4-V': 'BI
 TUNNELS = {'1-2': '3-1', '2-1': '4-1'}                  # where each level's troll tunnel comes out
 GATES = {'6-1': 20, '6-2': 35, '6-3': 50}               # mittens needed to open each gate
 KING = ORDER[-1]
+DANGER = {1: 1, 2: 2, 7: 2, 3: 3, 8: 3, 9: 3, 4: 4, 6: 4, 10: 4, 5: 5}    # how hard each realm is, of 5
 BOSSES_NEEDED = 2                                       # other giants to beat before the King will fight
 MITTENS_PER_LEVEL = 3
 
@@ -223,6 +224,28 @@ def neighbours(slot, stop):
     # a stop don't change as its neighbours open
     near = tuple(to for to in linked(stop) if known(slot, stop, to))
     return {d: to for d, to in compass(stop, near).items() if is_open(slot, to)}
+
+
+def danger(stop):
+    """How hard a level is: its realm's danger, and one more for a giant."""
+    return DANGER[world_of(stop).num] + is_boss(stop)
+
+
+def suggest(slot, at):
+    """Where to go next from a stop, for someone who can't decide: (level, the road to it as a list
+    of stops), or None when nothing is left to clear. The nearest open level, unless an easier one
+    is not much further: three roads more are worth it to find one a step easier."""
+    ways, todo = {at: []}, [at]
+    for stop in todo:
+        for to in neighbours(slot, stop).values():
+            if to not in ways:
+                ways[to] = ways[stop] + [to]
+                todo.append(to)
+    left = [s for s in todo if s not in slot['cleared'] and s not in HOUSES and s not in VILLAGES]
+    if not left:
+        return None
+    best = min(left, key=lambda s: len(ways[s]) + 3 * danger(s))     # the first found wins a draw
+    return best, ways[best]
 
 
 def newly_open(slot, level_id):

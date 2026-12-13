@@ -21,6 +21,9 @@ per tile, read left to right. Tiles:
        every belt round while its spell lasts)
     [ ] { }  the top-left, top-right, left and right halves of a two-wide pillar
 
+Bestefar, who teaches a move: `lesson = <column> <name>` stands him there (see lessons.py). Give one
+line for each; nothing dangerous may be near him.
+
 Things placed on the map (the tile under them is empty):
 
     l  lemming          s  snail            h  hedgehog (never stomp it)    *  mitten (three per level)
@@ -72,7 +75,7 @@ A secret shortcut: a Z tunnel and `warp = <level>`, the first level of a later w
 """
 import os
 
-from . import campaign, paths
+from . import campaign, lessons, paths
 from .consts import ROWS
 
 ENTITIES = {'l': 'lemming', 's': 'snail', 'h': 'hedgehog', '*': 'mitten', '=': 'platform_h', '|': 'platform_v',
@@ -111,6 +114,7 @@ class Level:
         self.tide = 0.0     # how many rows the water rises above `water`, and back
         self.gravity = 1.0  # how hard things fall
         self.storm = False  # lightning
+        self.lessons = []   # (column, name): where Bestefar stands, and what he teaches
         self.rows = []      # tile characters, entities removed
         self.ents = []      # (type, x, y) in tiles, left to right
         self.len = 0
@@ -162,6 +166,11 @@ def parse(text, level_id=''):
                 raise LevelError(f'{level_id}: {k} should be a number, not {v!r}') from None
             if k in FLOAT_KEYS and not FLOAT_KEYS[k][0] <= getattr(L, k) <= FLOAT_KEYS[k][1]:
                 raise LevelError(f'{level_id}: {k} should be from {FLOAT_KEYS[k][0]} to {FLOAT_KEYS[k][1]}')
+        elif k == 'lesson':
+            col, _, name = v.partition(' ')
+            if not col.isdigit() or name.strip() not in lessons.LESSONS:
+                raise LevelError(f'{level_id}: lesson should be a column and one of {", ".join(lessons.LESSONS)}, not {v!r}')
+            L.lessons.append((int(col), name.strip()))
         elif k in ('dark', 'storm'):
             setattr(L, k, v.lower() in ('yes', 'true', '1'))
         elif k in ('name', 'theme', 'boss', 'room_theme', 'sky_theme', 'warp', 'secret'):
@@ -187,6 +196,8 @@ def parse(text, level_id=''):
         raise LevelError(f'{level_id}: a current or a tide needs water')
     second = r if r is not None else s
     read_grid(L, lines[m + 1:second], level_id, 'map')
+    if any(not 0 < x < L.len for x, _ in L.lessons):
+        raise LevelError(f'{level_id}: a lesson is outside the map')
     if not L.boss and not 0 < L.flag < L.len:
         raise LevelError(f'{level_id}: the flag column is outside the map')
     if r is not None:

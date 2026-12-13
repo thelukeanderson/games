@@ -2,7 +2,7 @@
 scores, and the lives, gems, score and power-up Dag carries into the next level."""
 import os
 
-from . import campaign, paths, storage
+from . import campaign, lessons, paths, storage, trials
 
 SLOTS = 3
 VERSION = 4          # 4: the map became a web
@@ -23,6 +23,8 @@ def new_slot():
             'won': 0,               # the rounds finished
             'reserve': 0,           # the lunchbox: 0 empty, 1 waffle heart, 2 frost crystal, 3 star
             'houses': [],           # storehouses already visited this round
+            'times': {},            # level -> best time trial, in frames
+            'lessons': [],          # what Bestefar has taught him so far
             'medals': {},           # village -> best medal won there: 1 bronze, 2 silver, 3 gold
             'blessed': False}       # Soria Moria reached: Dag starts every level big
 
@@ -67,6 +69,11 @@ def tidy(raw):
         s['houses'] = [h for h in campaign.HOUSES if h in raw['houses']]
     if isinstance(raw.get('medals'), dict):
         s['medals'] = {v: int(m) for v, m in raw['medals'].items() if v in campaign.VILLAGES and m in (1, 2, 3)}
+    if isinstance(raw.get('times'), dict):
+        s['times'] = {k: v for k, v in raw['times'].items()
+                      if k in known and not campaign.is_boss(k) and type(v) is int and v > 0}
+    if isinstance(raw.get('lessons'), list):
+        s['lessons'] = [name for name in lessons.LESSONS if name in raw['lessons']]
     s['blessed'] = raw.get('blessed') is True
     if raw.get('round') in (1, 2):
         s['round'] = raw['round']
@@ -107,6 +114,7 @@ def save(i, slot):
 
 
 def delete(i):
+    trials.forget(i)
     for p in (path(i), storage.backup_path(path(i))):
         try:
             os.remove(p)

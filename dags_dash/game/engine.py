@@ -10,7 +10,7 @@ import time
 
 import pygame
 
-from . import looks, saves, settings as settings_mod
+from . import looks, playlog, saves, settings as settings_mod
 from .assets import Assets
 from .audio import Audio
 from .consts import H, MAX_SCALE, STEP_MS, W
@@ -41,6 +41,7 @@ class Game:
             self.controls.joysticks[j.get_instance_id()] = j
         self.slot_i = None
         self.slot = None
+        self.log = playlog.Off()    # the playtest diary (main.py --playtest)
         self.frame = 0
         self.show_fps = False
         self.fps = 0.0
@@ -114,6 +115,7 @@ class Game:
 
     def push(self, scene):
         self.scenes.append(scene)
+        self.log.note('screen', name=type(scene).__name__.replace('Scene', ''))
         scene.enter()
 
     def pop(self):
@@ -226,6 +228,11 @@ class Game:
         options must still give back what it picked up), then save."""
         for scene in reversed(self.scenes):
             scene.quitting()
+        if self.scenes:
+            at = self.slot['at'] if self.slot else None
+            level = getattr(self.scenes[0], 'L', None)
+            self.log.note('quit', screen=type(self.scenes[0]).__name__.replace('Scene', ''), at=level.id if level else at)
+        self.log.close()
         self.save_slot()
 
     def loop(self):

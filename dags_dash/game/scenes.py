@@ -9,11 +9,12 @@ import random
 
 import pygame
 
-from . import campaign, level as level_mod, looks, saves
+from . import campaign, lessons, level as level_mod, looks, saves
 from .looks import UI
 from .consts import H, MAX_SCALE, T, W
 from .render import frame_of
-from .ui import Menu, Scene, mitten_row
+from .teaching import Teaching, bubble
+from .ui import Bar, Choice, Menu, Scene, mitten_row
 from .world import World
 from .worldmap import MapScene
 
@@ -325,7 +326,12 @@ class PlayScene(Scene):
         self.carried = saves.carried(slot)
         if slot['blessed'] and slot['size'] == 0:
             slot['size'] = 1        # Soria Moria's gift: he starts every level big
-        self.world = World(L, slot, from_checkpoint, slot['mittens'].get(L.id, []), taken, hard=slot['round'] == 2)
+        self.begin(World(L, slot, from_checkpoint, slot['mittens'].get(L.id, []), taken, hard=slot['round'] == 2))
+        self.teaching = Teaching(self)
+        game.log.note('level', level=L.id, checkpoint=bool(from_checkpoint), round=slot['round'])
+
+    def begin(self, world):
+        self.world = world
         self.banner = None
         self.banner_t = 0
         self.hold = 0           # frames the picture still holds after a blow
@@ -369,9 +375,13 @@ class PlayScene(Scene):
 
     def restart(self):
         """Start the level again from the very beginning."""
+        self.gave_up('restart')
         self.abandon()
         self.game.slot['checkpoints'].pop(self.L.id, None)
         self.game.replace(CardScene(self.game, self.L.id, length=60))
+
+    def gave_up(self, how):
+        self.game.log.note('gave_up', level=self.L.id, how=how, col=round(self.world.P.x / T), secs=self.world.frame // 60)
 
     def abandon(self):
         """Leave the level unfinished: Dag keeps nothing he picked up in it."""
@@ -418,7 +428,10 @@ class PlayScene(Scene):
         for k in self.kept:
             setattr(now, k, True)
         self.kept = set()
+        before = lessons.state(w)
         w.step(now)
+        if self.teaching:
+            self.teaching.update(before)
         for ev in w.take_events():
             if ev[0] == 'sfx':
                 self.sfx(ev[1])
@@ -429,6 +442,8 @@ class PlayScene(Scene):
             elif ev[0] == 'banner':
                 self.banner, self.banner_t = ev[1], 150
             elif ev[0] == 'feel':
+                if ev[1] in ('hurt', 'die'):
+                    self.harmed(ev[1])
                 hold, strength, ms = FEEL[ev[1]]
                 self.hold = max(self.hold, hold)
                 c.rumble(strength, ms)
@@ -451,12 +466,24 @@ class PlayScene(Scene):
         elif w.result == 'warp':
             self.warped()
 
+    def harmed(self, what):
+        """For the playtest diary: where it happened, and what did it."""
+        w = self.world
+        why = 'fell' if w.P.y > H else 'out of time' if w.time <= 0 else 'hit'
+        self.game.log.note('hurt' if what == 'hurt' else 'died', level=self.L.id, col=round(w.P.x / T), why=why,
+                           room=w.area != 'main', secs=w.frame // 60)
+
+    def done(self):
+        w = self.world
+        self.game.log.note('cleared', level=self.L.id, how=w.result, secs=w.frame // 60, mittens=len(w.mittens_found))
+
     def died(self):
         g = self.game
         slot = g.slot
         slot['lives'] -= 1
         if slot['lives'] <= 0:
             saves.game_over(slot)
+            g.log.note('game_over', level=self.L.id)
             g.save_slot()
             g.replace(GameOverScene(g))
         else:
@@ -464,6 +491,7 @@ class PlayScene(Scene):
             g.replace(CardScene(g, self.L.id, self.world.checkpoint, sorted(self.world.mittens_found), 110))
 
     def cleared(self):
+        self.done()
         g = self.game
         slot = g.slot
         lid = self.L.id
@@ -481,6 +509,7 @@ class PlayScene(Scene):
 
     def found_secret(self):
         """Out by the secret exit: the level is cleared, and a hidden level appears on the map."""
+        self.done()
         g = self.game
         new = saves.record_secret(g.slot, self.L.id, self.world.level_score, sorted(self.world.mittens_found), self.L.secret)
         g.save_slot()
@@ -488,6 +517,7 @@ class PlayScene(Scene):
 
     def warped(self):
         """Down a troll tunnel: this level counts as cleared, and the tunnel's world opens."""
+        self.done()
         g = self.game
         saves.record_warp(g.slot, self.L.id, self.world.level_score, sorted(self.world.mittens_found), self.L.warp)
         g.save_slot()
@@ -495,6 +525,8 @@ class PlayScene(Scene):
 
     def draw(self, surf):
         self.r.draw_world(surf, self.world)
+        bubble(surf, self.r, self.world, self.game.slot['lessons'], self.game.frame)
+        self.teaching.draw(surf)
         if self.banner_t:
             k = min(1, (150 - self.banner_t) / 15, self.banner_t / 15)
             r = self.r
@@ -544,6 +576,7 @@ class PauseScene(Scene):
             elif s == 2:
                 self.play.restart()
             elif s == 3:
+                self.play.gave_up('map')
                 self.play.abandon()
                 g.save_slot()
                 g.replace(MapScene(g))
@@ -582,12 +615,12 @@ class OptionsScene(Scene):
         super().__init__(game)
         s = game.settings
         self.scale_was = s['scale']     # detail only changes (on leaving) if it was changed here
-        self.menu = Menu(self, [lambda: f'MUSIC   {"▮" * s["music"]}{"▯" * (10 - s["music"])}',
-                                lambda: f'SOUNDS   {"▮" * s["sfx"]}{"▯" * (10 - s["sfx"])}',
+        self.menu = Menu(self, [Bar('MUSIC', lambda: s['music']), Bar('SOUNDS', lambda: s['sfx']),
                                 lambda: 'FULLSCREEN   ' + ('ON' if s['fullscreen'] else 'OFF'),
-                                lambda: 'THEME   ◂ ' + looks.NAMES[s['theme']] + ' ▸',
-                                lambda: f'DETAIL   ◂ {s["scale"]}× ▸   {W * s["scale"]}×{H * s["scale"]}'
-                                + ('  (on leaving)' if s['scale'] != game.scale else ''),
+                                Choice('THEME', lambda: looks.NAMES[s['theme']]),
+                                Choice('DETAIL', lambda: f'{s["scale"]}×  {W * s["scale"]}×{H * s["scale"]}'
+                                       + ('  (on leaving)' if s['scale'] != game.scale else '')),
+                                lambda: "BESTEFAR'S LESSONS   " + ('ON' if s['tips'] else 'OFF'),
                                 'SET UP CONTROLLER', 'BACK'])
 
     def enter(self):
@@ -625,7 +658,7 @@ class OptionsScene(Scene):
         if c.back():
             self.leave()
             return
-        if self.menu.update() or (d and sel == 2):
+        if self.menu.update() or (d and sel in (2, 5)):
             if sel == 2:
                 self.game.toggle_fullscreen()
             elif sel in (0, 1) and not d:
@@ -637,8 +670,11 @@ class OptionsScene(Scene):
             elif sel == 4 and not d:
                 s['scale'] = s['scale'] % MAX_SCALE + 1
             elif sel == 5:
-                self.game.push(PadScene(self.game))
+                s['tips'] = not s['tips']       # from the next level on
+                self.sfx('menu_move')
             elif sel == 6:
+                self.game.push(PadScene(self.game))
+            elif sel == 7:
                 self.leave()
 
     def leave(self):
@@ -652,7 +688,7 @@ class OptionsScene(Scene):
     def draw(self, surf):
         self.backdrop(surf)
         self.r.text(surf, 'OPTIONS', W / 2, 24, UI.GOLD, 'center', 16)
-        self.menu.draw(surf, 58, 19, 10)
+        self.menu.draw(surf, 54, 18, 10)
         self.r.text(surf, 'UP / DOWN CHOOSE    LEFT / RIGHT CHANGE    B BACK', W / 2, 210, UI.GREY, 'center', 6.5)
 
 
