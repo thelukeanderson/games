@@ -644,8 +644,7 @@ class Options(unittest.TestCase):
         g = self.g
         g.controls.joysticks[99] = type('Pad', (), {'get_name': lambda self: 'Test Pad'})()
         try:
-            for _ in range(5):
-                press(g, 'DOWN')
+            highlight(g, 'SET UP CONTROLLER')
             press(g, 'A')
             self.assertIsInstance(g.scene, scenes.PadScene)
             draws(g)

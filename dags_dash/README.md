@@ -74,6 +74,17 @@ once two other giants, any two, are beaten. Walk with the D-pad; press B to see 
 to any realm found so far, or save and quit. Each outer realm has a trick of its own: currents,
 tides and lightning, light moon gravity, and conveyor belts with stamping presses.
 
+Lost? A green arrow and flag on the map point to a good next level, and the little mountains
+under a realm's name say how hard it is, from one to five.
+
+**Bestefar teaches.** Dag's grandfather stands by the road where a new move is first useful, and
+shows how it is done and on which buttons. Nothing dangerous comes near him. Once he has shown a
+move, stand still by him to see it again. Turn him off in Options.
+
+**Time trials.** Press A on a level you have cleared and choose TIME TRIAL. Dag starts small with
+nothing packed, and your best run races you as a ghost. Trying costs no lives, and nothing found
+in a trial is kept. The giants' levels have no trials.
+
 **A map with secrets.** Four levels hide a second flag in their cellar or sky garden. Each
 opens a hidden level (1-S, 2-S, 3-S, 4-S), and clearing that opens a
 shortcut further on. Below each world's second level stands a **stabbur**, a storehouse: watch
@@ -110,6 +121,7 @@ controls or against the villages' champions, or just one of them. No save is nee
 pip install pygame          # once (on a Raspberry Pi: sudo apt install python3-pygame)
 python3 main.py             # windowed;  --fullscreen for full screen
 python3 main.py --level 2-3 # jump into one level to try it (nothing is saved)
+python3 main.py --playtest Kari   # a playtest with saves of its own: see docs/playtest.md
 ```
 
 | | Keyboard | Gamepad |
@@ -165,6 +177,9 @@ game/
   bosses.py          the five bosses and what they throw
   render.py          draws a World;  scenes.py: the screens (title, play, pause, ...)
   worldmap.py        the map and the whole map;  ui.py: what every screen and menu shares
+  lessons.py         what Bestefar teaches, and when;  teaching.py: the panel it shows in
+  trials.py          best times and ghosts;  trialrun.py: the time trial on screen
+  playlog.py         the playtest diary (tools/playtest_report.py reads it)
   village.py         the villages and curling on screen;  jumping.py, racing.py: the other two sports
   wintergames.py     the Winter Games;  curling.py, skijump.py, biathlon.py: the sports' rules
   level.py           reads level files;  levelcheck.py: catches impossible levels

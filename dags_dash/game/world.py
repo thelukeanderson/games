@@ -225,6 +225,7 @@ class World:
         self.enemies = []
         self.platforms = []
         self.mittens = []
+        self.teachers = [Body(x * T + 1, self.ground_at(x), 14, 0, name=name) for x, name in level.lessons]
         self.springs = []
         self.vines = []
         self.switches = []
@@ -315,7 +316,7 @@ class World:
 
     # ---------- the bonus room ----------
     AREA = ('L', 'rows', 'enemies', 'platforms', 'mittens', 'springs', 'hazards', 'items', 'multi', 'bumps',
-            'vines', 'cannons', 'switches')
+            'vines', 'cannons', 'switches', 'teachers')
     HATCH_T = 30            # frames to sink into a hatch or rise out of one
     FADE_T = 20             # frames to fade to black, and back
 

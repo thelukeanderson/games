@@ -6,6 +6,8 @@ import pygame
 from .consts import H, W
 from .looks import UI
 
+INK = (28, 16, 48)       # the game's dark outline
+
 
 class Scene:
     def __init__(self, game):
@@ -68,8 +70,61 @@ class Scene:
         surf.blit(s, (0, 0))
 
 
+def triangle(r, surf, x, y, size, col, side):
+    """A little arrow pointing left (side -1) or right (1), its middle at (x, y)."""
+    for s, c in ((size + 1.2, INK), (size, col)):
+        pts = [(x + side * s, y), (x - side * s * 0.7, y - s), (x - side * s * 0.7, y + s)]
+        pygame.draw.polygon(surf, c, [(r.px(a), r.px(b)) for a, b in pts])
+
+
+class Bar:
+    """A menu item that is a level from 0 to 10, drawn as ten pips. (Drawn, not written: the
+    game's font has no blocks or arrows in it.)"""
+    PIP, GAP = 5, 2.5
+
+    def __init__(self, name, get):
+        self.name, self.get = name, get
+
+    def __call__(self):
+        return f'{self.name}   {self.get()}'
+
+    def draw(self, r, surf, y, col, size):
+        wide = 10 * (self.PIP + self.GAP)
+        x = W / 2 + (r.text_width(self.name, size) + 10 - wide) / 2
+        r.text(surf, self.name, x - 10, y, col, 'right', size)
+        line = max(1, r.R // 2)
+        for i in range(10):
+            box = pygame.Rect(r.px(x + i * (self.PIP + self.GAP)), r.px(y + 1), r.px(self.PIP), r.px(size * 0.95))
+            pygame.draw.rect(surf, INK, box.inflate(2 * r.R, 2 * r.R), border_radius=r.R)
+            if i < self.get():
+                pygame.draw.rect(surf, col, box)
+            else:
+                pygame.draw.rect(surf, UI.GLOW, box)
+                pygame.draw.rect(surf, col, box, width=line)
+
+
+class Choice:
+    """A menu item Left and Right change, with an arrow on each side of what is chosen."""
+
+    def __init__(self, name, get):
+        self.name, self.get = name, get
+
+    def __call__(self):
+        return f'{self.name}   {self.get()}'
+
+    def draw(self, r, surf, y, col, size):
+        value = self.get()
+        wide = r.text_width(value, size) + 22
+        x = W / 2 + (r.text_width(self.name, size) + 10 - wide) / 2
+        r.text(surf, self.name, x - 10, y, col, 'right', size)
+        r.text(surf, value, x + wide / 2, y, col, 'center', size)
+        for side, ax in ((-1, x + 4), (1, x + wide - 4)):
+            triangle(r, surf, ax, y + size * 0.62, size * 0.3, col, side)
+
+
 class Menu:
-    """A vertical list of choices. Items are labels, or functions returning a label."""
+    """A vertical list of choices. Items are labels, functions returning a label, or Bars and
+    Choices, which draw themselves."""
 
     def __init__(self, scene, items, sel=0):
         self.scene = scene
@@ -99,6 +154,12 @@ class Menu:
         for i in range(len(self.items)):
             s = self.label(i)
             on = i == self.sel
+            if hasattr(self.items[i], 'draw'):
+                self.items[i].draw(r, surf, y + i * gap, UI.GOLD if on else UI.GREY, size)
+                if on and blink:
+                    r.text(surf, '›', 34, y + i * gap, UI.GOLD, 'center', size)
+                    r.text(surf, '‹', W - 34, y + i * gap, UI.GOLD, 'center', size)
+                continue
             r.text(surf, ('›  ' + s + '  ‹') if on and blink else s, W / 2, y + i * gap, UI.GOLD if on else UI.GREY, 'center', size)
 
 

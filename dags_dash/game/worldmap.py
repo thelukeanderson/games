@@ -4,14 +4,14 @@ import math
 
 import pygame
 
-from . import campaign, saves
+from . import campaign, saves, trials
 from .consts import H, W
 from .looks import UI
-from .ui import Scene
+from .ui import INK, Scene
 
 WALK = 3.0              # how fast Dag walks the roads, in units a frame
 STEP = 7                # the gap between a road's stones
-INK = (28, 16, 48)
+HINT = (120, 230, 140)         # the colour of advice: where to go next
 REALM_AT = {cell: num for num, cell in campaign.CELLS.items()}
 REALMS = {w.num: w for w in campaign.ALL_WORLDS}
 BOSS_ART = {'1-B': 'moose_walk', '2-B': 'mole_idle', '3-B': 'eagle_fly', '4-B': 'troll_walk', '5-B': 'king_walk'}
@@ -161,6 +161,10 @@ class MapScene(Scene):
         self.way = []
         self.realms = found_realms(self.game.slot)
         self.cam, self.cam_y = self.cam_for(self.x, self.y)
+        self.advise()
+
+    def advise(self):
+        self.tip = campaign.suggest(self.game.slot, self.at)
 
     @staticmethod
     def cam_for(x, y):
@@ -218,10 +222,13 @@ class MapScene(Scene):
         if not self.way:
             self.at = self.game.slot['at'] = self.target
             self.target = None
+            self.advise()
+            self.game.log.note('walk', to=self.at)
 
     def go_in(self):
         """Play, or visit, the stop Dag stands at."""
-        from .scenes import CardScene, StabburScene
+        from .scenes import StabburScene
+        from .trialrun import LevelScene, can_race
         slot, at = self.game.slot, self.at
         if not campaign.is_open(slot, at) or at in slot['houses']:
             self.sfx('bump')
@@ -232,11 +239,18 @@ class MapScene(Scene):
             from .village import VillageScene
             self.sfx('door')
             self.game.replace(VillageScene(self.game, at))
+        elif can_race(slot, at):
+            self.sfx('menu_ok')
+            self.game.push(LevelScene(self.game, at))
         else:
             self.sfx('menu_ok')
-            self.game.save_slot()
-            cp = slot['checkpoints'].get(at)
-            self.game.replace(CardScene(self.game, at, cp is not None, cp or ()))
+            self.play(at)
+
+    def play(self, level_id):
+        from .scenes import CardScene
+        self.game.save_slot()
+        cp = self.game.slot['checkpoints'].get(level_id)
+        self.game.replace(CardScene(self.game, level_id, cp is not None, cp or ()))
 
     # ---------- drawing ----------
     def draw(self, surf):
@@ -284,6 +298,7 @@ class MapScene(Scene):
                 w = REALMS[num]
                 self.r.text(surf, w.name.upper(), x + 24, y + 36, UI.GOLD, size=11)
                 self.r.text(surf, w.norsk, x + 24, y + 49, (255, 255, 255), size=7)
+                peaks(self.r, surf, x + 28, y + 65, campaign.DANGER[num])
 
     def roads(self, surf, cam, cam_y):
         slot = self.game.slot
@@ -343,6 +358,8 @@ class MapScene(Scene):
             r.dot(surf, x, y, rad + 1, INK + (255,))
             r.dot(surf, x, y, rad, col + (255,))
             r.dot(surf, x - rad * 0.3, y - rad * 0.3, rad * 0.35, (255, 255, 255, 140))
+            if self.tip and stop == self.tip[0] and stop != self.at:
+                flag(r, surf, x + rad + 1, y - rad * 0.4, k)
             if boss:
                 if not done:
                     self.boss_icon(surf, stop, x, y - 8 + math.sin(k * 0.05) * 1.5, open_)
@@ -372,10 +389,12 @@ class MapScene(Scene):
         """Little arrows round Dag: which ways he can go from here."""
         R = self.r.R
         bob = 1.2 * math.sin(self.game.frame * 0.12)
-        for d in campaign.neighbours(self.game.slot, self.at):
+        step = self.tip[1][0] if self.tip and self.tip[1] else None
+        for d, to in campaign.neighbours(self.game.slot, self.at).items():
             dx, dy = campaign.DIRS[d]
             cx, cy = x + dx * (17 + bob), y - 4 + dy * (19 + bob)
-            for size, col in ((4.6, INK), (3.2, UI.GOLD)):
+            size = 4.6 if to == step else 3.2
+            for size, col in ((size + 1.4, INK), (size, HINT if to == step else UI.GOLD)):
                 pts = [(cx + dx * size, cy + dy * size), (cx - dx * size * 0.6 - dy * size, cy - dy * size * 0.6 - dx * size),
                        (cx - dx * size * 0.6 + dy * size, cy - dy * size * 0.6 + dx * size)]
                 pygame.draw.polygon(surf, col, [(round(a * R), round(b * R)) for a, b in pts])
@@ -395,6 +414,17 @@ class MapScene(Scene):
             return f'A MITTEN GATE: {campaign.GATES[gate]} MITTENS OPEN IT'
         return None
 
+    def advice(self):
+        """Where the green arrow points, in words."""
+        if not self.tip:
+            return None
+        to, way = self.tip
+        if not way:
+            return 'A GOOD PLACE TO GO NEXT: PRESS A'
+        realm = campaign.world_of(to)
+        where = f' IN {realm.name.upper()}' if realm != campaign.world_of(self.at) else ''
+        return f'TRY {campaign.title(to)}{where} NEXT: FOLLOW THE GREEN ARROW'
+
     def info(self, surf):
         r = self.r
         R = r.R
@@ -411,6 +441,8 @@ class MapScene(Scene):
             line = 'ALREADY VISITED' if lid in slot['houses'] else 'A STOREHOUSE: GO IN AND PICK A BARREL'
         elif lid in slot['cleared']:
             line = 'BEST ' + str(slot['best'].get(lid, 0)).rjust(6, '0')
+            if lid in slot['times']:
+                line += '    TIME ' + trials.clock(slot['times'][lid])
         else:
             line = 'BOSS' if campaign.is_boss(lid) else 'NOT CLEARED YET'
         r.text(surf, line, 12, 21, UI.SOFT, size=6.5)
@@ -423,9 +455,29 @@ class MapScene(Scene):
         if self.news_t:
             r.text(surf, self.news, W / 2, 226, UI.GOLD, 'center', 7.5)
         elif not self.target:
-            note = self.note()
+            note, advice = self.note(), self.advice()
             if note:
-                r.text(surf, note, W / 2, 226, UI.GOLD, 'center', 7)
+                r.text(surf, note, W / 2, 215 if advice else 226, UI.GOLD, 'center', 7)
+            if advice:
+                r.text(surf, advice, W / 2, 226, HINT, 'center', 7)
+
+
+def peaks(r, surf, x, y, n, gap=10):
+    """How hard a realm is, as mountains to climb: n of five filled in."""
+    for i in range(5):
+        px = x + i * gap
+        for grow, col in ((1.2, INK), (0, (255, 120, 96) if i < n else (104, 98, 124))):
+            pygame.draw.polygon(surf, col, [(r.px(a), r.px(b)) for a, b in
+                                            ((px - 4 - grow, y + 3 + grow * 0.7), (px, y - 4 - grow), (px + 4 + grow, y + 3 + grow * 0.7))])
+
+
+def flag(r, surf, x, y, k, size=1.0):
+    """A little green flag, waving: go here next."""
+    pygame.draw.line(surf, INK, (r.px(x), r.px(y)), (r.px(x), r.px(y - 15 * size)), max(2, r.px(2 * size)))
+    wave = math.sin(k * 0.12) * 1.2
+    for grow, col in ((1, INK), (0, HINT)):
+        pygame.draw.polygon(surf, col, [(r.px(a), r.px(b)) for a, b in (
+            (x - grow, y - (15 + grow) * size), (x + (10 + grow * 2) * size, y - (11 + wave * 0.6) * size), (x - grow, y - (7 - grow) * size))])
 
 
 def stop_colour(slot, stop):
@@ -448,6 +500,7 @@ class WholeMapScene(Scene):
         super().__init__(game)
         self.realms = found_realms(game.slot)
         self.here = self.sel = campaign.world_of(game.slot['at']).num
+        self.tip = campaign.suggest(game.slot, game.slot['at'])
 
     def move(self, d):
         """The nearest found realm in a direction, or None."""
@@ -523,6 +576,9 @@ class WholeMapScene(Scene):
         x, y = self.spot(cell[0] * W, cell[1] * H)
         if self.game.frame % 40 < 30:
             pygame.draw.rect(surf, UI.GOLD, (r.px(x) - R, r.px(y) - R, w + 2 * R, h + 2 * R), width=max(1, round(1.5 * R)), border_radius=2 * R)
+        if self.tip:
+            x, y = self.spot(*campaign.node_pos(self.tip[0]))
+            flag(r, surf, x, y - 1, self.game.frame, 0.75)
         x, y = self.spot(*campaign.node_pos(slot['at']))
         r.sprite(surf, 'hero_small_stand', int(self.game.frame / 3.14), x, y)
         realm = REALMS[self.sel]
@@ -530,7 +586,11 @@ class WholeMapScene(Scene):
         done = sum(lid in slot['cleared'] for lid in levels)
         most = campaign.MITTENS_PER_LEVEL * sum(not campaign.is_boss(lid) for lid in levels)
         got = sum(len(slot['mittens'].get(lid, [])) for lid in levels)
-        r.text(surf, realm.name.upper(), W / 2, 190, UI.GOLD, 'center', 11)
-        r.text(surf, f'{done} / {len(levels)} CLEARED     {got} / {most} MITTENS', W / 2, 204, (255, 255, 255), 'center', 7.5)
+        r.text(surf, realm.name.upper(), W / 2, 186, UI.GOLD, 'center', 11)
+        r.text(surf, 'DANGER', W / 2 - 4, 201, UI.SOFT, 'right', 6.5)
+        peaks(r, surf, W / 2 + 8, 205, campaign.DANGER[self.sel])
+        r.text(surf, f'{done} / {len(levels)} CLEARED     {got} / {most} MITTENS', W / 2, 212, (255, 255, 255), 'center', 7)
+        if self.tip:
+            r.text(surf, f'THE GREEN FLAG: A GOOD PLACE TO GO NEXT ({campaign.title(self.tip[0])})', W / 2, 30, HINT, 'center', 6.5)
         go = 'A BACK' if self.sel == self.here else 'A GO THERE'
-        r.text(surf, f'{go}    B SAVE & QUIT', W / 2, 220, UI.GREY, 'center', 7)
+        r.text(surf, f'{go}    B SAVE & QUIT', W / 2, 225, UI.GREY, 'center', 7)

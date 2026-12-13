@@ -44,5 +44,10 @@ out by a small script and then checked by a solver that plays the real physics.
 - Every realm, giant and village has a tune, written as text in `tools/make_audio.py` and played by
   a small band (lead, second voice, chords, bass, drums). All are evened out to one loudness.
 
+## Finding the way
+- `campaign.suggest`: the nearest open level, unless a realm one step easier is at most three roads
+  further. Following it clears everything that can be opened (tested). It is only advice.
+- `campaign.DANGER`: how hard each realm is, 1 to 5. Set by hand; adjust it after playtests.
+
 ## Ideas for later
 Giants for the new realms; a level that ends in two places on the open map.

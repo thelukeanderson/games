@@ -223,3 +223,50 @@ class Screens(unittest.TestCase):
             self.assertLessEqual(len(worldmap.scenery(self.g).panels), worldmap.Scenery.KEEP)
         finally:
             self.g.set_look('norway')
+
+
+class Advice(unittest.TestCase):
+    """The green arrow: where to go next, for somebody who can't decide."""
+
+    def test_every_realm_has_a_danger_and_giants_are_worse(self):
+        self.assertEqual(set(campaign.DANGER), {w.num for w in campaign.ALL_WORLDS})
+        self.assertTrue(all(1 <= d <= 5 for d in campaign.DANGER.values()))
+        self.assertGreater(campaign.danger('1-B'), campaign.danger('1-4'))
+
+    def test_it_starts_where_dag_stands_and_prefers_what_is_near_and_easy(self):
+        self.assertEqual(campaign.suggest(slot(), '1-1'), ('1-1', []))
+        self.assertIn(campaign.suggest(slot(cleared=['1-1']), '1-1'), [('1-2', ['1-2']), ('1-3', ['1-3'])])
+        near_hard = slot(cleared=['5-1', '1-1'])
+        to, _ = campaign.suggest(near_hard, '5-1')
+        self.assertIn(campaign.world_of(to).num, (4, 5), 'no road from there to anything easier')
+
+    def test_following_it_clears_every_level_that_can_be_opened(self):
+        s, at, steps = slot(), '1-1', 0
+        while campaign.suggest(s, at):
+            to, way = campaign.suggest(s, at)
+            for stop in way:
+                self.assertIn(stop, campaign.neighbours(s, at).values(), 'a real road')
+                at = stop
+            self.assertEqual(at, to)
+            self.assertTrue(campaign.is_open(s, to))
+            saves.record_clear(s, to, 0, [] if campaign.is_boss(to) else [0, 1, 2])
+            steps += 1
+        self.assertEqual(steps, len(campaign.LEVELS) - len(campaign.SECRETS))
+
+    def test_the_map_says_so_and_changes_its_mind_as_dag_walks(self):
+        g = game()
+        g.slot_i, g.slot = None, slot(cleared=['1-1'])
+        g.replace(scenes.MapScene(g))
+        m = g.scene
+        self.assertIn('FOLLOW THE GREEN ARROW', m.advice())
+        press(g, next(d for d, to in campaign.neighbours(g.slot, '1-1').items() if to == m.tip[0]))
+        wait(g, 80)
+        self.assertEqual(m.tip[1], [])
+        self.assertIn('PRESS A', m.advice())
+        draws(g)
+        g.slot['cleared'] = list(campaign.LEVELS)
+        m.advise()
+        self.assertIsNone(m.advice())
+        draws(g)
+        press(g, 'B')
+        draws(g)

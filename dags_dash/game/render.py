@@ -21,6 +21,29 @@ def h1(n):
 
 
 # tiles drawn as shared sprites (the same in every look)
+HEROES = ('hero_small', 'hero_big', 'hero_frost')       # by Dag's size
+
+
+def hero_pose(w, k):
+    """How Dag looks at frame k: (pose, frame of it, facing left)."""
+    P = w.P
+    if P.climb:         # the jumping pose, turning side to side as he goes
+        return 'jump', 0, (P.face < 0) != bool(int(P.y // 6) % 2)
+    if P.crouch or (P.pound and P.size):
+        pose, i = 'crouch', 0
+    elif w.state == 'play' and not P.on and w.in_water(P):
+        pose, i = 'swim', k // 7
+    elif w.state == 'dying' or (not P.on and w.state not in ('flag',)):
+        pose, i = 'jump', k // 6
+    elif P.skid:
+        pose, i = 'skid', 0
+    elif abs(P.vx) > 0.1:
+        pose, i = 'walk', int(P.anim * 2)
+    else:
+        pose, i = ('blink', 0) if k % 220 < 6 else ('stand', int(k / 3.14))
+    return pose, i, P.face < 0
+
+
 SPRITE_TILES = {'O': 'cannon', 'A': 'cloud_tile', 'Z': 'rune_hatch'}
 # fireworks in the Norwegian flag's red, white and blue, and the northern lights' green
 FIREWORK_COLOURS = [(239, 43, 45), (255, 255, 255), (60, 110, 230), (110, 240, 170)]
@@ -146,6 +169,9 @@ class Renderer:
         elif align == 'right':
             X -= img.get_width()
         surf.blit(img, (X, self.px(y) - round(size * 0.12 * self.R)))
+
+    def text_width(self, s, size=8):
+        return self.A.font(size).size(s)[0] / self.R
 
     def hole(self, r):
         """A soft round cut-out for the darkness: strongest in the middle, fading out at r."""
@@ -350,7 +376,8 @@ class Renderer:
                 surf.blit(self.shadow, (self.px(x - 8) + self.ox, self.px(b.y + b.h - 2) + self.oy))
 
     # ---------- the world ----------
-    def draw_world(self, surf, w, hud=True):
+    def draw_world(self, surf, w, hud=True, ghost=None):
+        """The whole picture of a level. ghost is an earlier run's trials.Moment to show as well."""
         R = self.R
         cam = round(w.cam * R) / R
         k = w.frame
@@ -380,8 +407,13 @@ class Renderer:
         for s in w.switches:
             if -20 < s.x - cam < W + 20:
                 self.sprite(surf, 'switch', 1 if w.switch_t else 0, s.x + s.w / 2 - cam, s.y + s.h)
+        for b in w.teachers:
+            if -30 < b.x - cam < W + 30:
+                self.sprite(surf, 'bestefar', int(k * 0.05), b.x + b.w / 2 - cam, b.y, w.P.x < b.x)
         self.enemies(surf, w, cam, k)
         self.hazards(surf, w, cam, k)
+        if ghost and ghost.room == (w.area != 'main'):
+            self.sprite(surf, f'{HEROES[ghost.size]}_{ghost.pose}', ghost.i, ghost.x - cam, ghost.y, ghost.flip, alpha=95)
         if w.boss:
             self.boss(surf, w, cam, k)
         if w.trans and w.area == 'main':
@@ -688,29 +720,11 @@ class Renderer:
                 self.sprite(surf, 'glow_gold', 0, P.x + P.w / 2 - cam, P.y + P.h / 2,
                             alpha=round((0.65 + 0.3 * math.sin(k * 0.4)) * 255))
 
+        pose, i, left = hero_pose(w, k)
+        base = HEROES[P.size]
         if P.climb:
-            # climbing: the jumping pose, turning side to side as he goes
-            pose, i = 'jump', 0
-            if int(P.y // 6) % 2:
-                P_face = -P.face
-            else:
-                P_face = P.face
-            base = 'hero_frost' if P.size == 2 else 'hero_big' if P.size else 'hero_small'
-            self.sprite(surf, f'{base}_{pose}', i, P.x + P.w / 2 - cam, P.y + P.h, P_face < 0)
+            self.sprite(surf, f'{base}_{pose}', i, P.x + P.w / 2 - cam, P.y + P.h, left)
             return
-        if P.crouch or (P.pound and P.size):
-            pose, i = 'crouch', 0
-        elif w.state == 'play' and not P.on and w.in_water(P):
-            pose, i = 'swim', k // 7
-        elif w.state == 'dying' or (not P.on and w.state not in ('flag',)):
-            pose, i = 'jump', k // 6
-        elif P.skid:
-            pose, i = 'skid', 0
-        elif abs(P.vx) > 0.1:
-            pose, i = 'walk', int(P.anim * 2)
-        else:
-            pose, i = ('blink', 0) if k % 220 < 6 else ('stand', int(k / 3.14))
-        base = 'hero_frost' if P.size == 2 else 'hero_big' if P.size else 'hero_small'
         flip = w.state == 'dying' and P.freeze < 999
         if pose == 'swim' and abs(P.tilt) >= 2.5:
             self.tilted(surf, f'{base}_{pose}', i, P.x + P.w / 2 - cam, P.y + P.h, P.h, P.face < 0, P.tilt)
