@@ -60,6 +60,28 @@ Lemmings are snails, enemies are faster, every second power-up box holds a gem, 
 starts with three quarters of the time, and bosses take two more hits. Mittens and best
 scores carry over, and the save shows a gold star once the game is beaten.
 
+**More moves.** Press Down in mid-air for a **ground pound**: big Dag smashes down through
+bricks, boxes open from above, and the thump flips hedgehogs. Hold Run beside a snail's shell
+to **carry it**; let go to throw it (with Up: straight up; with Down: set it down). A sliding
+shell breaks bricks and opens boxes. Spare power-ups go in Dag's **lunchbox** (top right):
+pause and choose OPEN LUNCHBOX to use what is in it. Landing on a **troll switch** turns
+bricks into gems and gems into bricks for ten seconds.
+
+**A map with secrets.** Four levels hide a second flag in their cellar or sky garden. Each
+opens a hidden level (1-S, 2-S, 3-S, 4-S; press Up on the map), and clearing that opens a
+shortcut further on. Below each world's second level stands a **stabbur**, a storehouse: watch
+the prizes, follow the barrels as they are shuffled, and pick one (once per round). Mittens
+open the gates to a secret sixth world, **Soria Moria**: 20, 35 and 50 of the 81 there are.
+Its levels lie past the Mountain King on the map, and reaching the golden castle means Dag
+starts every level big from then on.
+
+**The curling village.** Beat the Great Moose and a village opens below it on the map. The
+trolls have taken its winter light, and Steinar the troll only gives it back to someone who
+beats him at **curling**. Up and Down aim, Left and Right choose the curl, A starts the push
+meter and A again lets go; tap B to sweep while your stone slides. Win by one, two or three
+for a bronze, silver or gold medal, or take turns with a friend on the same controls.
+`python3 main.py --level 1-V` goes straight there.
+
 ## Playing
 
 ```
@@ -75,6 +97,8 @@ python3 main.py --level 2-3 # jump into one level to try it (nothing is saved)
 | Choose (menus) | Z / Space / Enter | A |
 | Run, throw snowballs, back | X / Shift | B |
 | Crouch (when big): duck, slide, crawl | Down / S | D-pad down |
+| Ground pound (in the air) | Down / S | D-pad down |
+| Carry a shell; let go to throw | hold X / Shift | hold B |
 | Pause | Enter / Esc | Start (or hold Down + A + B) |
 | Fullscreen / mute / FPS | F / M / F3 | |
 
@@ -119,9 +143,9 @@ game/
   bosses.py          the five bosses and what they throw
   render.py          draws a World;  scenes.py: every screen (title, map, pause, ...)
   level.py           reads level files;  levelcheck.py: catches impossible levels
-  campaign.py        world and level order;  saves.py / settings.py: what is kept on disk
+  campaign.py        world and level order, secrets, gates and the map's ways;  saves.py / settings.py: what is kept on disk
   controls.py        keys and gamepad buttons -> actions;  audio.py, assets.py, engine.py
-levels/              one text file per level (1-1.txt ... 5-B.txt)
+levels/              one text file per level (1-1.txt ... 6-3.txt, and the hidden 1-S.txt ... 4-S.txt)
 assets/              exported art (gfx), sound effects, music and the Fredoka font
 tools/               where the art and sound come from (see below)
 tests/               python3 run_tests.py

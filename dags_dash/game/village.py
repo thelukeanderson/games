@@ -1,0 +1,368 @@
+"""The villages between worlds, and their winter sports.
+
+Each village has lost its winter light to the Mountain King's trolls, and wins it back at a
+sport. The first one's is curling (the rules are in curling.py). Like everything else, it all
+works with a D-pad, A and B.
+"""
+import math
+
+import pygame
+
+from . import curling, saves
+from .consts import H, W
+from .looks import UI
+from .render import frame_of
+from .scenes import MapScene, Menu, Scene
+
+SIDES = ('red', 'blue')
+COLOURS = ((232, 70, 78), (96, 146, 250))
+MEDALS = (None, 'BRONZE', 'SILVER', 'GOLD')
+
+
+class VillageScene(Scene):
+    """One screen: the grandmother who runs the place, the lantern, and the troll on the ice."""
+    ASK = ["Welcome, Dag! I would offer you light with your coffee, but the trolls took our winter light.",
+           "Steinar the troll has it. He says he will only give it back to someone who beats him at curling.",
+           "He has never lost. Then again, nobody has dared to play him. Will you?"]
+    DONE = ["The winter light shines again, thanks to you! Steinar comes by every evening now, just to curl."]
+    WON = ["You did it! Look, Dag, the light is home!", "Steinar is not even cross. He wants to play again. Come back any time!"]
+    LOST = ["Never mind! Push a little softly and let the broom do the rest. Try again?"]
+    HELP = ["UP and DOWN aim. LEFT and RIGHT choose which way the stone curls. A starts the push, and A again lets go.",
+            "While your stone slides, tap B to sweep: it slides further and straighter.",
+            "Three stones each, two rounds. Only the side nearest the middle scores: a point for each stone nearer than the other side's best.",
+            "Win by one for bronze, by two for silver, by three or more for gold."]
+
+    def __init__(self, game, village, say=None):
+        super().__init__(game)
+        self.village = village
+        self.menu = Menu(self, ['PLAY STEINAR', 'PLAY A FRIEND', 'HOW TO PLAY', 'BACK TO THE MAP'])
+        self.pages = list(say or (self.DONE if self.lit else self.ASK))
+
+    @property
+    def lit(self):
+        return self.village in self.game.slot['medals']
+
+    def enter(self):
+        self.game.audio.music('map')
+
+    def update(self):
+        super().update()
+        c = self.c
+        if self.pages:
+            if c.confirm():
+                self.pages.pop(0)
+                self.sfx('menu_move')
+            elif c.back():
+                self.pages = []
+            return
+        if c.back():
+            self.sfx('menu_back')
+            self.leave()
+        elif self.menu.update():
+            if self.menu.sel == 0:
+                self.game.replace(CurlingScene(self.game, self.village))
+            elif self.menu.sel == 1:
+                self.game.replace(CurlingScene(self.game, self.village, friend=True))
+            elif self.menu.sel == 2:
+                self.pages = list(self.HELP)
+            else:
+                self.leave()
+
+    def leave(self):
+        self.game.slot['at'] = self.village
+        self.game.save_slot()
+        self.game.replace(MapScene(self.game))
+
+    def draw(self, surf):
+        r = self.r
+        k = self.game.frame
+        r.ox = r.oy = 0
+        r.background(surf, 'snow', 60, k)
+        night = pygame.Surface(surf.get_size(), pygame.SRCALPHA)
+        night.fill((10, 16, 48, 110 if self.lit else 185))
+        surf.blit(night, (0, 0))
+        floor = 150
+        pygame.draw.rect(surf, (214, 228, 246) if self.lit else (132, 146, 182), (0, r.px(floor), r.px(W), r.px(H - floor)))
+        r.sprite(surf, 'hut_snow', 0, 14, floor + 2)
+        r.sprite(surf, 'hut_snow', 0, 240, floor + 2)
+        if self.lit:
+            for size, a in ((1, 120), (0, 200)):
+                r.sprite(surf, 'glow_gold' if size else 'glow_white', 0, 160, floor - 44, alpha=round(a + 40 * math.sin(k * 0.06)))
+        r.sprite(surf, 'lantern', 1 if self.lit else 0, 160, floor + 4)
+        r.sprite(surf, 'bestemor', frame_of(k * 0.05, 4), 122, floor + 8)
+        r.sprite(surf, 'hero_big_stand', k // 6, 96, floor + 8)
+        r.sprite(surf, 'troll_walk', 0, 212, floor + 8, True)
+        r.sprite(surf, 'stone_blue', 0, 186, floor + 4)
+        medal = self.game.slot['medals'].get(self.village, 0)
+        r.text(surf, 'CURLING VILLAGE', W / 2, 12, UI.GOLD, 'center', 14)
+        if medal:
+            r.sprite(surf, f'medal_{medal}', 0, W / 2, 38)
+        panel = pygame.Surface((r.px(W - 16), r.px(72)), pygame.SRCALPHA)
+        pygame.draw.rect(panel, UI.PANEL + (215,), panel.get_rect(), border_radius=r.px(6))
+        surf.blit(panel, (r.px(8), r.px(162)))
+        if self.pages:
+            for i, ln in enumerate(wrap(self.pages[0], 54)):
+                r.text(surf, ln, W / 2, 171 + i * 13, (255, 255, 255), 'center', 8.5)
+            r.text(surf, 'A NEXT    B SKIP', W / 2, 222, UI.GREY, 'center', 6.5)
+        else:
+            self.menu.draw(surf, 169, 15, 10)
+
+
+def wrap(s, n):
+    """The words of s in lines of at most n letters."""
+    lines = ['']
+    for word in s.split():
+        if lines[-1] and len(lines[-1]) + 1 + len(word) > n:
+            lines.append('')
+        lines[-1] += (' ' if lines[-1] else '') + word
+    return lines
+
+
+class CurlingScene(Scene):
+    """A match on the ice. Dag (or the first player) is red; Steinar, or a friend using the same
+    controls, is blue."""
+    ICE = 136           # where the middle of the ice is on the screen
+    TURN = 0.0015       # how fast the aim turns, in radians a frame
+    METER = 110         # frames for the push meter to fill
+    THINK = 70          # frames Steinar takes over a push
+    MAP_Y = 54          # the little picture of the whole sheet, and its scale
+    MAP_K = 0.38
+
+    def __init__(self, game, village, friend=False, rand=None):
+        super().__init__(game)
+        self.village = village
+        self.friend = friend
+        self.match = curling.Curling(rand)
+        self.cam = 0.0
+        self.stopped = False        # the "give up?" question is up
+        self.ask = Menu(self, ['KEEP PLAYING', 'GIVE UP'])
+        self.medal = 0
+        self.prize = None
+        self.ready()
+
+    def ready(self):
+        self.mode = 'aim'           # aim | push (the meter is running)
+        self.angle, self.spin, self.meter = 0.0, 0, 0
+        self.wait = self.THINK
+
+    @property
+    def trolls_turn(self):
+        return not self.friend and self.match.turn == 1
+
+    def enter(self):
+        self.game.audio.music('snow')
+
+    def focus_lost(self):
+        self.stopped = True
+
+    @property
+    def power(self):
+        """The meter runs up and back down until A stops it."""
+        k = self.meter % (2 * self.METER) / self.METER
+        return k if k <= 1 else 2 - k
+
+    def update(self):
+        super().update()
+        c, m = self.c, self.match
+        if self.stopped:
+            if c.back():
+                self.stopped = False
+            elif self.ask.update():
+                if self.ask.sel == 1:
+                    self.game.replace(VillageScene(self.game, self.village))
+                self.stopped = False
+            return
+        if m.state != 'done' and (c.was_pressed('START') or c.was_pressed('BACK')
+                                  or c.back() and m.state == 'ready' and self.mode == 'aim'):
+            self.sfx('pause')
+            self.stopped, self.ask.sel = True, 0
+            return
+        if m.state == 'ready':
+            if self.trolls_turn:
+                self.wait -= 1
+                if self.wait <= 0:
+                    m.push(*m.troll_push())
+            else:
+                self.update_push(c, m)
+        elif m.state == 'moving':
+            if c.was_pressed('B') and (self.friend or m.turn == 0):
+                m.sweep()
+            m.step()
+            if m.state != 'moving':
+                self.ready()
+                self.t = 0
+                if m.state == 'done':
+                    self.finish()
+        elif self.t > 30 and c.confirm():
+            if m.state == 'scored':
+                m.next_end()
+                self.ready()
+            else:
+                say = None
+                if not self.friend:
+                    say = VillageScene.WON if self.first_win else VillageScene.DONE if self.medal else VillageScene.LOST
+                self.game.replace(VillageScene(self.game, self.village, say))
+                return
+        for name in m.events:
+            self.sfx(name)
+        m.events.clear()
+        self.update_camera()
+
+    def update_push(self, c, m):
+        if self.mode == 'aim':
+            self.angle += self.TURN * (c.held('DOWN') - c.held('UP'))
+            self.angle = max(-curling.MAX_ANGLE, min(curling.MAX_ANGLE, self.angle))
+            for key, d in (('LEFT', -1), ('RIGHT', 1)):
+                if c.was_pressed(key):
+                    self.spin = max(-1, min(1, self.spin + d))
+                    self.sfx('menu_move')
+            if c.was_pressed('A'):
+                self.mode, self.meter = 'push', 0
+                self.sfx('menu_ok')
+        elif c.was_pressed('A'):
+            m.push(self.angle, self.power, self.spin)
+        elif c.was_pressed('B'):
+            self.mode = 'aim'
+            self.sfx('menu_back')
+        else:
+            self.meter += 1
+
+    def update_camera(self):
+        m = self.match
+        want = m.live.x - 130 if m.live else curling.LENGTH - W if m.state in ('scored', 'done') else 0
+        want = max(0, min(curling.LENGTH - W, want))
+        self.cam += (want - self.cam) * 0.12
+
+    def finish(self):
+        """The match is over: keep the medal, if there is one."""
+        self.first_win = False
+        if self.friend:
+            self.sfx('clear')
+            return
+        self.medal = curling.medal(self.match.score)
+        if self.medal:
+            slot = self.game.slot
+            self.first_win = self.village not in slot['medals']
+            self.prize = saves.record_medal(slot, self.village, self.medal)
+            self.game.save_slot()
+        self.sfx('clear' if self.medal else 'hurt')
+
+    # ---------- drawing ----------
+    def who(self, side):
+        return ('RED', 'BLUE')[side] if self.friend else ('DAG', 'STEINAR')[side]
+
+    def draw(self, surf):
+        r, m = self.r, self.match
+        R = r.R
+        r.ox = r.oy = 0
+        surf.fill((40, 58, 96))
+        cam = round(self.cam * R) / R
+        top, half = self.ICE, curling.HALF
+        # the ice, with boards along both sides
+        pygame.draw.rect(surf, (120, 76, 44), (0, r.px(top - half - 4), r.px(W), r.px(2 * half + 8)))
+        pygame.draw.rect(surf, (226, 240, 252), (0, r.px(top - half), r.px(W), r.px(2 * half)))
+        clip = pygame.Rect(0, r.px(top - half), r.px(W), r.px(2 * half))
+        surf.set_clip(clip)
+        for i in range(40):     # scuffs, so the ice is seen to slide by
+            x = (i * 83) % curling.LENGTH - cam
+            if -20 < x < W:
+                y = top - half + (i * 37) % (2 * half)
+                pygame.draw.line(surf, (206, 224, 242), (r.px(x), r.px(y)), (r.px(x + 12), r.px(y + 1)), max(1, R // 2))
+        for x, col in ((curling.START, (150, 170, 200)), (curling.HOG, (214, 70, 70))):
+            pygame.draw.line(surf, col, (r.px(x - cam), r.px(top - half)), (r.px(x - cam), r.px(top + half)), R)
+        tx = r.px(curling.TEE - cam)
+        for rad, col in zip(curling.RINGS, ((70, 110, 200), (246, 250, 255), (214, 60, 66), (246, 250, 255))):
+            pygame.draw.circle(surf, col, (tx, r.px(top)), r.px(rad))
+        pygame.draw.line(surf, (180, 196, 216), (r.px(-cam), r.px(top)), (r.px(curling.LENGTH - cam), r.px(top)), max(1, R // 3))
+        mine = m.state == 'ready' and not self.trolls_turn
+        if m.state == 'ready':
+            x, y = curling.START - cam, top
+            if mine:
+                for d in range(14, 250, 10):
+                    r.dot(surf, x + d * math.cos(self.angle), y + d * math.sin(self.angle), 1.1, COLOURS[m.turn] + (220,))
+            r.sprite(surf, 'stone_' + SIDES[m.turn], 0, x, y)
+        for s in m.stones:
+            turn = s.x * 0.02 * (s.spin or 0)
+            r.sprite(surf, 'stone_' + SIDES[s.side], frame_of(turn, 8), s.x - cam, top + s.y)
+        surf.set_clip(None)
+        if m.live and m.sweep_t:
+            # the broom, scrubbing just in front of the stone
+            x = m.live.x - cam + 14
+            y = top + m.live.y + math.sin(self.game.frame * 1.2) * 6
+            pygame.draw.line(surf, (150, 100, 56), (r.px(x), r.px(y)), (r.px(x + 12), r.px(y - 24)), 2 * R)
+            pygame.draw.rect(surf, (216, 50, 60), (r.px(x - 2), r.px(y - 5), r.px(4), r.px(10)), border_radius=R)
+        # whoever is pushing stands behind the stone
+        if m.state == 'ready':
+            if m.turn == 0 or self.friend:
+                r.sprite(surf, 'hero_big_crouch' if self.mode == 'push' else 'hero_big_stand', 0, 38 - cam, top + 12)
+            else:
+                r.sprite(surf, 'troll_raise' if self.wait < 20 else 'troll_walk', 0, 30 - cam, top + 24)
+        self.draw_top(surf, r, m)
+        self.draw_bottom(surf, r, m, mine)
+        if self.stopped:
+            self.shade(surf, 170)
+            r.text(surf, 'LEAVE THE ICE?', W / 2, 80, (255, 255, 255), 'center', 16)
+            self.ask.draw(surf, 116, 18, 11)
+
+    def draw_top(self, surf, r, m):
+        R = r.R
+        for side, x, align in ((0, 10, 'left'), (1, W - 10, 'right')):
+            r.text(surf, self.who(side), x, 4, COLOURS[side], align, 8)
+            r.text(surf, str(m.score[side]), x, 14, (255, 255, 255), align, 13)
+            for i in range(m.left(side) if m.state in ('ready', 'moving') else 0):
+                d = 26 + i * 9
+                r.dot(surf, x + (d if side == 0 else -d), 22, 3, COLOURS[side] + (255,))
+        r.text(surf, f'ROUND {m.end} OF {curling.ENDS}' if m.end <= curling.ENDS else 'EXTRA ROUND', W / 2, 8, UI.GOLD, 'center', 9)
+        # the whole sheet, small, so the house is always in sight
+        k = self.MAP_K
+        x0, y0 = W / 2 - curling.LENGTH * k / 2, self.MAP_Y
+        box = pygame.Rect(r.px(x0), r.px(y0 - curling.HALF * k), r.px(curling.LENGTH * k), r.px(2 * curling.HALF * k))
+        pygame.draw.rect(surf, (226, 240, 252), box)
+        for rad, col in zip(curling.RINGS[:3], ((70, 110, 200), (246, 250, 255), (214, 60, 66))):
+            pygame.draw.circle(surf, col, (r.px(x0 + curling.TEE * k), r.px(y0)), r.px(rad * k))
+        hog = r.px(x0 + curling.HOG * k)
+        pygame.draw.line(surf, (214, 70, 70), (hog, box.top), (hog, box.bottom - 1), max(1, R // 2))
+        if m.state == 'ready' and not self.trolls_turn:
+            d = curling.TEE - curling.START
+            pygame.draw.line(surf, COLOURS[m.turn], (r.px(x0 + curling.START * k), r.px(y0)),
+                             (r.px(x0 + curling.TEE * k), r.px(y0 + math.tan(self.angle) * d * k)), max(1, R // 2))
+        for s in m.stones:
+            r.dot(surf, x0 + s.x * k, y0 + s.y * k, curling.R * k, COLOURS[s.side] + (255,))
+        pygame.draw.rect(surf, (28, 16, 48), box, width=max(1, R // 2))
+
+    def draw_bottom(self, surf, r, m, mine):
+        R = r.R
+        y = 206
+        if m.state in ('scored', 'done'):
+            side, n = m.points
+            line = f'{self.who(side)} SCORES {n}' if side is not None else 'NO SCORE'
+            hint = 'A NEXT ROUND'
+            if m.state == 'done':
+                winner = 0 if m.score[0] > m.score[1] else 1
+                line = f'{self.who(winner)} WINS {max(m.score)} TO {min(m.score)}!'
+                hint = 'A BACK TO THE VILLAGE'
+                if self.medal:
+                    r.sprite(surf, f'medal_{self.medal}', 0, 24, y + 8)
+                    extra = {'life': '  +  AN EXTRA LIFE', 'star': '  +  A SELBU STAR FOR THE LUNCHBOX'}.get(self.prize, '')
+                    hint = f'{MEDALS[self.medal]} MEDAL{extra}'
+            r.text(surf, line, W / 2, y - 4, UI.GOLD, 'center', 13)
+            r.text(surf, hint, W / 2, y + 16, UI.SOFT, 'center', 7.5)
+            return
+        if m.state == 'moving':
+            own = self.friend or m.turn == 0
+            r.text(surf, 'TAP B TO SWEEP!' if own else 'STEINAR WATCHES HIS STONE...', W / 2, y, UI.GOLD if own else UI.SOFT, 'center', 11)
+            return
+        if not mine:
+            r.text(surf, 'STEINAR IS THINKING...', W / 2, y, UI.SOFT, 'center', 10)
+            return
+        if self.friend:
+            r.text(surf, f"{self.who(m.turn)}'S TURN", 10, y - 2, COLOURS[m.turn], size=9)
+        r.text(surf, 'CURL ' + {-1: 'UP', 0: 'NONE', 1: 'DOWN'}[self.spin], W - 10, y - 2, (255, 255, 255), 'right', 9)
+        # the push meter: the green mark slides a stone to the middle without sweeping
+        x, w = 90, 140
+        pygame.draw.rect(surf, UI.PANEL, (r.px(x) - R, r.px(y) - R, r.px(w) + 2 * R, r.px(9) + 2 * R), border_radius=2 * R)
+        if self.mode == 'push':
+            pygame.draw.rect(surf, UI.ORANGE, (r.px(x), r.px(y), max(1, r.px(w * self.power)), r.px(9)), border_radius=R)
+        pygame.draw.rect(surf, (110, 230, 130), (r.px(x + w * curling.TEE_POWER - 1), r.px(y - 2), r.px(2), r.px(13)))
+        hint = 'A LET GO    B AIM AGAIN' if self.mode == 'push' else 'UP / DOWN AIM    LEFT / RIGHT CURL    A PUSH    B LEAVE'
+        r.text(surf, hint, W / 2, 224, UI.SOFT, 'center', 7)

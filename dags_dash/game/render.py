@@ -10,6 +10,7 @@ import pygame.gfxdraw
 
 from .consts import H, ROWS, T, W
 from .looks import UI
+from .world import RESERVE, SWITCH_TIME
 
 TAU = math.pi * 2
 
@@ -203,6 +204,12 @@ class Renderer:
                 y = 110 + (i * 37) % 80 + math.cos(k / 30 + i) * 6
                 on = (math.sin(k / 25 + i * 3) + 1) / 2
                 self.sprite(surf, 'glow_firefly', 0, x, y, alpha=round(on * 0.9 * 255))
+        elif theme == 'gold':
+            # golden leaves on the wind
+            for i in range(14):
+                x = (i * 79 + math.sin(k / 40 + i) * 14 - cam * 0.55 + k * 0.25) % (W + 20) - 10
+                y = (i * 43 + k * (0.22 + (i % 3) * 0.08)) % H
+                self.ellipse(surf, x, y, 0.5 + 1.3 * abs(math.sin(k * 0.06 + i)), 1.0, (255, 226, 110, 220))
         elif theme == 'snow':
             for i in range(40):
                 x = (i * 67 + math.sin(k / 50 + i) * 12 - cam * 0.5 + k * wind * 1.5) % W
@@ -313,6 +320,9 @@ class Renderer:
         for sp in w.springs:
             if -20 < sp.x - cam < W + 20:
                 self.sprite(surf, 'spring', (0, 2, 1)[min(2, (14 - sp.t) // 5)] if sp.t else 0, sp.x + sp.w / 2 - cam, sp.y + sp.h)
+        for s in w.switches:
+            if -20 < s.x - cam < W + 20:
+                self.sprite(surf, 'switch', 1 if w.switch_t else 0, s.x + s.w / 2 - cam, s.y + s.h)
         self.enemies(surf, w, cam, k)
         self.hazards(surf, w, cam, k)
         if w.boss:
@@ -614,7 +624,7 @@ class Renderer:
             base = 'hero_frost' if P.size == 2 else 'hero_big' if P.size else 'hero_small'
             self.sprite(surf, f'{base}_{pose}', i, P.x + P.w / 2 - cam, P.y + P.h, P_face < 0)
             return
-        if P.crouch:
+        if P.crouch or (P.pound and P.size):
             pose, i = 'crouch', 0
         elif w.state == 'play' and not P.on and w.in_water(P):
             pose, i = 'swim', k // 7
@@ -709,6 +719,8 @@ class Renderer:
         for e in w.enemies:
             if e.active and -24 < e.x - cam < W + 24:
                 light(e.x + e.w / 2 - cam, e.y + e.h / 2, 12)
+        for s in w.switches:
+            light(s.x + s.w / 2 - cam, s.y + 4, 16)
         for m in w.mittens:
             if not m.dead:
                 light(m.x + 5 - cam, m.y + 6, 12)
@@ -720,6 +732,12 @@ class Renderer:
         if w.boss and w.boss.state != 'wait':
             light(w.boss.x + w.boss.w / 2 - cam, w.boss.y + w.boss.h / 2, 40)
         surf.blit(d, (0, 0))
+
+    def lunchbox(self, surf, x, y, item):
+        """Dag's lunchbox, centred on (x, y), with the power-up kept in it."""
+        self.sprite(surf, 'lunchbox', 0, x, y)
+        if item:
+            self.sprite(surf, RESERVE[item], 0, x, y + (8.5 if item == 3 else 8))
 
     def draw_hud(self, surf, w, k):
         R = self.R
@@ -745,9 +763,15 @@ class Renderer:
             if i >= w.mitten_count:
                 break
             self.sprite(surf, 'mitten', 0, 214 + i * 12, 18, alpha=255 if found else 140 if known else 50)
+        self.lunchbox(surf, 300, 17.5, run.get('reserve', 0))
         self.text(surf, 'TIME', 260, 7, lab, size=6.5)
         low = (w.time < 60 or (w.hurry and w.start_time > 100)) and k % 30 < 15
         self.text(surf, str(w.time).rjust(3, '0'), 260, 15, (255, 122, 112) if low else (255, 255, 255), size=10)
+        if w.switch_t and (w.switch_t > 180 or k % 20 < 14):
+            # how long the troll switch's spell has left
+            x, y = self.px(W / 2 - 40), self.px(36)
+            pygame.draw.rect(surf, UI.PANEL, (x - R, y - R, self.px(80) + 2 * R, self.px(4) + 2 * R), border_radius=R * 2)
+            pygame.draw.rect(surf, (154, 122, 224), (x, y, max(1, round(self.px(80) * w.switch_t / SWITCH_TIME)), self.px(4)), border_radius=R)
         b = w.boss
         if b and b.state != 'wait':
             self.text(surf, b.name, W / 2, 34, (255, 224, 90), 'center', 8)

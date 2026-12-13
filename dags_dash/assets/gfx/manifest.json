@@ -1,6 +1,14 @@
 {
  "scale": 6,
  "sprites": {
+  "barrel": {
+   "ax": 102,
+   "ay": 210,
+   "file": "sprites/barrel.png",
+   "frames": 2,
+   "h": 216,
+   "w": 204
+  },
   "berry": {
    "ax": 42,
    "ay": 96,
@@ -8,6 +16,14 @@
    "frames": 1,
    "h": 102,
    "w": 84
+  },
+  "bestemor": {
+   "ax": 60,
+   "ay": 210,
+   "file": "sprites/bestemor.png",
+   "frames": 4,
+   "h": 216,
+   "w": 120
   },
   "cannon": {
    "ax": 48,
@@ -217,6 +233,14 @@
    "h": 468,
    "w": 408
   },
+  "lantern": {
+   "ax": 48,
+   "ay": 372,
+   "file": "sprites/lantern.png",
+   "frames": 2,
+   "h": 378,
+   "w": 96
+  },
   "lemming_flat": {
    "ax": 66,
    "ay": 84,
@@ -248,6 +272,38 @@
    "frames": 8,
    "h": 96,
    "w": 168
+  },
+  "lunchbox": {
+   "ax": 63,
+   "ay": 63,
+   "file": "sprites/lunchbox.png",
+   "frames": 1,
+   "h": 126,
+   "w": 126
+  },
+  "medal_1": {
+   "ax": 36,
+   "ay": 60,
+   "file": "sprites/medal_1.png",
+   "frames": 1,
+   "h": 108,
+   "w": 72
+  },
+  "medal_2": {
+   "ax": 36,
+   "ay": 60,
+   "file": "sprites/medal_2.png",
+   "frames": 1,
+   "h": 108,
+   "w": 72
+  },
+  "medal_3": {
+   "ax": 36,
+   "ay": 60,
+   "file": "sprites/medal_3.png",
+   "frames": 1,
+   "h": 108,
+   "w": 72
   },
   "mitten": {
    "ax": 48,
@@ -441,6 +497,14 @@
    "h": 96,
    "w": 96
   },
+  "stabbur": {
+   "ax": 96,
+   "ay": 204,
+   "file": "sprites/stabbur.png",
+   "frames": 1,
+   "h": 210,
+   "w": 192
+  },
   "star": {
    "ax": 60,
    "ay": 102,
@@ -448,6 +512,30 @@
    "frames": 8,
    "h": 114,
    "w": 120
+  },
+  "stone_blue": {
+   "ax": 48,
+   "ay": 48,
+   "file": "sprites/stone_blue.png",
+   "frames": 8,
+   "h": 105,
+   "w": 102
+  },
+  "stone_red": {
+   "ax": 48,
+   "ay": 48,
+   "file": "sprites/stone_red.png",
+   "frames": 8,
+   "h": 105,
+   "w": 102
+  },
+  "switch": {
+   "ax": 54,
+   "ay": 78,
+   "file": "sprites/switch.png",
+   "frames": 2,
+   "h": 84,
+   "w": 108
   },
   "troll_dazed": {
    "ax": 204,
@@ -488,6 +576,14 @@
    "frames": 8,
    "h": 90,
    "w": 96
+  },
+  "village": {
+   "ax": 108,
+   "ay": 120,
+   "file": "sprites/village.png",
+   "frames": 2,
+   "h": 126,
+   "w": 216
   },
   "vine": {
    "ax": 42,
@@ -589,6 +685,30 @@
      "liveFirst": 2,
      "sky": "colorful/bg/dusk_sky.png"
     },
+    "gold": {
+     "layers": [
+      {
+       "f": 0.08,
+       "file": "colorful/bg/gold_layer0.png",
+       "period": 340,
+       "y0": 10
+      },
+      {
+       "f": 0.14,
+       "file": "colorful/bg/gold_layer1.png",
+       "period": 420,
+       "y0": 50
+      },
+      {
+       "f": 0.5,
+       "file": "colorful/bg/gold_layer2.png",
+       "period": 380,
+       "y0": 140
+      }
+     ],
+     "liveFirst": null,
+     "sky": "colorful/bg/gold_sky.png"
+    },
     "meadow": {
      "layers": [
       {
@@ -675,6 +795,14 @@
      "ax": 24,
      "ay": 24,
      "file": "colorful/sprites/debris_dusk.png",
+     "frames": 1,
+     "h": 48,
+     "w": 48
+    },
+    "debris_gold": {
+     "ax": 24,
+     "ay": 24,
+     "file": "colorful/sprites/debris_gold.png",
      "frames": 1,
      "h": 48,
      "w": 48
@@ -927,6 +1055,14 @@
      "h": 444,
      "w": 480
     },
+    "hut_gold": {
+     "ax": 48,
+     "ay": 438,
+     "file": "colorful/sprites/hut_gold.png",
+     "frames": 1,
+     "h": 444,
+     "w": 480
+    },
     "hut_meadow": {
      "ax": 48,
      "ay": 438,
@@ -963,6 +1099,14 @@
      "ax": 138,
      "ay": 24,
      "file": "colorful/sprites/pennant_dusk.png",
+     "frames": 8,
+     "h": 132,
+     "w": 144
+    },
+    "pennant_gold": {
+     "ax": 138,
+     "ay": 24,
+     "file": "colorful/sprites/pennant_gold.png",
      "frames": 8,
      "h": 132,
      "w": 144
@@ -1007,6 +1151,14 @@
      "h": 60,
      "w": 300
     },
+    "platform_gold": {
+     "ax": 6,
+     "ay": 6,
+     "file": "colorful/sprites/platform_gold.png",
+     "frames": 1,
+     "h": 60,
+     "w": 300
+    },
     "platform_meadow": {
      "ax": 6,
      "ay": 6,
@@ -1043,6 +1195,14 @@
      "ax": 156,
      "ay": 18,
      "file": "colorful/sprites/vimpel_dusk.png",
+     "frames": 8,
+     "h": 78,
+     "w": 162
+    },
+    "vimpel_gold": {
+     "ax": 156,
+     "ay": 18,
+     "file": "colorful/sprites/vimpel_gold.png",
      "frames": 8,
      "h": 78,
      "w": 162
@@ -1122,6 +1282,33 @@
      ],
      "song": 2,
      "stone": "#9a6070"
+    },
+    "gold": {
+     "banner": "#ff5a3c",
+     "bark": "stone",
+     "brick": "#c05a7a",
+     "brickLight": "#f09ab0",
+     "gDark": "#6a4a24",
+     "gLight": "#dcb87a",
+     "grass": "#ffc838",
+     "grassDark": "#c07818",
+     "grassLight": "#fff0a0",
+     "ground": "#b8744a",
+     "hut": "#a8322a",
+     "label": "SORIA MORIA",
+     "mortar": "#4e1a30",
+     "pDark": "#a8802c",
+     "pLight": "#fff8d8",
+     "pillar": "#f0d890",
+     "roof": "#8a4ac0",
+     "sDark": "#7a6238",
+     "sLight": "#f0dcae",
+     "sky": [
+      "#ff9ab0",
+      "#fff0b0"
+     ],
+     "song": 5,
+     "stone": "#c0a878"
     },
     "meadow": {
      "banner": "#ff5a3c",
@@ -1301,6 +1488,56 @@
      ],
      "}": [
       "colorful/tiles/dusk_pl_r.png"
+     ]
+    },
+    "gold": {
+     "B": [
+      "colorful/tiles/gold_B.png"
+     ],
+     "D": [
+      "colorful/tiles/gold_D.png"
+     ],
+     "Dt": [
+      "colorful/tiles/gold_Dt.png"
+     ],
+     "G": [
+      "colorful/tiles/gold_G0.png",
+      "colorful/tiles/gold_G1.png",
+      "colorful/tiles/gold_G2.png"
+     ],
+     "Gtop": [
+      "colorful/tiles/gold_Gtop0.png",
+      "colorful/tiles/gold_Gtop1.png",
+      "colorful/tiles/gold_Gtop2.png"
+     ],
+     "I": [
+      "colorful/tiles/gold_I.png"
+     ],
+     "K": [
+      "colorful/tiles/gold_K.png"
+     ],
+     "Q": [
+      "colorful/tiles/gold_Q0.png",
+      "colorful/tiles/gold_Q1.png",
+      "colorful/tiles/gold_Q2.png"
+     ],
+     "S": [
+      "colorful/tiles/gold_S.png"
+     ],
+     "U": [
+      "colorful/tiles/gold_U.png"
+     ],
+     "[": [
+      "colorful/tiles/gold_pl_tl.png"
+     ],
+     "]": [
+      "colorful/tiles/gold_pl_tr.png"
+     ],
+     "{": [
+      "colorful/tiles/gold_pl_l.png"
+     ],
+     "}": [
+      "colorful/tiles/gold_pl_r.png"
      ]
     },
     "meadow": {
@@ -1505,6 +1742,30 @@
      "liveFirst": 2,
      "sky": "dark/bg/dusk_sky.png"
     },
+    "gold": {
+     "layers": [
+      {
+       "f": 0.08,
+       "file": "dark/bg/gold_layer0.png",
+       "period": 340,
+       "y0": 10
+      },
+      {
+       "f": 0.14,
+       "file": "dark/bg/gold_layer1.png",
+       "period": 420,
+       "y0": 50
+      },
+      {
+       "f": 0.5,
+       "file": "dark/bg/gold_layer2.png",
+       "period": 380,
+       "y0": 140
+      }
+     ],
+     "liveFirst": null,
+     "sky": "dark/bg/gold_sky.png"
+    },
     "meadow": {
      "layers": [
       {
@@ -1591,6 +1852,14 @@
      "ax": 24,
      "ay": 24,
      "file": "dark/sprites/debris_dusk.png",
+     "frames": 1,
+     "h": 48,
+     "w": 48
+    },
+    "debris_gold": {
+     "ax": 24,
+     "ay": 24,
+     "file": "dark/sprites/debris_gold.png",
      "frames": 1,
      "h": 48,
      "w": 48
@@ -1843,6 +2112,14 @@
      "h": 444,
      "w": 480
     },
+    "hut_gold": {
+     "ax": 48,
+     "ay": 438,
+     "file": "dark/sprites/hut_gold.png",
+     "frames": 1,
+     "h": 444,
+     "w": 480
+    },
     "hut_meadow": {
      "ax": 48,
      "ay": 438,
@@ -1879,6 +2156,14 @@
      "ax": 138,
      "ay": 24,
      "file": "dark/sprites/pennant_dusk.png",
+     "frames": 8,
+     "h": 132,
+     "w": 144
+    },
+    "pennant_gold": {
+     "ax": 138,
+     "ay": 24,
+     "file": "dark/sprites/pennant_gold.png",
      "frames": 8,
      "h": 132,
      "w": 144
@@ -1923,6 +2208,14 @@
      "h": 60,
      "w": 300
     },
+    "platform_gold": {
+     "ax": 6,
+     "ay": 6,
+     "file": "dark/sprites/platform_gold.png",
+     "frames": 1,
+     "h": 60,
+     "w": 300
+    },
     "platform_meadow": {
      "ax": 6,
      "ay": 6,
@@ -1959,6 +2252,14 @@
      "ax": 156,
      "ay": 18,
      "file": "dark/sprites/vimpel_dusk.png",
+     "frames": 8,
+     "h": 78,
+     "w": 162
+    },
+    "vimpel_gold": {
+     "ax": 156,
+     "ay": 18,
+     "file": "dark/sprites/vimpel_gold.png",
      "frames": 8,
      "h": 78,
      "w": 162
@@ -2040,6 +2341,33 @@
      ],
      "song": 2,
      "stone": "#464448"
+    },
+    "gold": {
+     "banner": "#ba0c2f",
+     "bark": "stone",
+     "brick": "#64422b",
+     "brickLight": "#7e6144",
+     "gDark": "#3d2d1f",
+     "gLight": "#7c6a4e",
+     "grass": "#836a2b",
+     "grassDark": "#604718",
+     "grassLight": "#8f845a",
+     "ground": "#604b34",
+     "hut": "#602022",
+     "label": "SORIA MORIA",
+     "mortar": "#2c1c15",
+     "pDark": "#604b23",
+     "pLight": "#8f8d82",
+     "pillar": "#877b5a",
+     "roof": "#7e6525",
+     "sDark": "#463a2a",
+     "sLight": "#877e6b",
+     "sky": [
+      "#02040a",
+      "#0c1426"
+     ],
+     "song": 5,
+     "stone": "#6d614d"
     },
     "meadow": {
      "banner": "#ba0c2f",
@@ -2223,6 +2551,56 @@
      ],
      "}": [
       "dark/tiles/dusk_pl_r.png"
+     ]
+    },
+    "gold": {
+     "B": [
+      "dark/tiles/gold_B.png"
+     ],
+     "D": [
+      "dark/tiles/gold_D.png"
+     ],
+     "Dt": [
+      "dark/tiles/gold_Dt.png"
+     ],
+     "G": [
+      "dark/tiles/gold_G0.png",
+      "dark/tiles/gold_G1.png",
+      "dark/tiles/gold_G2.png"
+     ],
+     "Gtop": [
+      "dark/tiles/gold_Gtop0.png",
+      "dark/tiles/gold_Gtop1.png",
+      "dark/tiles/gold_Gtop2.png"
+     ],
+     "I": [
+      "dark/tiles/gold_I.png"
+     ],
+     "K": [
+      "dark/tiles/gold_K.png"
+     ],
+     "Q": [
+      "dark/tiles/gold_Q0.png",
+      "dark/tiles/gold_Q1.png",
+      "dark/tiles/gold_Q2.png"
+     ],
+     "S": [
+      "dark/tiles/gold_S.png"
+     ],
+     "U": [
+      "dark/tiles/gold_U.png"
+     ],
+     "[": [
+      "dark/tiles/gold_pl_tl.png"
+     ],
+     "]": [
+      "dark/tiles/gold_pl_tr.png"
+     ],
+     "{": [
+      "dark/tiles/gold_pl_l.png"
+     ],
+     "}": [
+      "dark/tiles/gold_pl_r.png"
      ]
     },
     "meadow": {
@@ -2427,6 +2805,30 @@
      "liveFirst": 2,
      "sky": "norway/bg/dusk_sky.png"
     },
+    "gold": {
+     "layers": [
+      {
+       "f": 0.08,
+       "file": "norway/bg/gold_layer0.png",
+       "period": 340,
+       "y0": 10
+      },
+      {
+       "f": 0.14,
+       "file": "norway/bg/gold_layer1.png",
+       "period": 420,
+       "y0": 50
+      },
+      {
+       "f": 0.5,
+       "file": "norway/bg/gold_layer2.png",
+       "period": 380,
+       "y0": 140
+      }
+     ],
+     "liveFirst": null,
+     "sky": "norway/bg/gold_sky.png"
+    },
     "meadow": {
      "layers": [
       {
@@ -2513,6 +2915,14 @@
      "ax": 24,
      "ay": 24,
      "file": "norway/sprites/debris_dusk.png",
+     "frames": 1,
+     "h": 48,
+     "w": 48
+    },
+    "debris_gold": {
+     "ax": 24,
+     "ay": 24,
+     "file": "norway/sprites/debris_gold.png",
      "frames": 1,
      "h": 48,
      "w": 48
@@ -2765,6 +3175,14 @@
      "h": 444,
      "w": 480
     },
+    "hut_gold": {
+     "ax": 48,
+     "ay": 438,
+     "file": "norway/sprites/hut_gold.png",
+     "frames": 1,
+     "h": 444,
+     "w": 480
+    },
     "hut_meadow": {
      "ax": 48,
      "ay": 438,
@@ -2801,6 +3219,14 @@
      "ax": 138,
      "ay": 24,
      "file": "norway/sprites/pennant_dusk.png",
+     "frames": 8,
+     "h": 132,
+     "w": 144
+    },
+    "pennant_gold": {
+     "ax": 138,
+     "ay": 24,
+     "file": "norway/sprites/pennant_gold.png",
      "frames": 8,
      "h": 132,
      "w": 144
@@ -2845,6 +3271,14 @@
      "h": 60,
      "w": 300
     },
+    "platform_gold": {
+     "ax": 6,
+     "ay": 6,
+     "file": "norway/sprites/platform_gold.png",
+     "frames": 1,
+     "h": 60,
+     "w": 300
+    },
     "platform_meadow": {
      "ax": 6,
      "ay": 6,
@@ -2881,6 +3315,14 @@
      "ax": 156,
      "ay": 18,
      "file": "norway/sprites/vimpel_dusk.png",
+     "frames": 8,
+     "h": 78,
+     "w": 162
+    },
+    "vimpel_gold": {
+     "ax": 156,
+     "ay": 18,
+     "file": "norway/sprites/vimpel_gold.png",
      "frames": 8,
      "h": 78,
      "w": 162
@@ -2962,6 +3404,33 @@
      ],
      "song": 2,
      "stone": "#7a7470"
+    },
+    "gold": {
+     "banner": "#ba0c2f",
+     "bark": "stone",
+     "brick": "#b0703a",
+     "brickLight": "#e0a868",
+     "gDark": "#6a4a24",
+     "gLight": "#dcb87a",
+     "grass": "#e8b83a",
+     "grassDark": "#a87818",
+     "grassLight": "#ffe890",
+     "ground": "#a8804a",
+     "hut": "#a8322a",
+     "label": "SORIA MORIA",
+     "mortar": "#4a2a12",
+     "pDark": "#a8802c",
+     "pLight": "#fff8d8",
+     "pillar": "#f0d890",
+     "roof": "#e0b030",
+     "sDark": "#7a6238",
+     "sLight": "#f0dcae",
+     "sky": [
+      "#f4b860",
+      "#fff2cc"
+     ],
+     "song": 5,
+     "stone": "#c0a878"
     },
     "meadow": {
      "banner": "#ba0c2f",
@@ -3145,6 +3614,56 @@
      ],
      "}": [
       "norway/tiles/dusk_pl_r.png"
+     ]
+    },
+    "gold": {
+     "B": [
+      "norway/tiles/gold_B.png"
+     ],
+     "D": [
+      "norway/tiles/gold_D.png"
+     ],
+     "Dt": [
+      "norway/tiles/gold_Dt.png"
+     ],
+     "G": [
+      "norway/tiles/gold_G0.png",
+      "norway/tiles/gold_G1.png",
+      "norway/tiles/gold_G2.png"
+     ],
+     "Gtop": [
+      "norway/tiles/gold_Gtop0.png",
+      "norway/tiles/gold_Gtop1.png",
+      "norway/tiles/gold_Gtop2.png"
+     ],
+     "I": [
+      "norway/tiles/gold_I.png"
+     ],
+     "K": [
+      "norway/tiles/gold_K.png"
+     ],
+     "Q": [
+      "norway/tiles/gold_Q0.png",
+      "norway/tiles/gold_Q1.png",
+      "norway/tiles/gold_Q2.png"
+     ],
+     "S": [
+      "norway/tiles/gold_S.png"
+     ],
+     "U": [
+      "norway/tiles/gold_U.png"
+     ],
+     "[": [
+      "norway/tiles/gold_pl_tl.png"
+     ],
+     "]": [
+      "norway/tiles/gold_pl_tr.png"
+     ],
+     "{": [
+      "norway/tiles/gold_pl_l.png"
+     ],
+     "}": [
+      "norway/tiles/gold_pl_r.png"
      ]
     },
     "meadow": {

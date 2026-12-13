@@ -19,7 +19,11 @@ def new_slot():
             'checkpoints': {},      # level id -> mittens found before reaching its checkpoint
             'opened': [],           # levels a secret shortcut opened early
             'round': 1,             # 2 once the game is beaten once: the harder second round
-            'won': 0}               # the rounds finished
+            'won': 0,               # the rounds finished
+            'reserve': 0,           # the lunchbox: 0 empty, 1 waffle heart, 2 frost crystal, 3 star
+            'houses': [],           # storehouses already visited this round
+            'medals': {},           # village -> best medal won there: 1 bronze, 2 silver, 3 gold
+            'blessed': False}       # Soria Moria reached: Dag starts every level big
 
 
 def path(i):
@@ -31,9 +35,9 @@ def tidy(raw):
     if not isinstance(raw, dict):
         return None
     s = new_slot()
-    known = set(campaign.ORDER)
+    known = set(campaign.LEVELS)
     if isinstance(raw.get('cleared'), list):
-        s['cleared'] = [c for c in campaign.ORDER if c in raw['cleared']]
+        s['cleared'] = [c for c in campaign.LEVELS if c in raw['cleared']]
     if isinstance(raw.get('mittens'), dict):
         for lid, found in raw['mittens'].items():
             if lid in known and isinstance(found, list):
@@ -53,14 +57,21 @@ def tidy(raw):
     if isinstance(raw.get('frames'), int):
         s['frames'] = max(0, raw['frames'])
     if isinstance(raw.get('opened'), list):
-        s['opened'] = [lid for lid in campaign.FIRSTS if lid in raw['opened']]
+        s['opened'] = [lid for lid in campaign.OPENABLE if lid in raw['opened']]
+    if raw.get('reserve') in (0, 1, 2, 3):
+        s['reserve'] = int(raw['reserve'])
+    if isinstance(raw.get('houses'), list):
+        s['houses'] = [h for h in campaign.HOUSES if h in raw['houses']]
+    if isinstance(raw.get('medals'), dict):
+        s['medals'] = {v: int(m) for v, m in raw['medals'].items() if v in campaign.VILLAGES and m in (1, 2, 3)}
+    s['blessed'] = raw.get('blessed') is True
     if raw.get('round') in (1, 2):
         s['round'] = raw['round']
     if isinstance(raw.get('won'), int):
         s['won'] = max(0, min(2, raw['won']))
     if isinstance(raw.get('checkpoints'), dict):
         for lid, found in raw['checkpoints'].items():
-            if lid in known and not campaign.is_boss(lid) and campaign.unlocked(s['cleared'], lid, s['opened']) and isinstance(found, list):
+            if lid in known and not campaign.is_boss(lid) and campaign.is_open(s, lid) and isinstance(found, list):
                 s['checkpoints'][lid] = sorted({i for i in found if isinstance(i, int) and 0 <= i < campaign.MITTENS_PER_LEVEL})
     old = raw.get('version') if isinstance(raw.get('version'), int) else 1
     for lid, v in REPLACED.items():
@@ -74,8 +85,12 @@ def tidy(raw):
                     s[k][lid] = sorted(new[i] for i in s[k][lid])
     at = raw.get('at')
     # anywhere up to the furthest open level: after a shortcut the map walks past locked ones
-    far = campaign.furthest_open(s['cleared'], s['opened'])
-    s['at'] = at if at in known and campaign.ORDER.index(at) <= far else campaign.ORDER[0]
+    far = campaign.furthest_open(s['cleared'], s['opened'], mitten_count(s))
+    if at in campaign.TRAIL:
+        ok = campaign.TRAIL.index(at) <= far
+    else:
+        ok = isinstance(at, str) and (at in campaign.SECRETS or at in campaign.HOUSES or at in campaign.VILLAGES) and campaign.is_open(s, at)
+    s['at'] = at if ok else campaign.ORDER[0]
     return s
 
 
@@ -100,7 +115,7 @@ def delete(i):
 
 
 def mitten_count(slot):
-    return sum(len(v) for v in slot['mittens'].values())
+    return campaign.mitten_count(slot)
 
 
 def record_clear(slot, level_id, score, mittens_found):
@@ -108,20 +123,80 @@ def record_clear(slot, level_id, score, mittens_found):
     Returns True if this was the first clear (so something new just opened)."""
     first = level_id not in slot['cleared']
     if first:
-        slot['cleared'] = [c for c in campaign.ORDER if c in slot['cleared'] or c == level_id]
+        slot['cleared'] = [c for c in campaign.LEVELS if c in slot['cleared'] or c == level_id]
     slot['best'][level_id] = max(slot['best'].get(level_id, 0), score)
     slot['checkpoints'].pop(level_id, None)
     if mittens_found:
         slot['mittens'][level_id] = sorted(set(slot['mittens'].get(level_id, [])) | set(mittens_found))
+    if level_id in campaign.SECRETS:
+        open_up(slot, campaign.SECRETS[level_id].opens)     # a hidden level is a shortcut too
+    if level_id == campaign.SORIA.levels[-1]:
+        slot['blessed'] = True
     return first
+
+
+def open_up(slot, level_id):
+    """A secret opens this level early."""
+    slot['opened'] = [lid for lid in campaign.OPENABLE if lid in slot['opened'] or lid == level_id]
+
+
+def record_secret(slot, level_id, score, mittens_found, target):
+    """Dag found the secret exit: the level counts as cleared, and the hidden level opens.
+    Returns True if it was not open before."""
+    new = target not in slot['opened']
+    record_clear(slot, level_id, score, mittens_found)
+    open_up(slot, target)
+    slot['at'] = level_id
+    return new
+
+
+# ---------- the storehouses ----------
+PRIZES = ('berry', 'crystal', 'star', 'life', 'gems')
+PRIZE_GEMS = 20
+
+
+def record_medal(slot, village, medal):
+    """A win at a village's sport: keep the best medal. Returns the prize it brings: an extra
+    life for the first win (the winter light is home again), or a Selbu star for the first gold."""
+    before = slot['medals'].get(village, 0)
+    if medal <= before:
+        return None
+    slot['medals'][village] = medal
+    if medal == 3:
+        return give(slot, 'star')
+    return give(slot, 'life') if not before else None
+
+
+def take_prize(slot, house, prize):
+    """Put a storehouse prize in the save, and mark the house visited."""
+    if house not in slot['houses']:
+        slot['houses'] = [h for h in campaign.HOUSES if h in slot['houses'] or h == house]
+    return give(slot, prize)
+
+
+def give(slot, prize):
+    """Power-ups go in the lunchbox; if it already holds something as good, Dag gets an extra
+    life instead. Returns what he really got."""
+    n = {'berry': 1, 'crystal': 2, 'star': 3}.get(prize, 0)
+    if n and n <= slot['reserve']:
+        prize = 'life'
+    if prize == 'life':
+        slot['lives'] = min(99, slot['lives'] + 1)
+    elif prize == 'gems':
+        slot['gems'] += PRIZE_GEMS
+        if slot['gems'] >= 100:
+            slot['gems'] -= 100
+            slot['lives'] = min(99, slot['lives'] + 1)
+    else:
+        slot['reserve'] = n
+    return prize
 
 
 def record_warp(slot, level_id, score, mittens_found, target):
     """Dag took a secret shortcut out of level_id: the level counts as cleared, and the
     shortcut's target opens."""
     record_clear(slot, level_id, score, mittens_found)
-    if target not in slot['opened']:
-        slot['opened'] = [lid for lid in campaign.FIRSTS if lid in slot['opened'] or lid == target]
+    open_up(slot, target)
     slot['at'] = target
 
 
@@ -137,10 +212,11 @@ def start_round_two(slot):
     slot['cleared'] = []
     slot['checkpoints'] = {}
     slot['opened'] = []
+    slot['houses'] = []
     slot['at'] = campaign.ORDER[0]
 
 
-LEVEL_KEEPS = ('lives', 'gems', 'score', 'size')
+LEVEL_KEEPS = ('lives', 'gems', 'score', 'size', 'reserve')
 
 
 def carried(slot):
@@ -155,4 +231,5 @@ def game_over(slot):
     slot['gems'] = 0
     slot['score'] = 0
     slot['size'] = 0
+    slot['reserve'] = 0
     slot['checkpoints'] = {}

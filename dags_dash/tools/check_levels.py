@@ -15,7 +15,7 @@ from game import campaign, level, levelcheck  # noqa: E402
 
 def main(ids):
     bad = 0
-    for lid in ids or campaign.ORDER:
+    for lid in ids or campaign.LEVELS:
         try:
             L = level.load(lid)
         except (OSError, level.LevelError) as e:

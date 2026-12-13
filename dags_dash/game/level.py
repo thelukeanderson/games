@@ -38,7 +38,7 @@ A level can have a bonus room (a root cellar): a second map after the first, und
 back out of, further along the main map), a `K` hatch somewhere else in the main map to go
 in by, and a `D` door in the room. Optional: room_start (the column Dag drops in at,
 default 2), room_theme (the look of its walls, default cave) and room_water (as water, for
-a flooded room). Boss levels have no rooms.
+a flooded room) and room_shore (as shore). Boss levels have no rooms.
 
 Water: `water = <row>` floods every row from that one down (0 is a level entirely under
 water), and `shore = <column>` is where the water ends, so a level can finish on dry land.
@@ -48,11 +48,16 @@ water), and `shore = <column>` is where the water ends, so a level can finish on
     g  herring gull: follows Dag along the top of the screen, throwing sea urchins
     r R  will-o'-the-wisps circling a stone (r clockwise, R anticlockwise); leaves a stone (S)
     _  falling platform: drops soon after Dag lands on it, and comes back later
+    t  troll switch: land on it and for ten seconds bricks (B) are gems and gems (C) are bricks
     b  balance lift: two b's on a row, 3 to 12 columns apart, hang on one rope
 
 A sky garden: a `[sky]` map instead of a `[room]`, reached by climbing the vine from a V
 box off the top of the screen. It needs a `D` gate out, `sky_exit` (the column Dag drops
 back into the main map at); optional sky_start (default 2) and sky_theme (default meadow).
+
+A secret exit: `secret = <level>` (a hidden level, see campaign.py) with a second flag pole in
+the room or sky garden, at `secret_flag`, and a hut at `secret_hut`. Its pole stands on an S
+on row 12, like the main one. The room still needs its ordinary door or gate.
 
 A secret shortcut: a Z tunnel and `warp = <level>`, the first level of a later world.
 """
@@ -64,13 +69,13 @@ from .consts import ROWS
 ENTITIES = {'l': 'lemming', 's': 'snail', 'h': 'hedgehog', '*': 'mitten', '=': 'platform_h', '|': 'platform_v',
             'y': 'icicle', 'X': 'boss', 'j': 'spring', 'f': 'salmon', 'm': 'jelly', 'v': 'fox',
             'w': 'winglemming', 'g': 'gull', 'r': 'wisps', 'R': 'wisps_ccw', '_': 'platform_fall',
-            'b': 'platform_pair'}
+            'b': 'platform_pair', 't': 'switch'}
 LEAVES = {'r': 'S', 'R': 'S'}       # entities that leave a tile behind them (the wisps' stone)
 TILES = set('GBPMUSI?CLNHKD[]{}OVAZEJ ')
 PAIR_GAP = (3, 12)  # how far apart the two planks of a balance lift may be, in columns
-THEMES = ('meadow', 'cave', 'dusk', 'night', 'snow')
+THEMES = ('meadow', 'cave', 'dusk', 'night', 'snow', 'gold')
 INT_KEYS = ('time', 'start', 'checkpoint', 'flag', 'hut', 'arena', 'exit', 'room_start', 'water', 'shore',
-            'room_water', 'sky_start', 'sky_exit')
+            'room_water', 'room_shore', 'sky_start', 'sky_exit', 'secret_flag', 'secret_hut')
 ROOM_MIN = 20       # a bonus room is at least a screen wide
 
 
@@ -102,10 +107,14 @@ class Level:
         self.water = None   # the row the water's surface is on (everything below is water), or None
         self.shore = 0      # the column the water ends at (0: it never does)
         self.room_water = None
+        self.room_shore = 0
         self.sky = False    # this map is a sky garden (only ever true of a level's second map)
         self.sky_start = 2
         self.sky_exit = 0
         self.sky_theme = 'meadow'
+        self.secret = None  # the hidden level the secret exit opens
+        self.secret_flag = 0
+        self.secret_hut = 0
         self.warp = None    # where the Z troll tunnel leads
 
     def pairs(self):
@@ -139,7 +148,7 @@ def parse(text, level_id=''):
                 raise LevelError(f'{level_id}: {k} should be a number, not {v!r}') from None
         elif k == 'dark':
             L.dark = v.lower() in ('yes', 'true', '1')
-        elif k in ('name', 'theme', 'boss', 'room_theme', 'sky_theme', 'warp'):
+        elif k in ('name', 'theme', 'boss', 'room_theme', 'sky_theme', 'warp', 'secret'):
             setattr(L, k, v)
         else:
             raise LevelError(f'{level_id}: unknown setting {k!r}')
@@ -170,8 +179,26 @@ def parse(text, level_id=''):
         read_sky(L, lines[s + 1:], level_id)
     elif L.sky_exit:
         raise LevelError(f'{level_id}: sky_exit is set but there is no [sky]')
+    read_secret(L, level_id)
     read_warp(L, level_id)
     return L
+
+
+def read_secret(L, level_id):
+    """The secret exit: a flag pole and hut inside the level's room or sky garden."""
+    if not L.secret:
+        if L.secret_flag or L.secret_hut:
+            raise LevelError(f'{level_id}: secret_flag and secret_hut need secret = the level they open')
+        return
+    if L.secret not in campaign.SECRETS:
+        raise LevelError(f'{level_id}: secret should be a hidden level (one of {", ".join(campaign.SECRETS)})')
+    if level_id and campaign.SECRETS[L.secret].parent != level_id:
+        raise LevelError(f'{level_id}: {L.secret} is found from {campaign.SECRETS[L.secret].parent}, not here')
+    if not L.room:
+        raise LevelError(f'{level_id}: a secret exit needs a [room] or a [sky] to hide in')
+    if not 0 < L.secret_flag < L.secret_hut < L.room.len:
+        raise LevelError(f'{level_id}: secret_flag and secret_hut should be columns of the room, the flag first')
+    L.room.flag, L.room.hut = L.secret_flag, L.secret_hut
 
 
 def read_warp(L, level_id):
@@ -248,6 +275,7 @@ def read_room(L, lines, level_id):
     R.theme = L.room_theme
     R.start = L.room_start
     R.water = L.room_water
+    R.shore = L.room_shore
     read_grid(R, lines, level_id, 'room')
     if R.len < ROOM_MIN:
         raise LevelError(f'{level_id}: the room is {R.len} columns wide; it needs at least {ROOM_MIN}')

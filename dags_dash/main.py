@@ -20,7 +20,7 @@ def main(argv=None):
     ap.add_argument('--fullscreen', action='store_true', default=None)
     ap.add_argument('--windowed', dest='fullscreen', action='store_false')
     ap.add_argument('--scale', type=int, choices=range(1, 7))
-    ap.add_argument('--level', help='start a level directly, e.g. 1-1 or 2-B')
+    ap.add_argument('--level', help='start a level directly, e.g. 1-1 or 2-B (or 1-V, the curling village)')
     args = ap.parse_args(argv)
 
     from game import campaign, saves, scenes, settings
@@ -29,14 +29,19 @@ def main(argv=None):
     s = settings.load()
     game = Game(s, args.scale, args.fullscreen)
     if args.level:
-        if args.level not in campaign.ORDER:
+        if args.level not in campaign.LEVELS and args.level not in campaign.VILLAGES:
             print('No such level:', args.level)
             return 2
         # a throwaway save, so trying a level never touches the real ones
         game.slot_i = None
         game.slot = saves.new_slot()
         game.slot['at'] = args.level
-        game.run(scenes.CardScene(game, args.level, length=40))
+        if args.level in campaign.VILLAGES:
+            from game import village
+            game.slot['cleared'] = list(campaign.ORDER[:campaign.ORDER.index(campaign.VILLAGES[args.level]) + 1])
+            game.run(village.VillageScene(game, args.level))
+        else:
+            game.run(scenes.CardScene(game, args.level, length=40))
     else:
         game.run(scenes.TitleScene(game))
     return 0

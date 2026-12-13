@@ -115,6 +115,9 @@ SFX = {
     'squawk': [(1400, 900, 0.09, 'sawtooth', 0.14, 0), (1500, 1000, 0.12, 'sawtooth', 0.14, 0.11)],     # a gull
     'snap': [(3000, 500, 0.05, 'square', 0.15, 0), (200, 60, 0.2, 'triangle', 0.5, 0.03)],             # a rope breaking
     'creak': [(210, 180, 0.12, 'sawtooth', 0.1, 0), (190, 230, 0.1, 'sawtooth', 0.08, 0.1)],         # a plank about to give
+    'clack': [(900, 500, 0.05, 'triangle', 0.8, 0), (1800, 900, 0.03, 'square', 0.15, 0), (300, 200, 0.08, 'triangle', 0.5, 0.01)],     # curling stones knocking
+    'sweep': [(2600, 1500, 0.05, 'sawtooth', 0.07, 0), (1700, 2400, 0.05, 'sawtooth', 0.05, 0.05)],     # a broom on the ice
+    'switch': [(90, 50, 0.25, 'triangle', 0.9, 0), (200, 1600, 0.3, 'square', 0.12, 0.05), (1600, 400, 0.2, 'square', 0.1, 0.35)],     # a troll switch
     'vine': [(330 + i * 60, 360 + i * 60, 0.05, 'triangle', 0.4, i * 0.04) for i in range(8)],       # growing up and up
 }
 
@@ -135,6 +138,10 @@ SONGS = {
     'star': dict(mel=[72, 0, 72, 0, 72, 74, 0, 72, 0, 74, 72, 0, 76, 0, 76, 0, 76, 77, 0, 76, 0, 77, 76, 0, 79, 0, 79, 0, 81, 0, 79, 0], bass=[48, 48, 50, 50, 52, 52, 55, 53], step=0.09),
     # under the fjord: slow and rolling, in three
     'underwater': dict(mel=[64, 67, 71, 72, 71, 67, 64, 0, 62, 66, 69, 71, 69, 66, 62, 0, 60, 64, 67, 69, 67, 64, 60, 0, 62, 66, 69, 74, 72, 71, 67, 0], bass=[40, 40, 38, 38, 36, 36, 38, 43], step=0.26),
+    # a troll switch's spell: sneaking about, round and round
+    'switch': dict(mel=[60, 63, 66, 63, 60, 63, 66, 69, 68, 65, 62, 65, 68, 65, 62, 59, 60, 63, 66, 63, 60, 63, 66, 69, 72, 69, 66, 63, 60, 0, 60, 0], bass=[36, 36, 41, 41, 36, 36, 42, 36], step=0.11),
+    # Soria Moria: grand and glad
+    'gold': dict(mel=[67, 0, 72, 0, 74, 76, 79, 0, 77, 76, 74, 0, 76, 0, 72, 0, 69, 0, 74, 0, 76, 77, 81, 0, 79, 77, 76, 74, 72, 0, 0, 0], bass=[48, 52, 53, 48, 50, 53, 55, 48], step=0.2),
     'ending': dict(mel=[72, 0, 76, 0, 79, 0, 84, 0, 83, 79, 76, 79, 81, 0, 0, 0, 77, 0, 81, 0, 84, 0, 88, 0, 86, 84, 83, 81, 84, 0, 0, 0], bass=[48, 48, 45, 45, 41, 41, 43, 43], step=0.24),
 }
 
@@ -154,7 +161,7 @@ def render_song(song):
     return t
 
 
-HURRY_SONGS = ('meadow', 'cave', 'dusk', 'night', 'snow', 'boss', 'final', 'underwater')
+HURRY_SONGS = ('meadow', 'cave', 'dusk', 'night', 'snow', 'boss', 'final', 'underwater', 'gold')
 
 
 def main():

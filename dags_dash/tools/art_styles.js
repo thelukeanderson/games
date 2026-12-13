@@ -131,6 +131,34 @@ function mixHex(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),x=
 function darkTheme(th){const o={};
   for(const [k,v] of Object.entries(th))o[k]=(typeof v==='string'&&v[0]==='#'&&v.length===7&&k!=='banner')?mixHex(v,NIGHT,0.45):v;
   o.sky=['#02040a','#0c1426'];return o}
+// ---------- Soria Moria, the secret sixth world: the golden castle above the clouds, in every look ----------
+THEMES_NORWAY.gold={sky:['#f4b860','#fff2cc'],ground:'#a8804a',gDark:'#6a4a24',gLight:'#dcb87a',grass:'#e8b83a',grassDark:'#a87818',grassLight:'#ffe890',
+   brick:'#b0703a',brickLight:'#e0a868',mortar:'#4a2a12',pillar:'#f0d890',pDark:'#a8802c',pLight:'#fff8d8',bark:'stone',stone:'#c0a878',sDark:'#7a6238',sLight:'#f0dcae',hut:'#a8322a',roof:'#e0b030',banner:'#ba0c2f',song:5,label:'SORIA MORIA'};
+THEMES_COLORFUL.gold=Object.assign({},THEMES_NORWAY.gold,{sky:['#ff9ab0','#fff0b0'],ground:'#b8744a',grass:'#ffc838',grassDark:'#c07818',grassLight:'#fff0a0',brick:'#c05a7a',brickLight:'#f09ab0',mortar:'#4e1a30',roof:'#8a4ac0',banner:'#ff5a3c'});
+// a golden castle of onion-topped towers, its feet lost in cloud
+function goldCastle(g,x,base,s){
+  const tower=(dx,w,h,far)=>{const X=x+dx*s,ww=w*s,hh=h*s;
+    g.fillStyle=grad(g,X-ww/2,0,X+ww/2,0,far?['#e8c07a','#d0a458']:['#fff0b8','#f0c860','#c89434']);g.fillRect(X-ww/2,base-hh,ww,hh);
+    g.beginPath();g.moveTo(X-ww*0.62,base-hh);g.bezierCurveTo(X-ww*0.95,base-hh-ww*0.7,X-ww*0.1,base-hh-ww*0.8,X,base-hh-ww*1.6);
+    g.bezierCurveTo(X+ww*0.1,base-hh-ww*0.8,X+ww*0.95,base-hh-ww*0.7,X+ww*0.62,base-hh);g.closePath();
+    g.fillStyle=far?'#d8a848':grad(g,X-ww/2,0,X+ww/2,0,['#ffe07a','#e0a020','#a86c10']);g.fill();
+    g.fillStyle='rgba(120,70,20,.55)';for(let y=base-hh+5*s;y<base-12*s;y+=11*s)g.fillRect(X-0.9*s,y,1.8*s,4*s)};
+  tower(-27,9,44,true);tower(27,9,50,true);tower(-15,11,60,false);tower(15,11,54,false);tower(0,15,80,false);
+  g.fillStyle=grad(g,0,base-30*s,0,base,['#f8d888','#d8a848']);g.fillRect(x-32*s,base-28*s,64*s,28*s);
+  for(let i=0;i<8;i++)g.fillRect(x-32*s+i*8.4*s,base-32*s,5*s,5*s);
+  rrect(g,x-5*s,base-18*s,10*s,18*s,5*s);g.fillStyle='#7a4418';g.fill();
+}
+BG_NORWAY.gold=BG_COLORFUL.gold={
+  sky(g){g.fillStyle=rgrad(g,160,120,170,['rgba(255,255,236,.9)','rgba(255,244,200,.3)','rgba(255,244,200,0)']);g.fillRect(0,0,W,H);
+    g.save();g.translate(160,120);g.fillStyle='rgba(255,250,220,.22)';for(let i=0;i<12;i++){g.rotate(TAU/12);poly(g,[[0,0],[260,-14],[260,14]]);g.fill()}g.restore()},
+  layers:[
+    {span:170,f:0.08,m:2,y0:10,y1:110,piece:(g,x,id)=>cloud(g,x+60,34+h1(id)*40,0.7+h1(id+3)*0.5)},
+    {span:420,f:0.14,m:1,y0:H-190,y1:H,piece:(g,x)=>{goldCastle(g,x+210,H-58,1);
+      for(let i=0;i<14;i++)cloud(g,x+i*32,H-50+h1(i)*10,1.5);g.fillStyle='#fff';g.globalAlpha=0.75;g.fillRect(x,H-44,420,44);g.globalAlpha=1}},
+    {span:190,f:0.5,m:2,y0:H-100,y1:H,piece:(g,x,id)=>{const cx=x+80,cy=H-24,rx=74,ry=40;ell(g,cx,cy,rx,ry);g.fillStyle=grad(g,0,cy-ry,0,cy,['#f0c850','#c08a28']);g.fill();
+      for(const d of [-40,-6,30]){const tx=cx+d+h1(id+d)*8,b=hillTop(cx,cy,rx,ry,tx)+2;
+        g.fillStyle='#f4efe2';g.fillRect(tx-0.9,b-16,1.8,16);ell(g,tx,b-19,6,7);g.fillStyle='#ffd84a';g.fill();ell(g,tx-1.6,b-21,3,3.4);g.fillStyle='#fff0a0';g.fill()}}}]};
+
 const THEMES_DARK=Object.fromEntries(Object.entries(THEMES_NORWAY).map(([k,v])=>[k,darkTheme(v)]));
 
 const STYLES={

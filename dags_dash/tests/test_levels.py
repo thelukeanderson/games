@@ -16,17 +16,17 @@ class Campaign(unittest.TestCase):
 
     def test_every_campaign_level_has_a_file_and_no_stray_files_exist(self):
         files = {f[:-4] for f in os.listdir(paths.LEVELS) if f.endswith('.txt')}
-        self.assertEqual(files, set(campaign.ORDER))
+        self.assertEqual(files, set(campaign.LEVELS))
 
     def test_levels_use_their_worlds_theme_and_are_named_after_their_file(self):
-        for lid in campaign.ORDER:
+        for lid in campaign.LEVELS:
             L = level_mod.load(lid)
             self.assertEqual(L.theme, campaign.world_of(lid).theme, lid)
             self.assertEqual(L.name, lid)
             self.assertEqual(bool(L.boss), campaign.is_boss(lid), lid)
 
     def test_every_level_passes_the_level_checks(self):
-        for lid in campaign.ORDER:
+        for lid in campaign.LEVELS:
             self.assertEqual(levelcheck.problems(level_mod.load(lid)), [], lid)
 
     def test_levels_open_in_order(self):
