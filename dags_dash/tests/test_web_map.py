@@ -16,7 +16,7 @@ def mittens(n):
 
 class Web(unittest.TestCase):
     def test_every_stop_has_its_place_and_at_most_four_roads(self):
-        stops = set(campaign.LEVELS) | set(campaign.HOUSES) | set(campaign.VILLAGES)
+        stops = set(campaign.LEVELS) | set(campaign.HOUSES) | set(campaign.VILLAGES) | {campaign.CABIN}
         self.assertEqual(set(campaign.SPOTS), stops)
         for s in stops:
             self.assertTrue(1 <= len(campaign.linked(s)) <= 4, s)

@@ -142,7 +142,7 @@ class Press(Body):
 
 
 class World:
-    def __init__(self, level, run=None, from_checkpoint=False, mittens_known=(), mittens_taken=(), hard=False):
+    def __init__(self, level, run=None, from_checkpoint=False, mittens_known=(), mittens_taken=(), hard=False, easy=False):
         self.L = level
         self.rows = self.harden([list(r) for r in level.rows]) if hard else [list(r) for r in level.rows]
         self.run = run if run is not None else {'lives': 3, 'gems': 0, 'score': 0, 'size': 0}
@@ -151,6 +151,9 @@ class World:
         self.state = 'play'     # play | dying | flag | won (boss beaten) ; then result is set
         self.result = None      # 'died', 'cleared', 'warp' or 'secret' once the level is over
         self.hard = hard        # the second round: faster enemies, fewer power-ups, less time
+        self.easy = easy        # the relaxed way to play: no clock, and gentler giants
+        self.drain = 0.0        # rows of water the Kraken has drunk
+        self.pull = 0.0         # how it drags Dag towards its mouth
         self.pace = HARD_PACE if hard else 1.0
         self.time = max(10, round(level.time * 0.75 / 10) * 10) if hard and level.time > 10 else level.time
         self.checkpoint = from_checkpoint
@@ -210,6 +213,9 @@ class World:
         self.mitten_count = mi      # in the whole level, main map and room together
         if self.boss and hard:
             self.boss.hp_max += 2
+            self.boss.hp = self.boss.hp_max
+        if self.boss and easy:      # one stomp less
+            self.boss.hp_max -= 2
             self.boss.hp = self.boss.hp_max
         self.riding = None
         self.gate = False
@@ -759,7 +765,12 @@ class World:
         L = self.L
         if L.water is None:
             return None
-        return (L.water - L.tide * (1 - math.cos(self.frame * TAU / TIDE_TIME)) / 2) * T
+        return (L.water + self.drain - L.tide * (1 - math.cos(self.frame * TAU / TIDE_TIME)) / 2) * T
+
+    @property
+    def slow(self):
+        """Played the relaxed way, giants and what they throw skip every fourth frame."""
+        return self.easy and self.frame % 4 == 0
 
     def belt(self, e):
         """How far a conveyor belt carries this body this frame, if it stands on one."""
@@ -795,11 +806,9 @@ class World:
     def update_storm(self):
         """Lightning: the air crackles over the spot where Dag is, and a moment later the bolt
         comes down there. Anything solid overhead is shelter."""
-        if not self.L.storm:
-            return
         P = self.P
         if not self.bolt_t:
-            if self.frame % BOLT_EVERY == 0:
+            if self.L.storm and self.frame % BOLT_EVERY == 0:
                 self.bolt_x, self.bolt_t = P.x + P.w / 2, BOLT_WARN + BOLT_LAST
                 self.sfx('crackle')
             return
@@ -917,7 +926,7 @@ class World:
             p.x += self.riding.dx
             p.y += self.riding.dy
         old_vx = p.vx
-        p.vx += self.gust() + self.belt(p) + (self.L.current if wet else 0)
+        p.vx += self.gust() + self.belt(p) + self.pull + (self.L.current if wet else 0)
         p.x += p.vx
         if self.collide_x(p):
             old_vx = 0
@@ -1968,6 +1977,8 @@ class World:
         P.vx = P.vy = 0
         P.x = self.L.flag * T + 8 - P.w
         P.face = 1
+        if self.easy:
+            self.time = 0       # no clock, so nothing left on it to count
         d = self.time % 10
         self.fireworks = d if d in (1, 3, 6) else 0     # the clock's last digit: a secret reward
         h = 12 * T - (P.y + P.h)
@@ -2039,9 +2050,11 @@ class World:
 
     def boss_beaten(self):
         self.state = 'won'
+        self.pull = 0.0
+        self.bolt_t = 0
         self.P.climb = False
         self.won_t = 200
-        self.hazards = [h for h in self.hazards if h.kind == 'icicle' and h.state == 'hang']
+        self.hazards = [h for h in self.hazards if h.kind == 'press' or h.kind == 'icicle' and h.state == 'hang']
         self.add_score(5000, self.boss.x, self.boss.y)
 
     # ---------- one frame ----------
@@ -2050,7 +2063,7 @@ class World:
         if self.shake > 0:
             self.shake -= 1
         if self.state == 'play':
-            if self.frame % 24 == 0:
+            if self.frame % 24 == 0 and not self.easy:
                 self.time -= 1
                 if self.time <= HURRY and not self.hurry:
                     self.hurry = True

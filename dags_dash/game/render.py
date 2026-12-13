@@ -73,6 +73,20 @@ class Renderer:
         self._rot = {}
         self.ox = self.oy = 0
         self.life_icon = None
+        self.outfit = ''
+
+    def dress(self, outfit):
+        """What Dag has on from now on (an outfits.py id). The frost crystal's clothes stay as they
+        are: they show what he can do."""
+        if outfit != self.outfit:
+            self.outfit = outfit
+            self.life_icon = None
+
+    def dressed(self, name):
+        """A sprite's name with Dag's outfit on, if it is one of Dag."""
+        if self.outfit and name.startswith(('hero_small_', 'hero_big_', 'hero_card_')):
+            return self.outfit + '_' + name
+        return name
 
     def restyle(self):
         """Redraw what depends on the look's colours."""
@@ -112,6 +126,7 @@ class Renderer:
 
     def sprite(self, surf, name, i, x, y, flip_x=False, flip_y=False, alpha=None):
         """Draw a sprite frame with its anchor at screen position (x, y) in game units."""
+        name = self.dressed(name)
         img, ax, ay = self.A.sprite(name).get(i, flip_x, flip_y)
         if alpha is not None:
             img.set_alpha(alpha)
@@ -126,6 +141,7 @@ class Renderer:
         if not k:
             self.sprite(surf, name, i, x, y, flip_x)
             return
+        name = self.dressed(name)
         key = (name, i % self.A.sprite(name).n, flip_x, k)
         got = self._squashed.get(key)
         if got is None:
@@ -142,6 +158,7 @@ class Renderer:
         """A sprite standing at (x, y) and h tall, leaned deg degrees to the right (below 0: left)
         about its middle."""
         deg = round(deg / 5) * 5
+        name = self.dressed(name)
         key = (name, i % self.A.sprite(name).n, flip_x, h, deg)
         got = self._tilted.get(key)
         if got is None:
@@ -671,6 +688,12 @@ class Renderer:
                 for lx, ly in h.lights():
                     self.sprite(surf, 'wisp', frame_of(k * 0.25 + lx, 4), lx - cam, ly)
                 continue
+            if kind == 'tentacle':
+                if h.h > 1:
+                    surf.set_clip((0, 0, surf.get_width(), self.px(13 * T + 2) + self.oy))
+                    self.sprite(surf, 'tentacle', frame_of(h.t / 5, 8), x, 13 * T + h.TALL - h.h)
+                    surf.set_clip(None)
+                continue
             if kind == 'icicle':
                 jig = math.sin(k * 1.7) * 0.8 if h.state == 'shake' else 0
                 self.sprite(surf, 'icicle_cave' if theme in ('cave', 'night', 'moon', 'work', 'deep') else 'icicle_snow', 0, x + jig, h.y)
@@ -685,6 +708,8 @@ class Renderer:
                 self.sprite(surf, 'shard', h.t // 3, x, h.y + h.h / 2)
             elif kind == 'log':
                 self.sprite(surf, 'log', frame_of(-h.x / 6, 8), x, h.y + h.h)
+            elif kind == 'gear':
+                self.sprite(surf, 'gear', frame_of(h.x / 2.5, 8), x, h.y + h.h, h.vx < 0)
             elif kind == 'snowball':
                 self.sprite(surf, 'snowball', frame_of(h.x / 5, 6), x, h.y + h.h)
             elif kind.startswith('wave'):
@@ -780,7 +805,7 @@ class Renderer:
         R = self.R
         top = w.surface()
         right = W if not w.L.shore else min(W, w.L.shore * T - cam)
-        if right <= 0:
+        if right <= 0 or w.drain and top > 13 * T - 4:      # the Kraken has drunk it all
             return
         if self._water is None:
             self._water = pygame.Surface((W * R, H * R), pygame.SRCALPHA)
@@ -869,7 +894,7 @@ class Renderer:
         self.sprite(surf, 'gem', frame_of(k * 0.06, 12), 84, 18)
         self.text(surf, '×' + str(run['gems']).rjust(2, '0'), 92, 12, size=11)
         if self.life_icon is None:
-            img, ax, ay = self.A.sprite('hero_small_stand').get(0)
+            img, ax, ay = self.A.sprite(self.dressed('hero_small_stand')).get(0)
             self.life_icon = (pygame.transform.smoothscale(img, (round(img.get_width() * 0.8), round(img.get_height() * 0.8))),
                               round(ax * 0.8), round(ay * 0.8))
         icon, ax, ay = self.life_icon
@@ -886,7 +911,7 @@ class Renderer:
         self.lunchbox(surf, 300, 17.5, run.get('reserve', 0))
         self.text(surf, 'TIME', 260, 7, lab, size=6.5)
         low = (w.time < 60 or (w.hurry and w.start_time > 100)) and k % 30 < 15
-        self.text(surf, str(w.time).rjust(3, '0'), 260, 15, (255, 122, 112) if low else (255, 255, 255), size=10)
+        self.text(surf, '--' if w.easy else str(w.time).rjust(3, '0'), 260, 15, (255, 122, 112) if low else (255, 255, 255), size=10)
         if w.switch_t and (w.switch_t > 180 or k % 20 < 14):
             # how long the troll switch's spell has left
             x, y = self.px(W / 2 - 40), self.px(36)

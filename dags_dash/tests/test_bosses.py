@@ -5,7 +5,7 @@ from tests.helpers import Body, T, inp, run, world
 from game import bosses, campaign, level as level_mod
 from game.world import World
 
-BOSS_LEVELS = [w.boss for w in campaign.WORLDS]
+BOSS_LEVELS = campaign.GIANTS
 
 
 def enter_arena(lid):
@@ -16,6 +16,12 @@ def enter_arena(lid):
     w.cam = w.L.arena * T - 1        # Dag was put here, so bring the camera along too
     w.step(inp())
     return w
+
+
+def lead(w, n):
+    """The Iron Troll only gets under a press if somebody leads it there: run to and fro."""
+    if w.L.boss == 'iron' and w.state == 'play':
+        w.P.x = w.L.arena * T + (30 if n // 400 % 2 else 280)
 
 
 def drop_on_boss(w):
@@ -33,6 +39,8 @@ def fight(lid, frames=30000):
         w.P.inv = 999
         if w.boss.stompable() and w.state == 'play':
             drop_on_boss(w)
+        else:
+            lead(w, n)
         w.step(inp())
         if w.result:
             return w, n
@@ -42,7 +50,7 @@ def fight(lid, frames=30000):
 class Bosses(unittest.TestCase):
     def test_every_world_ends_with_its_boss(self):
         kinds = [level_mod.load(lid).boss for lid in BOSS_LEVELS]
-        self.assertEqual(kinds, ['moose', 'mole', 'eagle', 'troll', 'king'])
+        self.assertEqual(kinds, ['moose', 'mole', 'eagle', 'troll', 'king', 'kraken', 'draug', 'wolf', 'iron'])
         for lid in BOSS_LEVELS:
             w = world(level_mod.load(lid))
             self.assertIsInstance(w.boss, bosses.Boss, lid)
@@ -96,8 +104,9 @@ class Bosses(unittest.TestCase):
         for lid in BOSS_LEVELS:
             w = enter_arena(lid)
             seen = False
-            for _ in range(1500):
+            for n in range(1500):
                 w.P.inv = 999
+                lead(w, n)
                 w.step(inp())
                 if w.boss.stompable():
                     seen = True

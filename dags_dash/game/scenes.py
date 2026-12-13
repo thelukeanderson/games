@@ -9,7 +9,7 @@ import random
 
 import pygame
 
-from . import campaign, lessons, level as level_mod, looks, saves
+from . import campaign, lessons, level as level_mod, looks, saves, story
 from .looks import UI
 from .consts import H, MAX_SCALE, T, W
 from .render import frame_of
@@ -67,6 +67,9 @@ class TitleScene(Scene):
 
 
 # ---------------------------------------------------------------- save slots
+RELAXED = ['Five lives, no clock and gentler giants,', 'and a road past any level that will not let you through.']
+
+
 class SlotScene(Scene):
     """Pick one of three save slots. An empty one starts a new game; a used one can be
     played or deleted."""
@@ -88,7 +91,7 @@ class SlotScene(Scene):
             elif c.confirm():
                 self.sfx('menu_ok')
                 if self.slots[self.sel] is None:
-                    self.start(saves.new_slot())
+                    self.mode, self.opt = 'new', 0
                 else:
                     self.mode, self.opt = 'slot', 0
             elif c.back():
@@ -102,7 +105,10 @@ class SlotScene(Scene):
                 self.sfx('menu_back')
                 self.mode = 'pick'
             elif c.confirm():
-                if self.mode == 'slot':
+                if self.mode == 'new':
+                    self.sfx('menu_ok')
+                    self.start(saves.new_slot(easy=self.opt == 1), new=True)
+                elif self.mode == 'slot':
                     if self.opt == 0:
                         self.sfx('menu_ok')
                         self.start(self.slots[self.sel])
@@ -116,12 +122,15 @@ class SlotScene(Scene):
                         self.sfx('break')
                     self.mode = 'pick'
 
-    def start(self, slot):
+    def start(self, slot, new=False):
         g = self.game
         g.slot_i = self.sel
         g.slot = slot
         g.save_slot()
-        g.replace(MapScene(g))
+        if new:
+            g.replace(story.StoryScene(g, story.OPENING, lambda: MapScene(g), 'title'))
+        else:
+            g.replace(MapScene(g))
 
     def draw(self, surf):
         self.backdrop(surf)
@@ -142,19 +151,22 @@ class SlotScene(Scene):
                 w = campaign.world_of(s['at'])
                 done = len(s['cleared'])
                 r.text(surf, f'WORLD {w.num}  {w.name.upper()}', 50, y + 20, (255, 255, 255), size=9)
-                rnd = '    ROUND 2' if s['round'] == 2 else ''
+                rnd = ('    ROUND 2' if s['round'] == 2 else '') + ('    RELAXED' if s['easy'] else '')
                 r.text(surf, f'{done}/{len(campaign.LEVELS)} CLEARED    LIVES {s["lives"]}{rnd}', 50, y + 32, UI.DIM, size=7)
                 if s['won']:
                     r.sprite(surf, 'star', frame_of(self.game.frame * 0.15, 8), 218, y + 30)
                 r.sprite(surf, 'mitten', 0, 238, y + 26)
                 r.text(surf, f'{saves.mitten_count(s)}', 248, y + 20, (255, 255, 255), size=10)
             if on and self.mode != 'pick':
-                opts = ('PLAY', 'DELETE') if self.mode == 'slot' else ('KEEP IT', 'YES, DELETE')
+                opts = ('NORMAL', 'RELAXED') if self.mode == 'new' else ('PLAY', 'DELETE') if self.mode == 'slot' else ('KEEP IT', 'YES, DELETE')
                 for j, o in enumerate(opts):
                     sel = j == self.opt
-                    col = (UI.RED if j == 1 else UI.GOLD) if sel else UI.GREY
+                    col = (UI.RED if j == 1 and self.mode != 'new' else UI.GOLD) if sel else UI.GREY
                     r.text(surf, ('› ' + o) if sel else o, 182 if j == 0 else 236, y + 6, col, 'center', 7.5)
-        r.text(surf, 'A CHOOSE    B BACK', W / 2, 214, UI.GREY, 'center', 7)
+        if self.mode == 'new':
+            for i, line in enumerate(RELAXED if self.opt else ['Three lives, a clock, and giants at their full strength.']):
+                r.text(surf, line, W / 2, 204 + i * 10, (255, 255, 255), 'center', 7.5)
+        r.text(surf, 'A CHOOSE    B BACK', W / 2, 227, UI.GREY, 'center', 7)
 
 
 # ---------------------------------------------------------------- the storehouse
@@ -326,9 +338,9 @@ class PlayScene(Scene):
         self.carried = saves.carried(slot)
         if slot['blessed'] and slot['size'] == 0:
             slot['size'] = 1        # Soria Moria's gift: he starts every level big
-        self.begin(World(L, slot, from_checkpoint, slot['mittens'].get(L.id, []), taken, hard=slot['round'] == 2))
+        self.begin(World(L, slot, from_checkpoint, slot['mittens'].get(L.id, []), taken, hard=slot['round'] == 2, easy=slot['easy']))
         self.teaching = Teaching(self)
-        game.log.note('level', level=L.id, checkpoint=bool(from_checkpoint), round=slot['round'])
+        game.log.note('level', level=L.id, checkpoint=bool(from_checkpoint), round=slot['round'], easy=slot['easy'])
 
     def begin(self, world):
         self.world = world
@@ -480,15 +492,19 @@ class PlayScene(Scene):
     def died(self):
         g = self.game
         slot = g.slot
-        slot['lives'] -= 1
+        lid, w = self.L.id, self.world
+        hand = saves.fell(slot, lid)
         if slot['lives'] <= 0:
             saves.game_over(slot)
-            g.log.note('game_over', level=self.L.id)
+            g.log.note('game_over', level=lid)
             g.save_slot()
-            g.replace(GameOverScene(g))
-        else:
-            g.save_slot()
-            g.replace(CardScene(g, self.L.id, self.world.checkpoint, sorted(self.world.mittens_found), 110))
+            g.replace(GameOverScene(g, (lambda: HelpScene(g, lid, lambda: MapScene(g))) if hand else None))
+            return
+        g.save_slot()
+
+        def again():
+            return CardScene(g, lid, w.checkpoint, sorted(w.mittens_found), 110)
+        g.replace(HelpScene(g, lid, again) if hand else again())
 
     def cleared(self):
         self.done()
@@ -498,10 +514,14 @@ class PlayScene(Scene):
         first = saves.record_clear(slot, lid, self.world.level_score, sorted(self.world.mittens_found))
         slot['at'] = lid
         g.save_slot()
-        if lid == campaign.ORDER[-1]:
+        if lid == campaign.KING:
             saves.record_win(slot)
             g.save_slot()
-            g.replace(EndingScene(g))
+            g.replace(story.finale(g))
+        elif lid in story.GIANTS and lid not in slot['told']:
+            slot['told'].append(lid)
+            g.save_slot()
+            g.replace(story.StoryScene(g, story.after_giant(lid), lambda: MapScene(g, lid, first)))
         elif lid == campaign.SORIA.levels[-1] and first:
             g.replace(SoriaScene(g))
         else:
@@ -622,6 +642,17 @@ class OptionsScene(Scene):
                                        + ('  (on leaving)' if s['scale'] != game.scale else '')),
                                 lambda: "BESTEFAR'S LESSONS   " + ('ON' if s['tips'] else 'OFF'),
                                 'SET UP CONTROLLER', 'BACK'])
+        # how hard the journey is belongs to the save, so it is only here when a level is paused
+        below = game.scenes[-1] if game.scenes else None
+        self.play = below.play if isinstance(below, PauseScene) and below.play.teaching else None
+        if self.play:
+            self.menu.items.insert(self.EASY, Choice('DIFFICULTY', self.difficulty))
+
+    EASY = 6
+
+    def difficulty(self):
+        easy = self.game.slot['easy']
+        return ('RELAXED' if easy else 'NORMAL') + ('  (from the next try)' if easy != self.play.world.easy else '')
 
     def enter(self):
         # music to hear the MUSIC level by: the pause menu stops the level's song, so play it
@@ -658,6 +689,12 @@ class OptionsScene(Scene):
         if c.back():
             self.leave()
             return
+        if self.play and sel >= self.EASY:          # the items after it have moved down one
+            if sel == self.EASY and (d or c.confirm()):
+                self.game.slot['easy'] = not self.game.slot['easy']
+                self.sfx('menu_move')
+                return
+            sel = sel - 1 if sel > self.EASY else None
         if self.menu.update() or (d and sel in (2, 5)):
             if sel == 2:
                 self.game.toggle_fullscreen()
@@ -688,7 +725,7 @@ class OptionsScene(Scene):
     def draw(self, surf):
         self.backdrop(surf)
         self.r.text(surf, 'OPTIONS', W / 2, 24, UI.GOLD, 'center', 16)
-        self.menu.draw(surf, 54, 18, 10)
+        self.menu.draw(surf, 54, 17 if self.play else 18, 10)
         self.r.text(surf, 'UP / DOWN CHOOSE    LEFT / RIGHT CHANGE    B BACK', W / 2, 210, UI.GREY, 'center', 6.5)
 
 
@@ -759,14 +796,63 @@ class PadScene(Scene):
 
 
 # ---------------------------------------------------------------- game over and the end
+class HelpScene(Scene):
+    """After many falls in one level, the game offers a hand: the relaxed way to play or, for someone
+    who plays that way already, a road past the level. then() makes the scene to go on with."""
+
+    def __init__(self, game, level_id, then):
+        super().__init__(game)
+        self.level_id, self.then = level_id, then
+        self.easy = game.slot['easy']
+        self.menu = Menu(self, ['KEEP TRYING', 'GO PAST IT' if self.easy else 'PLAY RELAXED'])
+
+    def enter(self):
+        self.game.audio.music('map')
+
+    def update(self):
+        super().update()
+        if self.t < 20:         # he may still be hammering the buttons
+            return
+        g = self.game
+        chose = self.menu.update()
+        if self.c.back() or (chose and self.menu.sel == 0):
+            g.replace(self.then())
+        elif chose:
+            g.log.note('help', level=self.level_id, took='skip' if self.easy else 'easy')
+            if self.easy:
+                saves.skip(g.slot, self.level_id)
+                g.save_slot()
+                g.replace(MapScene(g, self.level_id, True))
+            else:
+                saves.set_easy(g.slot, True)
+                g.save_slot()
+                g.replace(self.then())
+
+    def draw(self, surf):
+        self.backdrop(surf)
+        r = self.r
+        r.sprite(surf, 'bestefar', int(self.game.frame * 0.05), W / 2 + 22, 84, True)
+        r.sprite(surf, 'hero_card_stand', self.game.frame // 6, W / 2 - 18, 84)
+        r.text(surf, f'{campaign.title(self.level_id)} IS A HARD ONE!', W / 2, 96, UI.GOLD, 'center', 14)
+        lines = (['"There is another road," says Bestefar.', 'The way on opens, and you can come back for this one any time.'] if self.easy else
+                 ['"No shame in an easier road," says Bestefar.', *RELAXED, 'You can change back in Options, from the pause menu.'])
+        for i, line in enumerate(lines):
+            r.text(surf, line, W / 2, 120 + i * 12, (255, 255, 255) if i else UI.SOFT, 'center', 8)
+        self.menu.draw(surf, 182, 18, 11)
+
+
 class GameOverScene(Scene):
+    def __init__(self, game, then=None):
+        super().__init__(game)
+        self.then = then or (lambda: MapScene(game))
+
     def enter(self):
         self.game.audio.music(None)
 
     def update(self):
         super().update()
         if self.t > 40 and (self.c.confirm() or self.c.back()):
-            self.game.replace(MapScene(self.game))
+            self.game.replace(self.then())
 
     def draw(self, surf):
         self.backdrop(surf)

@@ -199,6 +199,19 @@ SONGS = {
     'boss_troll': dict(style='stomp', step=0.16, chords='Em Em Em D/Em Em B Em B', mel=
                        '52 . 52 . 55 . 58 57 | 52 . 52 . 50 . 47 . | 52 . 52 . 55 . 59 58 | 57 55 54 50 52 - - . |'
                        '64 . 67 . 70 69 67 64 | 63 . 66 . 69 67 66 63 | 64 67 71 70 69 67 66 64 | 59 . 63 . 66 . 71 .'),
+    'boss_kraken': dict(style='stomp', step=0.17, chords='Dm Dm Bb A Dm Gm Bb/A Dm', mel=
+                        '50 . 53 . 57 56 53 . | 50 . 53 . 57 60 58 57 | 58 . 57 55 53 . 50 . | 49 . 52 . 57 - - . |'
+                        '62 - 61 62 65 . 62 . | 67 - 65 62 58 . 55 . | 58 60 62 65 64 61 57 52 | 50 . 57 . 62 - - .'),
+    # a shanty, for a drowned sailor
+    'boss_draug': dict(style='waltz', step=0.13, chords='Am G Am E Am G F/E Am', mel=
+                       '69 - 69 72 71 69 | 67 - 71 74 - . | 69 - 69 72 71 69 | 68 - 71 76 - . |'
+                       '76 - 76 77 76 74 | 74 - 71 67 - . | 69 72 76 74 71 68 | 69 - - 69 - .'),
+    'boss_wolf': dict(style='drive', step=0.155, chords='F#m E D C# F#m A D/C# F#m', mel=
+                      '66 - 73 - 78 - - 76 | 76 - 71 . 68 - - . | 69 - 74 - 78 - 76 74 | 73 - 77 - 80 - - . |'
+                      '78 81 80 78 73 . 69 . | 76 . 73 . 69 - 71 73 | 74 73 71 69 68 71 73 77 | 78 - 73 - 66 - - .'),
+    'boss_iron': dict(style='works', step=0.135, chords='Em Em C B Em G Am/B Em', mel=
+                      '64 64 . 67 64 . 59 . | 64 64 . 67 71 . 70 . | 72 72 . 67 64 . 60 . | 59 63 66 . 71 . . . |'
+                      '76 . 74 71 67 . 64 . | 74 . 71 67 62 . 67 . | 69 72 76 72 71 66 63 59 | 64 . 64 . 52 . . .'),
     # the last boss fights to Grieg's 'In the Hall of the Mountain King' (1875, public domain)
     'final': dict(style='stomp', step=0.13, chords='Bm C#/C Bm D F#m G#/G F#m A', mel=
                   '59 61 62 64 66 62 66 . | 65 61 65 . 64 60 64 . | 59 61 62 64 66 62 66 71 | 69 66 62 66 69 - - . |'
@@ -352,7 +365,7 @@ def render_song(song, quick=1.0):
     return band
 
 
-BOSS_SONGS = ('boss_moose', 'boss_mole', 'boss_eagle', 'boss_troll', 'final')
+BOSS_SONGS = ('boss_moose', 'boss_mole', 'boss_eagle', 'boss_troll', 'final', 'boss_kraken', 'boss_draug', 'boss_wolf', 'boss_iron')
 HURRY_SONGS = ('meadow', 'cave', 'dusk', 'night', 'snow', 'gold', 'deep', 'storm', 'moon', 'work', 'underwater') + BOSS_SONGS
 
 

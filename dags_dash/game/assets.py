@@ -112,6 +112,8 @@ class Assets:
 
     def preload(self):
         for name in list(self.manifest['sprites']) + list(self.style['sprites']):
+            if '_hero_' in name:
+                continue            # Dag's outfits are loaded when he puts one on
             self.sprite(name)
         for theme in self.themes:
             self.tiles(theme)

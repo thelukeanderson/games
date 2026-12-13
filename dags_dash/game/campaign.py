@@ -31,12 +31,12 @@ WORLDS = [
 ]
 # the secret world: the golden castle of the fairy tale, east of the sun and west of the moon
 SORIA = World(6, 'Soria Moria', 'The Golden Castle', 'gold', ['6-1', '6-2', '6-3'], None, None)
-# the outer realms: no giant, but a force of nature (or of trolls) in each
+# the outer realms: a force of nature (or of trolls) in each, and a giant who lives by it
 REALMS = [
-    World(7, 'The Deep Fjord', 'Fjorddypet', 'deep', ['7-1', '7-2', '7-3'], None, None),
-    World(8, 'The Storm Isles', 'Stormøyene', 'storm', ['8-1', '8-2', '8-3'], None, None),
-    World(9, 'Moon Mountain', 'Månefjellet', 'moon', ['9-1', '9-2', '9-3'], None, None),
-    World(10, 'The Troll Workshop', 'Trollverkstedet', 'work', ['10-1', '10-2', '10-3'], None, None),
+    World(7, 'The Deep Fjord', 'Fjorddypet', 'deep', ['7-1', '7-2', '7-3'], '7-B', 'the Kraken'),
+    World(8, 'The Storm Isles', 'Stormøyene', 'storm', ['8-1', '8-2', '8-3'], '8-B', 'the Draug'),
+    World(9, 'Moon Mountain', 'Månefjellet', 'moon', ['9-1', '9-2', '9-3'], '9-B', 'Hati the Moon Wolf'),
+    World(10, 'The Troll Workshop', 'Trollverkstedet', 'work', ['10-1', '10-2', '10-3'], '10-B', 'the Iron Troll'),
 ]
 ALL_WORLDS = WORLDS + [SORIA] + REALMS
 ORDER = [lid for w in WORLDS for lid in w.levels + [w.boss]]        # the five giants' worlds
@@ -46,10 +46,12 @@ SECRETS = {
     '3-S': Secret('3-1', '3-4'),
     '4-S': Secret('4-1', '4-4'),
 }
-LEVELS = ORDER + SORIA.levels + [lid for w in REALMS for lid in w.levels] + list(SECRETS)     # every level there is
+LEVELS = ORDER + SORIA.levels + [lid for w in REALMS for lid in w.levels + [w.boss]] + list(SECRETS)     # every level there is
+GIANTS = [w.boss for w in ALL_WORLDS if w.boss]         # every giant, the King among them
 HOUSES = {f'{w.num}-H': w.levels[1] for w in WORLDS}    # each storehouse, and the level it stands by
 VILLAGES = {'1-V': '1-B', '3-V': '3-B', '4-V': '4-B'}   # each village, and the boss it lies beyond
 VILLAGE_NAMES = {'1-V': 'CURLING VILLAGE', '3-V': 'SKI JUMP VILLAGE', '4-V': 'BIATHLON VILLAGE'}
+CABIN = '1-D'                                           # Bestefar's cabin: the mittens, and Dag's wardrobe
 TUNNELS = {'1-2': '3-1', '2-1': '4-1'}                  # where each level's troll tunnel comes out
 GATES = {'6-1': 20, '6-2': 35, '6-3': 50}               # mittens needed to open each gate
 KING = ORDER[-1]
@@ -81,6 +83,10 @@ ROADS = """
 4-3 10-2
 10-1 10-2 10-3 5-3
 10-1 10-3
+7-3 7-B
+8-3 8-B
+9-3 9-B
+10-3 10-B
 5-1 5-2 5-4 5-B
 5-1 5-3 5-4
 """
@@ -90,7 +96,7 @@ CELLS = {6: (0, 0), 8: (1, 0), 9: (2, 0), 1: (0, 1), 3: (1, 1), 4: (2, 1), 5: (3
 MAP_COLS, MAP_ROWS = 4, 3
 SPOTS = {
     '1-1': (44, 150), '1-2': (116, 172), '1-3': (116, 112), '1-4': (196, 150), '1-B': (272, 130), '1-S': (200, 84),
-    '1-H': (96, 212), '1-V': (272, 196),
+    '1-H': (96, 212), '1-V': (272, 196), '1-D': (146, 74),
     '2-1': (44, 140), '2-2': (120, 120), '2-3': (112, 190), '2-4': (200, 150), '2-B': (270, 130), '2-S': (196, 206),
     '2-H': (120, 82),
     '3-1': (44, 140), '3-2': (112, 160), '3-3': (176, 190), '3-4': (206, 130), '3-B': (276, 140), '3-S': (112, 84),
@@ -99,10 +105,10 @@ SPOTS = {
     '4-H': (70, 208), '4-V': (280, 202),
     '5-1': (44, 140), '5-2': (120, 96), '5-3': (120, 186), '5-4': (200, 140), '5-B': (276, 136), '5-H': (126, 140),
     '6-1': (56, 176), '6-2': (140, 124), '6-3': (250, 110),
-    '7-1': (190, 106), '7-2': (80, 150), '7-3': (240, 190),
-    '8-1': (150, 190), '8-2': (70, 122), '8-3': (230, 126),
-    '9-1': (80, 170), '9-2': (170, 104), '9-3': (260, 166),
-    '10-1': (50, 130), '10-2': (168, 96), '10-3': (240, 180),
+    '7-1': (190, 106), '7-2': (80, 150), '7-3': (240, 190), '7-B': (150, 208),
+    '8-1': (150, 190), '8-2': (70, 122), '8-3': (230, 126), '8-B': (196, 70),
+    '9-1': (80, 170), '9-2': (170, 104), '9-3': (260, 166), '9-B': (180, 200),
+    '10-1': (50, 130), '10-2': (168, 96), '10-3': (240, 180), '10-B': (150, 204),
 }
 
 
@@ -138,6 +144,7 @@ def _links():
         join(lid, h)
     for a, b in TUNNELS.items():
         join(a, b)
+    join('1-3', CABIN)
     return out
 
 
@@ -158,7 +165,7 @@ def unlocked(cleared, level_id, opened=(), mittens=0):
     gates want mittens too, and the King wants two other giants beaten."""
     if level_id == ORDER[0] or level_id in cleared:
         return True
-    if level_id == KING and sum(w.boss in cleared for w in WORLDS if w.boss != KING) < BOSSES_NEEDED:
+    if level_id == KING and sum(b in cleared for b in GIANTS if b != KING) < BOSSES_NEEDED:
         return False
     if mittens < GATES.get(level_id, 0):
         return False
@@ -188,6 +195,8 @@ def is_open(slot, stop):
         return HOUSES[stop] in slot['cleared']
     if stop in VILLAGES:
         return VILLAGES[stop] in slot['cleared']
+    if stop == CABIN:
+        stop = '1-3'            # it stands right by it
     return unlocked(slot['cleared'], stop, slot['opened'], mitten_count(slot))
 
 
@@ -241,7 +250,7 @@ def suggest(slot, at):
             if to not in ways:
                 ways[to] = ways[stop] + [to]
                 todo.append(to)
-    left = [s for s in todo if s not in slot['cleared'] and s not in HOUSES and s not in VILLAGES]
+    left = [s for s in todo if s in LEVELS and s not in slot['cleared']]
     if not left:
         return None
     best = min(left, key=lambda s: len(ways[s]) + 3 * danger(s))     # the first found wins a draw
@@ -261,6 +270,8 @@ def title(level_id):
         return 'STABBUR'
     if level_id in VILLAGES:
         return VILLAGE_NAMES[level_id]
+    if level_id == CABIN:
+        return "BESTEFAR'S CABIN"
     if level_id in SECRETS:
         return 'SECRET ' + level_id
     if is_boss(level_id):

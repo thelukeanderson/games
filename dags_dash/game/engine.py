@@ -10,7 +10,7 @@ import time
 
 import pygame
 
-from . import looks, playlog, saves, settings as settings_mod
+from . import looks, outfits, playlog, saves, settings as settings_mod
 from .assets import Assets
 from .audio import Audio
 from .consts import H, MAX_SCALE, STEP_MS, W
@@ -184,6 +184,7 @@ class Game:
         self.frame += 1
 
     def draw(self):
+        self.renderer.dress(outfits.wearing(self.slot))
         self.scene.draw(self.screen)
         self.draw_fade()
         if self.saved_t and not self.save_failed:

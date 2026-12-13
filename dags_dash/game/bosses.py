@@ -1,4 +1,4 @@
-"""The five bosses, one at the end of each world, and the things they throw.
+"""The nine giants, one at the end of every realm but Soria Moria, and the things they throw.
 
 Every boss waits until the camera has stopped at its arena, shows its name, then runs a
 simple pattern of states. Each pattern has a moment where the boss is open to attack
@@ -8,7 +8,7 @@ a kicked shell does 1. A hit makes it flash and briefly shrug off further hits.
 import math
 
 from .consts import H, T
-from .world import Body
+from .world import BOLT_LAST, BOLT_WARN, Body
 
 
 def sign(v):
@@ -23,6 +23,8 @@ class Projectile(Body):
         self.vx, self.vy = vx, vy
 
     def update(self, world):
+        if world.slow:
+            return
         self.t += 1
         self.vy = min(self.vy + self.grav, 6)
         self.x += self.vx
@@ -118,8 +120,9 @@ class Boss(Body):
                 world.events.append(('banner', self.name))
                 world.sfx('roar')
             return
-        self.t -= 1
-        self.think(world)
+        if not world.slow:
+            self.t -= 1
+            self.think(world)
         if world.state == 'play' and self.shown and world.P.overlaps(self):
             self.touch(world)
 
@@ -523,7 +526,359 @@ class MountainKing(ForestTroll):
             self.vx = max(-3, min(3, (world.P.x - self.x) / 45))
 
 
-BOSSES = {'moose': Moose, 'mole': GlimmerMole, 'eagle': SeaEagle, 'troll': ForestTroll, 'king': MountainKing}
+class Tentacle(Body):
+    """One of the Kraken's arms: the sand bubbles where it will come up, then it shoots out of the
+    floor, stands a while and sinks back."""
+    WARN, UP, STAY, DOWN = 58, 8, 30, 20
+    TALL = 78
+
+    def __init__(self, x):
+        super().__init__(x - 6, 13 * T, 12, 0, kind='tentacle', t=0)
+
+    @property
+    def out(self):
+        """How far out it is, from 0 to 1."""
+        t = self.t - self.WARN
+        if t <= 0:
+            return 0.0
+        if t <= self.UP:
+            return t / self.UP
+        return max(0.0, min(1.0, 1 - (t - self.UP - self.STAY) / self.DOWN))
+
+    def update(self, world):
+        self.t += 1
+        if self.t == self.WARN:
+            world.sfx('swoop')
+        self.h = self.TALL * self.out
+        self.y = 13 * T - self.h
+        if self.t < self.WARN and self.t % 6 == 0:
+            world.parts.append(Body(self.x + world.rand.uniform(0, 12), 13 * T - 4, 0, 0, k='bubble', vx=0.0, vy=-0.6, t=40))
+        if self.t > self.WARN + self.UP + self.STAY + self.DOWN:
+            self.dead = True
+
+    def touch(self, world):
+        if self.h > 8:
+            world.hurt()
+
+
+class Kraken(Boss):
+    """The Deep Fjord: the Kraken. Its arms shoot up through the sand under Dag. Then it drinks the
+    fjord dry, pulling him towards its mouth, and lies on the bottom, too full to move: the one
+    time Dag has air round him and can stomp it. After that it spits the fjord back out."""
+    name = 'THE KRAKEN'
+    hp_max = 6
+    w, h = 44, 36
+    STOMP = ('full',)
+    SOFT = ('lurk', 'full')
+    SAFE = ('intro', 'full')
+    DEPTH = 74          # how far down it floats
+    DRY = 11            # rows it drinks the water down by: to under the floor
+    DRINK = 110         # frames that takes
+    FULL = 170          # frames it lies there
+    PULL = 0.45
+
+    def think(self, world):
+        fast = self.hp <= self.hp_max // 2
+        a, b = self.arena(world)
+        if self.state == 'intro':
+            self.y += (self.DEPTH - self.y) * 0.04
+            if self.t <= 0:
+                self.state, self.t, self.count = 'lurk', 40, 0
+        elif self.state == 'lurk':
+            self.face_dag(world)
+            target = (a + b) / 2 - self.w / 2 + math.sin(self.anim * 0.012) * 90
+            self.x += max(-1.2, min(1.2, (target - self.x) * 0.03))
+            self.y += (self.DEPTH + math.sin(self.anim * 0.05) * 8 - self.y) * 0.05
+            if self.t <= 0:
+                if self.count < (4 if fast else 3):
+                    self.count += 1
+                    self.t = 80 if fast else 96
+                    x = world.P.x + world.P.w / 2
+                    for dx in (0, 46 * sign((a + b) / 2 - x) or 46) if fast else (0,):
+                        world.hazards.append(Tentacle(max(a + 14, min(b - 14, x + dx))))
+                else:
+                    self.state, self.t = 'drink', self.DRINK
+                    world.sfx('roar')
+        elif self.state == 'drink':
+            self.face_dag(world)
+            k = 1 - max(0, self.t) / self.DRINK
+            world.drain = self.DRY * k
+            self.y = min(13 * T - self.h, max(self.y, world.surface() - 8))      # it goes down with the water
+            world.pull = self.PULL * sign(self.x + self.w / 2 - (world.P.x + world.P.w / 2))
+            if self.t <= 0:
+                world.pull, world.shake = 0.0, 10
+                self.y = 13 * T - self.h
+                self.state, self.t = 'full', self.FULL
+                world.sfx('thud')
+        elif self.state == 'full':
+            if self.t <= 0:
+                self.spit(world)
+        elif self.state == 'spit':
+            # it holds its breath a moment first: whoever just stomped it gets to swim off
+            k = min(1.0, max(0, self.t) / 60)
+            world.drain = self.DRY * k
+            if self.t == 45:
+                cx = self.x + self.w / 2
+                for vx in (-1.8, -0.8, 0.8, 1.8) if fast else (-1.4, 1.4):
+                    world.hazards.append(Projectile('ink', cx - 5 + 9 * vx, self.y - 4, 10, 10, vx=vx, vy=-3.4, grav=0.09))
+                world.sfx('swoop')
+            if self.t < 45:
+                self.y += (self.DEPTH - self.y) * 0.04
+            if self.t <= 0:
+                world.drain = 0.0
+                self.state, self.t, self.count = 'lurk', 60, 0
+
+    def spit(self, world):
+        """Out comes the fjord, and ink with it."""
+        self.state, self.t = 'spit', 110
+        world.sfx('crack')
+
+    def after_hit(self, world):
+        if self.state == 'full':
+            self.spit(world)
+
+    def sprite(self, world):
+        if self.state == 'full':
+            return 'kraken_full', int(self.anim / 4), self.face, False, 0
+        if self.state in ('drink', 'spit'):
+            return 'kraken_drink', int(self.anim / 4), self.face, False, 0
+        return 'kraken_swim', int(self.anim / 7), self.face, self.state == 'defeated', 0
+
+
+class Draug(Boss):
+    """The Storm Isles: the Draug, a drowned sailor in half a boat. He drifts over Dag dropping
+    anchors, then stops to call down lightning on him. The bolt takes whatever is in its way: if
+    Dag was right under the boat, that is the Draug himself."""
+    name = 'THE DRAUG'
+    hp_max = 6
+    w, h = 40, 30
+    STOMP = ('dazed',)
+    SOFT = ('drift', 'call', 'dazed')
+    SAFE = ('intro', 'dazed')
+    SKY = 80            # low enough to show his hat under the bar with his name
+    DRIFT = 210         # frames between calls
+    DAZE = 160
+    PATIENCE = 3        # calls that miss him before he is too tired to keep his boat up
+
+    def think(self, world):
+        P = world.P
+        fast = self.hp <= self.hp_max // 2
+        a, b = self.arena(world)
+        cx = self.x + self.w / 2
+        if self.state == 'intro':
+            self.y += (self.SKY - self.y) * 0.05
+            self.face_dag(world)
+            if self.t <= 0:
+                self.state, self.t = 'drift', self.DRIFT
+                world.events.append(('banner', 'GET THE LIGHTNING TO HIT HIM!'))
+        elif self.state == 'drift':
+            target = P.x + P.w / 2 - self.w / 2 + math.sin(self.anim * 0.025) * 34
+            target = max(a + 4, min(b - 4 - self.w, target))
+            self.vx = max(-1.3, min(1.3, (target - self.x) * 0.03))
+            self.x += self.vx
+            self.y += (self.SKY + math.sin(self.anim * 0.05) * 5 - self.y) * 0.1
+            self.face_dag(world)
+            # the last second is quiet, so that Dag can get under the boat
+            if self.t > 60 and self.t % (45 if fast else 65) == 0:
+                world.hazards.append(Projectile('anchor', cx - 6, self.y + self.h, 12, 14, vx=0.0, vy=0.5, grav=0.16))
+                world.sfx('throw')
+            if self.t <= 0:
+                self.state, self.t = 'call', BOLT_WARN + BOLT_LAST
+                world.bolt_x, world.bolt_t = P.x + P.w / 2, BOLT_WARN + BOLT_LAST
+                world.sfx('crackle')
+        elif self.state == 'call':
+            # bolt_t runs out in step with this state: the strike is its last few frames
+            if 0 < world.bolt_t <= BOLT_LAST and abs(world.bolt_x - cx) < self.w / 2 + 7:
+                self.drop(world)
+            elif self.t <= 0:
+                self.count += 1
+                if self.count >= self.PATIENCE:
+                    self.drop(world)
+                else:
+                    self.state, self.t = 'drift', self.DRIFT - (50 if fast else 0)
+        elif self.state == 'drop':
+            self.vy = min(self.vy + 0.35, 6)
+            self.y += self.vy
+            if self.y + self.h >= 13 * T:
+                self.y, self.vy = 13 * T - self.h, 0.0
+                self.state, self.t = 'dazed', self.DAZE
+                world.shake = 16
+                world.sfx('thud')
+        elif self.state == 'dazed':
+            if self.t <= 0:
+                self.state = 'rise'
+        elif self.state == 'rise':
+            self.y -= 1.8
+            if self.y <= self.SKY:
+                self.state, self.t = 'drift', self.DRIFT - (50 if fast else 0)
+
+    def drop(self, world):
+        self.state, self.vy, self.count = 'drop', 0.0, 0
+        world.sfx('break')
+
+    def after_hit(self, world):
+        if self.state == 'dazed':
+            self.state = 'rise'
+
+    def sprite(self, world):
+        if self.state in ('drop', 'dazed'):
+            return 'draug_dazed', int(self.anim / 4), self.face, False, 0
+        if self.state == 'call':
+            return 'draug_call', int(self.anim / 4), self.face, False, 0
+        return 'draug_fly', int(self.anim / 8), self.face, self.state == 'defeated', 0
+
+
+class MoonWolf(Boss):
+    """Moon Mountain: Hati, the wolf who has chased the moon since the world was made. With so
+    little to hold it down it crosses the whole arena in one slow leap: go under. Then it howls,
+    stones float down from the moon, and it has to get its breath back."""
+    name = 'HATI THE MOON WOLF'
+    hp_max = 6
+    w, h = 42, 28
+    STOMP = ('pant',)
+    SOFT = ('prowl', 'pant')
+    SAFE = ('intro', 'pant')
+    GRAV = 0.1
+    HOWL = 170          # long enough for the stones to be down before it rests
+    PANT = 150
+
+    def think(self, world):
+        fast = self.hp <= self.hp_max // 2
+        P = world.P
+        if self.state == 'intro':
+            self.face_dag(world)
+            self.fall(world)
+            if self.t <= 0:
+                self.state, self.t, self.count = 'prowl', 70, 0
+        elif self.state == 'prowl':
+            self.face_dag(world)
+            self.vx = self.face * 0.5
+            self.fall(world)
+            if self.t <= 0:
+                self.state, self.t, self.vx = 'crouch', 24 if fast else 34, 0.0
+        elif self.state == 'crouch':
+            self.fall(world)
+            if self.t <= 0:
+                self.state = 'leap'
+                self.vy = -4.9
+                # its leap lasts 98 frames: it comes down on the far side of where Dag is now
+                d = P.x + P.w / 2 - (self.x + self.w / 2)
+                self.vx = max(-2.6, min(2.6, (d + 40 * sign(d)) / 98))
+                self.face = sign(self.vx) or self.face
+                world.sfx('swoop')
+        elif self.state == 'leap':
+            self.vy = min(self.vy + self.GRAV, 5)
+            self.x += self.vx
+            if world.collide_x(self):
+                self.vx = 0.0
+            self.y += self.vy
+            world.collide_y(self)
+            if self.on:
+                self.vx = 0.0
+                self.count += 1
+                world.shake = max(world.shake, 8)
+                world.sfx('thud')
+                if self.count >= 3:
+                    self.state, self.t, self.count = 'howl', self.HOWL, 0
+                    world.sfx('roar')
+                else:
+                    self.state, self.t = 'prowl', 20 if fast else 34
+        elif self.state == 'howl':
+            self.fall(world)
+            if self.t == self.HOWL - 30:
+                a, b = self.arena(world)
+                n = 5 if fast else 4
+                for i in range(n):      # spread over the arena, one for each part of it
+                    x = a + 20 + (i + world.rand.random()) * (b - a - 52) / n
+                    world.hazards.append(Projectile('moonrock', x, T - 14 * i, 12, 12, vy=0.4, grav=0.022))
+            if self.t <= 0:
+                self.state, self.t = 'pant', self.PANT
+        elif self.state == 'pant':
+            self.fall(world)
+            if self.t <= 0:
+                self.state, self.t = 'prowl', 50
+
+    def after_hit(self, world):
+        if self.state == 'pant':
+            self.state, self.t, self.count = 'prowl', 60, 0
+
+    def sprite(self, world):
+        if self.state == 'pant':
+            return 'wolf_pant', int(self.anim / 4), self.face, False, 0
+        if self.state == 'howl':
+            return 'wolf_howl', int(self.anim / 5), self.face, False, 0
+        if self.state in ('leap', 'crouch'):
+            return 'wolf_leap', 0 if self.state == 'crouch' else 1, self.face, False, 0
+        return 'wolf_run', int(self.anim / 5), self.face, self.state == 'defeated', 0
+
+
+class IronTroll(Boss):
+    """The Troll Workshop: the trolls' own machine. Nothing Dag has gets through its plates, but
+    the workshop's presses do. It walks after him and doesn't look up: lead it under one."""
+    name = 'THE IRON TROLL'
+    hp_max = 6
+    w, h = 36, 42
+    STOMP = ('flat',)
+    SOFT = ('flat',)
+    SAFE = ('intro', 'flat')
+    FLAT = 150
+    CLOSE = 90          # it throws nothing at anyone nearer than this
+
+    def think(self, world):
+        fast = self.hp <= self.hp_max // 2
+        if self.state == 'intro':
+            self.face_dag(world)
+            self.fall(world)
+            if self.t <= 0:
+                self.state, self.t = 'walk', 100
+                world.events.append(('banner', 'LEAD IT UNDER A PRESS!'))
+            return
+        if self.state == 'walk':
+            d = world.P.x + world.P.w / 2 - (self.x + self.w / 2)
+            if abs(d) > 6:
+                self.face = sign(d)
+            self.vx = self.face * (0.75 if fast else 0.6) if abs(d) > 6 else 0.0
+            self.fall(world)
+            if self.t <= 0 and abs(d) > self.CLOSE:
+                self.state, self.t, self.vx = 'throw', 34, 0.0
+        elif self.state == 'throw':
+            self.fall(world)
+            if self.t == 12:
+                cx = self.x + self.w / 2
+                for vx in (1.3, 2.1) if fast else (1.6,):
+                    world.hazards.append(Projectile('gear', cx - 6, self.y + 4, 12, 12, vx=self.face * vx, vy=-3.5,
+                                                    grav=0.2, bounces=2, bounce_v=3.2))
+                world.sfx('throw')
+            if self.t <= 0:
+                self.state, self.t = 'walk', 110 if fast else 140
+        elif self.state == 'flat':
+            self.vx = 0.0
+            self.fall(world)
+            if self.t <= 0:
+                self.state, self.t = 'walk', 90
+            return
+        for p in world.hazards:
+            if p.kind == 'press' and p.state == 'fall' and p.overlaps(self):
+                p.state = 'rise'
+                self.state, self.t, self.vx = 'flat', self.FLAT, 0.0
+                world.shake = 20
+                world.sfx('break')
+                break
+
+    def after_hit(self, world):
+        if self.state == 'flat':
+            self.state, self.t = 'walk', 70
+
+    def sprite(self, world):
+        if self.state == 'flat':
+            return 'iron_flat', int(self.anim / 4), self.face, False, 0
+        if self.state == 'throw':
+            return 'iron_throw', 0, self.face, False, 0
+        return 'iron_walk', int(self.anim / 6) if self.vx else 0, self.face, self.state == 'defeated', 0
+
+
+BOSSES = {'moose': Moose, 'mole': GlimmerMole, 'eagle': SeaEagle, 'troll': ForestTroll, 'king': MountainKing,
+          'kraken': Kraken, 'draug': Draug, 'wolf': MoonWolf, 'iron': IronTroll}
 
 
 def make(kind, x, feet):
