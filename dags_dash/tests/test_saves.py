@@ -84,6 +84,20 @@ class Slots(unittest.TestCase):
         again = saves.tidy(dict(s, mittens={'3-3': [0]}))     # saved by this version: kept
         self.assertEqual(again['mittens']['3-3'], [0])
 
+    def test_an_old_save_forgets_its_times_for_levels_that_grew_longer(self):
+        old = saves.new_slot()
+        old.update(version=4, cleared=['1-1', '1-4'], times={'1-1': 1500, '1-4': 1600})
+        self.assertEqual(saves.tidy(old)['times'], {'1-1': 1500})
+        self.assertEqual(saves.tidy(old)['cleared'], ['1-1', '1-4'])
+        old['version'] = saves.VERSION
+        self.assertEqual(len(saves.tidy(old)['times']), 2)
+
+    def test_a_worn_power_up_is_kept_and_an_impossible_one_is_not(self):
+        for size, form, want in ((2, 'cloak', 'cloak'), (2, 'horns', 'horns'), (0, 'mouse', 'mouse'), (1, 'cloak', ''), (2, 'mouse', ''), (2, 'hat', '')):
+            s = saves.new_slot()
+            s.update(size=size, form=form)
+            self.assertEqual(saves.tidy(s)['form'], want)
+
     def test_game_over_forgets_checkpoints(self):
         s = saves.new_slot()
         s['checkpoints'] = {'1-1': [0]}

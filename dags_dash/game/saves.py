@@ -3,11 +3,16 @@ scores, and the lives, gems, score and power-up Dag carries into the next level.
 import os
 
 from . import campaign, lessons, outfits, paths, storage, trials
+from .world import RANK
+from .world import RANK
 
 SLOTS = 3
 LIVES, EASY_LIVES = 3, 5         # what a journey starts with, and starts again with after a game over
 HELP_AFTER = 5                   # deaths in one level before the game offers a hand
-VERSION = 4          # 4: the map became a web
+VERSION = 5          # 4: the map became a web; 5: many levels grew
+# levels that got a new stretch in version 5: a best time from before was for a shorter race
+LONGER = ('1-3', '1-4', '2-2', '2-4', '3-2', '3-4', '4-1', '4-2', '5-1', '5-2', '5-4', '6-1', '6-3', '8-1', '8-2', '9-1',
+          '9-3', '10-1', '10-2', '10-3', '1-S')
 # levels that were replaced by new ones: mittens, best scores and checkpoints saved before that
 # version belong to the old level, so they are dropped (a level cleared stays cleared)
 REPLACED = {'3-3': 2}     # Windy Ridge became Under the Fjord
@@ -23,7 +28,8 @@ def new_slot(easy=False):
             'tunnels': [],          # levels whose troll tunnel Dag has been down: it shows on the map
             'round': 1,             # 2 once the game is beaten once: the harder second round
             'won': 0,               # the rounds finished
-            'reserve': 0,           # the lunchbox: 0 empty, 1 waffle heart, 2 frost crystal, 3 star
+            'form': '',             # the power-up Dag has on (see moves.FORMS)
+            'reserve': 0,           # the lunchbox: a place in world.RESERVE
             'houses': [],           # storehouses already visited this round
             'times': {},            # level -> best time trial, in frames
             'easy': easy,           # the relaxed way: more lives, no clock, gentler giants, levels can be skipped
@@ -72,7 +78,9 @@ def tidy(raw):
         s['opened'] = [lid for lid in campaign.OPENABLE if lid in raw['opened']]
     if isinstance(raw.get('tunnels'), list):
         s['tunnels'] = [lid for lid in campaign.TUNNELS if lid in raw['tunnels']]
-    if raw.get('reserve') in (0, 1, 2, 3):
+    if (s['size'], raw.get('form')) in ((2, 'cloak'), (2, 'horns'), (0, 'mouse')):
+        s['form'] = raw['form']
+    if raw.get('reserve') in (0, 1, 2, 3, 4, 5):
         s['reserve'] = int(raw['reserve'])
     if isinstance(raw.get('houses'), list):
         s['houses'] = [h for h in campaign.HOUSES if h in raw['houses']]
@@ -108,6 +116,8 @@ def tidy(raw):
     if old < 4:
         # saves from before tunnels showed on the map: an end opened early means one was taken
         s['tunnels'] = [a for a, b in campaign.TUNNELS.items() if a in s['cleared'] and b in s['opened']]
+    if old < 5:
+        s['times'] = {k: v for k, v in s['times'].items() if k not in LONGER}
     for lid, v in REPLACED.items():
         if old < v:
             for k in ('mittens', 'best', 'checkpoints'):
@@ -244,7 +254,7 @@ def give(slot, prize):
     """Power-ups go in the lunchbox; if it already holds something as good, Dag gets an extra
     life instead. Returns what he really got."""
     n = {'berry': 1, 'crystal': 2, 'star': 3}.get(prize, 0)
-    if n and n <= slot['reserve']:
+    if n and RANK[n] <= RANK[slot['reserve']]:
         prize = 'life'
     if prize == 'life':
         slot['lives'] = min(99, slot['lives'] + 1)
@@ -287,7 +297,7 @@ def start_round_two(slot):
     slot['at'] = campaign.ORDER[0]
 
 
-LEVEL_KEEPS = ('lives', 'gems', 'score', 'size', 'reserve')
+LEVEL_KEEPS = ('lives', 'gems', 'score', 'size', 'form', 'reserve')
 
 
 def carried(slot):
@@ -302,5 +312,6 @@ def game_over(slot):
     slot['gems'] = 0
     slot['score'] = 0
     slot['size'] = 0
+    slot['form'] = ''
     slot['reserve'] = 0
     slot['checkpoints'] = {}

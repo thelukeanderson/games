@@ -19,10 +19,17 @@ per tile, read left to right. Tiles:
        none or two pipes: Down on one takes Dag through to the other
     < >  a conveyor belt, carrying whatever stands on it left or right (a troll switch turns
        every belt round while its spell lasts)
+    / \  slopes up to the right and down to the right; put ground under them
+    T  cracked rock: only the ram's horns break it, and a whole heap goes at once
+    Q  a mouse hole: rock to everyone but a Dag shrunk by the trolls' brew
+    ^  a warm wind: lifts Dag while he glides with the eagle cloak
+    1 2 3  boxes that always hold the eagle cloak, the ram's horns and the trolls' brew
     [ ] { }  the top-left, top-right, left and right halves of a two-wide pillar
 
 Bestefar, who teaches a move: `lesson = <column> <name>` stands him there (see lessons.py). Give one
 line for each; nothing dangerous may be near him.
+
+Once in every level, `surprise = <column> <name>` (see surprises.py).
 
 Things placed on the map (the tile under them is empty):
 
@@ -57,11 +64,19 @@ water), and `shore = <column>` is where the water ends, so a level can finish on
     p  a troll press (two tiles wide): hangs from what is above it and stamps down every so often
     b  balance lift: two b's on a row, 3 to 12 columns apart, hang on one rope
 
+The outer realms' own creatures (see creatures.py):
+    e eel   c crab   d storm petrel   u thunder sheep   x moon hare   o moon calf   k clockwork troll   q kettle
+
 The outer realms bend the rules, each with a setting of its own:
     current = <push>   water that carries Dag along (below 0 to the left)
     tide = <rows>      the water rises this many rows above `water`, and sinks again, over and over
     storm = yes        lightning strikes where Dag stands under open sky, after a warning
     gravity = <share>  how hard things fall: 1 as usual, 0.5 for great floating leaps
+
+Levels that are played another way:
+    skis = yes         Dag is on skis: slopes speed him up, Down tucks, Run in the air spins
+    cart = yes         Dag rides a mine cart that never stops; he can only jump
+    chase = <what>     an avalanche or a cavein follows him at chase_speed until near the flag
 
 A sky garden: a `[sky]` map instead of a `[room]`, reached by climbing the vine from a V
 box off the top of the screen. It needs a `D` gate out, `sky_exit` (the column Dag drops
@@ -81,14 +96,15 @@ from .consts import ROWS
 ENTITIES = {'l': 'lemming', 's': 'snail', 'h': 'hedgehog', '*': 'mitten', '=': 'platform_h', '|': 'platform_v',
             'y': 'icicle', 'X': 'boss', 'j': 'spring', 'f': 'salmon', 'm': 'jelly', 'v': 'fox',
             'w': 'winglemming', 'g': 'gull', 'r': 'wisps', 'R': 'wisps_ccw', '_': 'platform_fall',
-            'b': 'platform_pair', 't': 'switch', 'p': 'press'}
+            'b': 'platform_pair', 't': 'switch', 'p': 'press',
+            'e': 'eel', 'c': 'crab', 'd': 'petrel', 'u': 'sheep', 'x': 'hare', 'o': 'calf', 'k': 'clock', 'q': 'kettle'}
 LEAVES = {'r': 'S', 'R': 'S'}       # entities that leave a tile behind them (the wisps' stone)
-TILES = set('GBPMUSI?CLNHKD[]{}OVAZEJ<> ')
+TILES = set('GBPMUSI?CLNHKD[]{}OVAZEJ<>QT123^/\\ ')
 PAIR_GAP = (3, 12)  # how far apart the two planks of a balance lift may be, in columns
 THEMES = ('meadow', 'cave', 'dusk', 'night', 'snow', 'gold', 'deep', 'storm', 'moon', 'work')
 INT_KEYS = ('time', 'start', 'checkpoint', 'flag', 'hut', 'arena', 'exit', 'room_start', 'water', 'shore',
             'room_water', 'room_shore', 'sky_start', 'sky_exit', 'secret_flag', 'secret_hut')
-FLOAT_KEYS = {'wind': (-2, 2), 'current': (-0.9, 0.9), 'tide': (0, 8), 'gravity': (0.35, 1)}     # and how far each may go
+FLOAT_KEYS = {'wind': (-2, 2), 'current': (-0.9, 0.9), 'tide': (0, 8), 'gravity': (0.35, 1), 'chase_speed': (0.5, 4.5)}     # and how far each may go
 ROOM_MIN = 20       # a bonus room is at least a screen wide
 
 
@@ -114,6 +130,11 @@ class Level:
         self.tide = 0.0     # how many rows the water rises above `water`, and back
         self.gravity = 1.0  # how hard things fall
         self.storm = False  # lightning
+        self.skis = False   # Dag is on skis all the way
+        self.cart = False   # Dag rides a mine cart all the way
+        self.chase = None   # what comes after him: see moves.Chase
+        self.chase_speed = 2.0
+        self.surprise = None    # (column, name): see surprises.py
         self.lessons = []   # (column, name): where Bestefar stands, and what he teaches
         self.rows = []      # tile characters, entities removed
         self.ents = []      # (type, x, y) in tiles, left to right
@@ -171,8 +192,19 @@ def parse(text, level_id=''):
             if not col.isdigit() or name.strip() not in lessons.LESSONS:
                 raise LevelError(f'{level_id}: lesson should be a column and one of {", ".join(lessons.LESSONS)}, not {v!r}')
             L.lessons.append((int(col), name.strip()))
-        elif k in ('dark', 'storm'):
+        elif k == 'surprise':
+            from .surprises import SURPRISES
+            col, _, name = v.partition(' ')
+            if not col.isdigit() or name.strip() not in SURPRISES:
+                raise LevelError(f'{level_id}: surprise should be a column and the name of one, not {v!r}')
+            L.surprise = (int(col), name.strip())
+        elif k in ('dark', 'storm', 'skis', 'cart'):
             setattr(L, k, v.lower() in ('yes', 'true', '1'))
+        elif k == 'chase':
+            from .moves import Chase
+            if v not in Chase.KINDS:
+                raise LevelError(f'{level_id}: chase should be one of {", ".join(Chase.KINDS)}, not {v!r}')
+            L.chase = v
         elif k in ('name', 'theme', 'boss', 'room_theme', 'sky_theme', 'warp', 'secret'):
             setattr(L, k, v)
         else:

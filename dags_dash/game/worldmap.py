@@ -377,7 +377,7 @@ class MapScene(Scene):
             gated = mittens < campaign.GATES.get(stop, 0) and not open_
             r.text(surf, f'{campaign.GATES[stop]} MITTENS' if gated else stop, x, y + rad + 2,
                    (255, 255, 255) if open_ else UI.GREY, 'center', 6.5)
-            if done:
+            if done and campaign.has_mittens(stop):
                 found = slot['mittens'].get(stop, [])
                 for j in range(3):
                     r.dot(surf, x - 5 + j * 5, y - rad - 4, 1.5, (216, 50, 60, 255) if j in found else (60, 50, 80, 200))
@@ -602,7 +602,7 @@ class WholeMapScene(Scene):
         realm = REALMS[self.sel]
         levels = [lid for lid in campaign.LEVELS if campaign.world_of(lid).num == self.sel and (lid not in campaign.SECRETS or campaign.is_open(slot, lid))]
         done = sum(lid in slot['cleared'] for lid in levels)
-        most = campaign.MITTENS_PER_LEVEL * sum(not campaign.is_boss(lid) for lid in levels)
+        most = campaign.MITTENS_PER_LEVEL * sum(campaign.has_mittens(lid) for lid in levels)
         got = sum(len(slot['mittens'].get(lid, [])) for lid in levels)
         r.text(surf, realm.name.upper(), W / 2, 186, UI.GOLD, 'center', 11)
         r.text(surf, 'DANGER', W / 2 - 4, 201, UI.SOFT, 'right', 6.5)

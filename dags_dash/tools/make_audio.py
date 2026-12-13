@@ -121,6 +121,10 @@ SFX = {
     'switch': [(90, 50, 0.25, 'triangle', 0.9, 0), (200, 1600, 0.3, 'square', 0.12, 0.05), (1600, 400, 0.2, 'square', 0.1, 0.35)],     # a troll switch
     'crackle': [(2600 - i * 170, 900, 0.03, 'sawtooth', 0.07, i * 0.07 + (i % 3) * 0.02) for i in range(12)],    # lightning on its way
     'thunder': [(95, 32, 0.9, 'sawtooth', 0.42, 0), (60, 26, 1.1, 'triangle', 0.9, 0.03), (3200, 300, 0.09, 'square', 0.14, 0)],
+    'surprise': seq([67, 71, 74, 79, 83, 86], 0.055, vol=0.2),
+    'hiss': [(3600 - i * 130, 2600, 0.07, 'sawtooth', 0.05, i * 0.05) for i in range(10)],       # a kettle boiling over
+    'rumble': [(58, 40, 0.5, 'triangle', 0.8, 0), (74, 36, 0.45, 'sawtooth', 0.14, 0.05), (50, 34, 0.5, 'triangle', 0.7, 0.3)],  # an avalanche
+    'ram': [(160, 420, 0.1, 'sawtooth', 0.22, 0), (90, 60, 0.16, 'triangle', 0.7, 0.04)],
     'shot': [(1700, 140, 0.07, 'square', 0.3, 0), (110, 45, 0.16, 'triangle', 0.8, 0)],        # the biathlon
     'ding': [(1760, 1760, 0.3, 'triangle', 0.4, 0), (2640, 2640, 0.2, 'triangle', 0.15, 0)],
     'glide': [(900, 500, 0.12, 'sawtooth', 0.045, 0), (1500, 700, 0.1, 'sawtooth', 0.03, 0.02)],
@@ -232,6 +236,16 @@ SONGS = {
     # a troll switch's spell: sneaking about, round and round
     'switch': dict(style='sneak', step=0.11, chords='Co Do Co Co', mel=
                    '60 63 66 63 60 63 66 69 | 68 65 62 65 68 65 62 59 | 60 63 66 63 60 63 66 69 | 72 69 66 63 60 . 60 .'),
+    # on skis, in the mine cart, and with something terrible behind you
+    'ski': dict(style='folk', step=0.135, chords='D G/D A D Bm G Em/A D', mel=
+                '74 . 78 81 86 . 81 78 | 79 83 79 . 78 81 78 . | 76 . 73 76 81 . 79 76 | 78 . 81 . 86 - - . |'
+                '83 . 78 83 86 85 83 . | 79 . 83 86 88 86 83 79 | 76 79 83 . 81 79 76 73 | 74 . 81 . 86 . . .'),
+    'cart': dict(style='works', step=0.12, chords='Am Am F E Am C Dm/E Am', mel=
+                 '69 . 69 72 . 69 76 . | 74 72 69 . 67 69 . . | 65 . 69 72 . 77 76 . | 71 . 68 . 64 . 68 71 |'
+                 '81 . 76 81 . 76 84 . | 79 . 76 79 . 76 72 . | 74 77 81 77 76 80 83 80 | 81 . 76 . 69 . . .'),
+    'chase': dict(style='drive', step=0.125, chords='Dm Dm Bb A Dm Gm Bb/A Dm', mel=
+                  '62 62 69 62 70 62 69 62 | 62 62 69 62 72 70 69 65 | 70 70 74 70 77 74 70 69 | 69 . 73 . 76 . 79 . |'
+                  '81 . 77 74 81 . 77 74 | 82 . 79 74 82 . 79 74 | 82 81 79 77 76 73 69 73 | 74 . 69 . 62 . . .'),
     'ending': dict(style='folk', step=0.23, chords='C Am F G/C C/G Am/Em F/G C', mel=
                    '72 . 76 . 79 . 84 . | 83 79 76 79 81 - - . | 77 . 81 . 84 . 88 . | 86 84 83 81 84 - - . |'
                    '88 - 86 84 83 . 79 . | 84 - 83 81 79 . 76 . | 77 79 81 84 83 81 79 83 | 84 - - - 79 . 84 .'),
@@ -369,6 +383,28 @@ BOSS_SONGS = ('boss_moose', 'boss_mole', 'boss_eagle', 'boss_troll', 'final', 'b
 HURRY_SONGS = ('meadow', 'cave', 'dusk', 'night', 'snow', 'gold', 'deep', 'storm', 'moon', 'work', 'underwater') + BOSS_SONGS
 
 
+BEAT_SONGS = BOSS_SONGS + ('ski', 'cart', 'chase')
+
+
+def render_beat(song):
+    """A layer to play on top of a song, the same length to the sample: big drums and a racing
+    arpeggio. The game fades it in when things get exciting."""
+    notes, chords, n = score(song)
+    step = song['step']
+    band = Band(len(chords) * step)
+    for i, (root, above) in enumerate(chords):
+        j = i % n
+        for half in (0, 1):
+            note = 72 + (root + above[(i * 2 + half) % len(above)]) % 12
+            band.note(note, (i + half / 2) * step, step * 0.4, 0.13, 'pulse')
+            band.drum('hat', (i + half / 2) * step, 0.12)
+        if j % 2 == 0:
+            band.drum('kick', i * step, 0.6)
+        if j % 4 == 2 or j == n - 1:
+            band.drum('snare', i * step, 0.26)
+    return band
+
+
 def main():
     for name, tones in SFX.items():
         length = max(d + dur for _, _, dur, _, _, d in tones) + 0.05
@@ -382,7 +418,9 @@ def main():
     # the level songs again, faster, for when the clock says hurry
     for name in HURRY_SONGS:
         render_song(SONGS[name], 0.78).wav(os.path.join(music, name + '_fast.wav'))
-    print(f'Wrote {len(SFX)} sound effects and {len(SONGS) + len(HURRY_SONGS)} songs.')
+    for name in BEAT_SONGS:
+        render_beat(SONGS[name]).wav(os.path.join(music, name + '_beat.wav'))
+    print(f'Wrote {len(SFX)} sound effects and {len(SONGS) + len(HURRY_SONGS)} songs, {len(BEAT_SONGS)} of them with a layer to build with.')
 
 
 if __name__ == '__main__':

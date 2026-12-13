@@ -161,6 +161,22 @@
    "h": 126,
    "w": 120
   },
+  "avalanche": {
+   "ax": 384,
+   "ay": 1032,
+   "file": "sprites/avalanche.png",
+   "frames": 6,
+   "h": 1092,
+   "w": 552
+  },
+  "balloon": {
+   "ax": 192,
+   "ay": 576,
+   "file": "sprites/balloon.png",
+   "frames": 1,
+   "h": 648,
+   "w": 384
+  },
   "barrel": {
    "ax": 102,
    "ay": 210,
@@ -168,6 +184,14 @@
    "frames": 2,
    "h": 216,
    "w": 204
+  },
+  "barrow": {
+   "ax": 120,
+   "ay": 102,
+   "file": "sprites/barrow.png",
+   "frames": 6,
+   "h": 114,
+   "w": 252
   },
   "belt": {
    "ax": 48,
@@ -201,6 +225,54 @@
    "h": 216,
    "w": 120
   },
+  "bigsnail": {
+   "ax": 132,
+   "ay": 192,
+   "file": "sprites/bigsnail.png",
+   "frames": 6,
+   "h": 210,
+   "w": 276
+  },
+  "box_brew": {
+   "ax": 54,
+   "ay": 102,
+   "file": "sprites/box_brew.png",
+   "frames": 1,
+   "h": 108,
+   "w": 108
+  },
+  "box_cloak": {
+   "ax": 54,
+   "ay": 102,
+   "file": "sprites/box_cloak.png",
+   "frames": 1,
+   "h": 108,
+   "w": 108
+  },
+  "box_horns": {
+   "ax": 54,
+   "ay": 102,
+   "file": "sprites/box_horns.png",
+   "frames": 1,
+   "h": 108,
+   "w": 108
+  },
+  "brew": {
+   "ax": 48,
+   "ay": 90,
+   "file": "sprites/brew.png",
+   "frames": 1,
+   "h": 96,
+   "w": 96
+  },
+  "butterfly": {
+   "ax": 72,
+   "ay": 102,
+   "file": "sprites/butterfly.png",
+   "frames": 6,
+   "h": 108,
+   "w": 144
+  },
   "cabin": {
    "ax": 102,
    "ay": 198,
@@ -208,6 +280,14 @@
    "frames": 1,
    "h": 204,
    "w": 204
+  },
+  "calf": {
+   "ax": 96,
+   "ay": 108,
+   "file": "sprites/calf.png",
+   "frames": 6,
+   "h": 126,
+   "w": 192
   },
   "cannon": {
    "ax": 48,
@@ -217,6 +297,38 @@
    "h": 96,
    "w": 96
   },
+  "cavein": {
+   "ax": 384,
+   "ay": 1080,
+   "file": "sprites/cavein.png",
+   "frames": 6,
+   "h": 1152,
+   "w": 576
+  },
+  "cloak": {
+   "ax": 54,
+   "ay": 102,
+   "file": "sprites/cloak.png",
+   "frames": 1,
+   "h": 108,
+   "w": 108
+  },
+  "clock_walk": {
+   "ax": 66,
+   "ay": 120,
+   "file": "sprites/clock_walk.png",
+   "frames": 6,
+   "h": 132,
+   "w": 126
+  },
+  "clock_wound": {
+   "ax": 66,
+   "ay": 120,
+   "file": "sprites/clock_wound.png",
+   "frames": 6,
+   "h": 132,
+   "w": 126
+  },
   "cloud_tile": {
    "ax": 48,
    "ay": 96,
@@ -225,6 +337,22 @@
    "h": 96,
    "w": 96
   },
+  "cloudface": {
+   "ax": 150,
+   "ay": 204,
+   "file": "sprites/cloudface.png",
+   "frames": 2,
+   "h": 228,
+   "w": 336
+  },
+  "comet": {
+   "ax": 300,
+   "ay": 132,
+   "file": "sprites/comet.png",
+   "frames": 4,
+   "h": 156,
+   "w": 396
+  },
   "cp_pole": {
    "ax": 24,
    "ay": 342,
@@ -232,6 +360,30 @@
    "frames": 1,
    "h": 348,
    "w": 48
+  },
+  "crab": {
+   "ax": 78,
+   "ay": 90,
+   "file": "sprites/crab.png",
+   "frames": 4,
+   "h": 102,
+   "w": 156
+  },
+  "cracked": {
+   "ax": 48,
+   "ay": 96,
+   "file": "sprites/cracked.png",
+   "frames": 1,
+   "h": 96,
+   "w": 96
+  },
+  "crane": {
+   "ax": 168,
+   "ay": 780,
+   "file": "sprites/crane.png",
+   "frames": 1,
+   "h": 828,
+   "w": 336
   },
   "crate_plank": {
    "ax": 6,
@@ -304,6 +456,14 @@
    "frames": 1,
    "h": 252,
    "w": 384
+  },
+  "eel": {
+   "ax": 192,
+   "ay": 78,
+   "file": "sprites/eel.png",
+   "frames": 6,
+   "h": 96,
+   "w": 288
   },
   "egg": {
    "ax": 30,
@@ -833,6 +993,14 @@
    "h": 126,
    "w": 120
   },
+  "goldhorse": {
+   "ax": 162,
+   "ay": 258,
+   "file": "sprites/goldhorse.png",
+   "frames": 6,
+   "h": 270,
+   "w": 360
+  },
   "gull": {
    "ax": 72,
    "ay": 96,
@@ -854,6 +1022,22 @@
    "ay": 90,
    "file": "sprites/hedgehog_walk.png",
    "frames": 6,
+   "h": 102,
+   "w": 144
+  },
+  "hen": {
+   "ax": 78,
+   "ay": 108,
+   "file": "sprites/hen.png",
+   "frames": 4,
+   "h": 120,
+   "w": 150
+  },
+  "horns": {
+   "ax": 72,
+   "ay": 96,
+   "file": "sprites/horns.png",
+   "frames": 1,
    "h": 102,
    "w": 144
   },
@@ -912,6 +1096,22 @@
    "frames": 4,
    "h": 108,
    "w": 96
+  },
+  "kettle": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/kettle.png",
+   "frames": 4,
+   "h": 126,
+   "w": 138
+  },
+  "kettle_hot": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/kettle_hot.png",
+   "frames": 4,
+   "h": 126,
+   "w": 138
   },
   "king_dazed": {
    "ax": 204,
@@ -1041,6 +1241,14 @@
    "h": 108,
    "w": 72
   },
+  "minecart": {
+   "ax": 96,
+   "ay": 96,
+   "file": "sprites/minecart.png",
+   "frames": 4,
+   "h": 108,
+   "w": 192
+  },
   "mitten": {
    "ax": 48,
    "ay": 48,
@@ -1072,6 +1280,22 @@
    "frames": 1,
    "h": 252,
    "w": 288
+  },
+  "mooncow": {
+   "ax": 240,
+   "ay": 48,
+   "file": "sprites/mooncow.png",
+   "frames": 6,
+   "h": 192,
+   "w": 480
+  },
+  "moonhare": {
+   "ax": 78,
+   "ay": 132,
+   "file": "sprites/moonhare.png",
+   "frames": 2,
+   "h": 150,
+   "w": 162
   },
   "moonrock": {
    "ax": 48,
@@ -1113,6 +1337,38 @@
    "h": 84,
    "w": 192
   },
+  "mousehole": {
+   "ax": 48,
+   "ay": 96,
+   "file": "sprites/mousehole.png",
+   "frames": 1,
+   "h": 96,
+   "w": 96
+  },
+  "nisse": {
+   "ax": 48,
+   "ay": 168,
+   "file": "sprites/nisse.png",
+   "frames": 6,
+   "h": 180,
+   "w": 120
+  },
+  "owl": {
+   "ax": 222,
+   "ay": 264,
+   "file": "sprites/owl.png",
+   "frames": 6,
+   "h": 282,
+   "w": 444
+  },
+  "petrel": {
+   "ax": 90,
+   "ay": 96,
+   "file": "sprites/petrel.png",
+   "frames": 6,
+   "h": 120,
+   "w": 162
+  },
   "pipe_top": {
    "ax": 105,
    "ay": 99,
@@ -1136,6 +1392,14 @@
    "frames": 1,
    "h": 60,
    "w": 300
+  },
+  "polarbear": {
+   "ax": 144,
+   "ay": 258,
+   "file": "sprites/polarbear.png",
+   "frames": 2,
+   "h": 270,
+   "w": 288
   },
   "pole": {
    "ax": 30,
@@ -1248,6 +1512,14 @@
    "frames": 4,
    "h": 210,
    "w": 108
+  },
+  "reindeer": {
+   "ax": 132,
+   "ay": 342,
+   "file": "sprites/reindeer.png",
+   "frames": 6,
+   "h": 354,
+   "w": 330
   },
   "royal_hero_big_blink": {
    "ax": 84,
@@ -1577,6 +1849,14 @@
    "h": 126,
    "w": 120
   },
+  "serpent": {
+   "ax": 306,
+   "ay": 276,
+   "file": "sprites/serpent.png",
+   "frames": 6,
+   "h": 324,
+   "w": 600
+  },
   "shard": {
    "ax": 36,
    "ay": 36,
@@ -1584,6 +1864,22 @@
    "frames": 6,
    "h": 72,
    "w": 72
+  },
+  "sheep": {
+   "ax": 78,
+   "ay": 108,
+   "file": "sprites/sheep.png",
+   "frames": 6,
+   "h": 120,
+   "w": 162
+  },
+  "sheep_spark": {
+   "ax": 90,
+   "ay": 120,
+   "file": "sprites/sheep_spark.png",
+   "frames": 6,
+   "h": 138,
+   "w": 186
   },
   "shell": {
    "ax": 48,
@@ -1600,6 +1896,14 @@
    "frames": 1,
    "h": 84,
    "w": 96
+  },
+  "ship": {
+   "ax": 252,
+   "ay": 336,
+   "file": "sprites/ship.png",
+   "frames": 4,
+   "h": 354,
+   "w": 516
   },
   "ski_dag_air": {
    "ax": 204,
@@ -1825,6 +2129,14 @@
    "h": 468,
    "w": 408
   },
+  "trollhand": {
+   "ax": 156,
+   "ay": 168,
+   "file": "sprites/trollhand.png",
+   "frames": 2,
+   "h": 246,
+   "w": 312
+  },
   "urchin": {
    "ax": 48,
    "ay": 84,
@@ -1873,6 +2185,14 @@
    "h": 72,
    "w": 120
   },
+  "whale": {
+   "ax": 336,
+   "ay": 108,
+   "file": "sprites/whale.png",
+   "frames": 6,
+   "h": 306,
+   "w": 600
+  },
   "wings": {
    "ax": 72,
    "ay": 108,
@@ -1920,6 +2240,38 @@
    "frames": 6,
    "h": 324,
    "w": 420
+  },
+  "worn_cloak": {
+   "ax": 84,
+   "ay": 108,
+   "file": "sprites/worn_cloak.png",
+   "frames": 4,
+   "h": 126,
+   "w": 132
+  },
+  "worn_horns": {
+   "ax": 60,
+   "ay": 180,
+   "file": "sprites/worn_horns.png",
+   "frames": 1,
+   "h": 108,
+   "w": 150
+  },
+  "worn_skis": {
+   "ax": 84,
+   "ay": 42,
+   "file": "sprites/worn_skis.png",
+   "frames": 1,
+   "h": 60,
+   "w": 186
+  },
+  "worn_wings": {
+   "ax": 144,
+   "ay": 144,
+   "file": "sprites/worn_wings.png",
+   "frames": 4,
+   "h": 180,
+   "w": 288
   }
  },
  "styles": {

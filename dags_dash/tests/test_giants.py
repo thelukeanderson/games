@@ -229,6 +229,25 @@ class TheIronTroll(unittest.TestCase):
             w.step(inp())
             self.assertNotEqual(w.boss.state, 'throw')
 
+    def test_the_relaxed_way_it_lies_longer_and_stands_dazed_after_a_stomp(self):
+        long = {}
+        for easy in (False, True):
+            w = self.ready()
+            w.easy = easy
+            b = w.boss
+            press = next(h for h in w.hazards if h.kind == 'press')
+            b.x = press.x - 3
+            press.state, press.vy, press.y = 'fall', 3, b.y - 24
+            until(w, lambda w: b.state == 'flat', 40)
+            long[easy] = b.t
+            b.hit(w, 1)
+            w.P.inv = 999
+            x = b.x
+            for _ in range(40):
+                w.step(inp())
+            self.assertEqual(b.x == x, easy)
+        self.assertGreater(long[True], long[False] + 60)
+
     def test_the_presses_still_hang_there_when_it_is_beaten(self):
         w = self.ready()
         w.boss.hit(w, 99)

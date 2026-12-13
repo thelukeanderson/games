@@ -85,6 +85,7 @@ class Boss(Body):
         self.hp -= dmg
         self.inv = 50
         world.shake = max(world.shake, 10)
+        world.burst(self.x + self.w / 2, self.y + self.h / 3)
         world.sfx('boss_hit')
         world.feel('boss' if self.hp > 0 else 'beaten')
         if self.hp <= 0:
@@ -822,6 +823,7 @@ class IronTroll(Boss):
     SOFT = ('flat',)
     SAFE = ('intro', 'flat')
     FLAT = 150
+    daze = 0            # frames it still stands there after a stomp (the relaxed way)
     CLOSE = 90          # it throws nothing at anyone nearer than this
 
     def think(self, world):
@@ -837,7 +839,8 @@ class IronTroll(Boss):
             d = world.P.x + world.P.w / 2 - (self.x + self.w / 2)
             if abs(d) > 6:
                 self.face = sign(d)
-            self.vx = self.face * (0.75 if fast else 0.6) if abs(d) > 6 else 0.0
+            self.vx = self.face * (0.75 if fast else 0.6) if abs(d) > 6 and not self.daze else 0.0
+            self.daze = max(0, self.daze - 1)
             self.fall(world)
             if self.t <= 0 and abs(d) > self.CLOSE:
                 self.state, self.t, self.vx = 'throw', 34, 0.0
@@ -845,22 +848,22 @@ class IronTroll(Boss):
             self.fall(world)
             if self.t == 12:
                 cx = self.x + self.w / 2
-                for vx in (1.3, 2.1) if fast else (1.6,):
+                for vx in (1.3, 2.1) if fast and not world.easy else (1.6,):
                     world.hazards.append(Projectile('gear', cx - 6, self.y + 4, 12, 12, vx=self.face * vx, vy=-3.5,
                                                     grav=0.2, bounces=2, bounce_v=3.2))
                 world.sfx('throw')
             if self.t <= 0:
-                self.state, self.t = 'walk', 110 if fast else 140
+                self.state, self.t = 'walk', (110 if fast else 140) + (70 if world.easy else 0)
         elif self.state == 'flat':
             self.vx = 0.0
             self.fall(world)
             if self.t <= 0:
-                self.state, self.t = 'walk', 90
+                self.state, self.t = 'walk', 90 + (60 if world.easy else 0)
             return
         for p in world.hazards:
             if p.kind == 'press' and p.state == 'fall' and p.overlaps(self):
                 p.state = 'rise'
-                self.state, self.t, self.vx = 'flat', self.FLAT, 0.0
+                self.state, self.t, self.vx = 'flat', self.FLAT + (90 if world.easy else 0), 0.0
                 world.shake = 20
                 world.sfx('break')
                 break
@@ -868,6 +871,7 @@ class IronTroll(Boss):
     def after_hit(self, world):
         if self.state == 'flat':
             self.state, self.t = 'walk', 70
+            self.daze = 80 if world.easy else 0
 
     def sprite(self, world):
         if self.state == 'flat':

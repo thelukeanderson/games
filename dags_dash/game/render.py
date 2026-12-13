@@ -9,7 +9,11 @@ import pygame
 import pygame.gfxdraw
 
 from .consts import H, ROWS, T, W
+from .creatures import (ALL as CREATURES, KETTLE_CYCLE, KETTLE_STEAM, KETTLE_WARN, SHEEP_CYCLE, SHEEP_SPARKS,
+                        SHEEP_WARN, STEAM_H)
 from .looks import UI
+from .moves import SPIN
+from .surprises import HOLD
 from .world import BOLT_LAST, BOLT_WARN, RESERVE, SWITCH_TIME
 
 TAU = math.pi * 2
@@ -29,12 +33,16 @@ def hero_pose(w, k):
     P = w.P
     if P.climb:         # the jumping pose, turning side to side as he goes
         return 'jump', 0, (P.face < 0) != bool(int(P.y // 6) % 2)
-    if P.crouch or (P.pound and P.size):
+    if P.crouch or (P.pound and P.size) or P.charge and P.on:
         pose, i = 'crouch', 0
     elif w.state == 'play' and not P.on and w.in_water(P):
         pose, i = 'swim', k // 7
     elif w.state == 'dying' or (not P.on and w.state not in ('flag',)):
         pose, i = 'jump', k // 6
+    elif w.mount or w.L.cart:
+        pose, i = 'stand', int(k / 3.14)
+    elif w.L.skis:
+        pose, i = ('crouch' if P.tuck and P.size else 'skid' if P.skid else 'stand'), 0
     elif P.skid:
         pose, i = 'skid', 0
     elif abs(P.vx) > 0.1:
@@ -44,7 +52,8 @@ def hero_pose(w, k):
     return pose, i, P.face < 0
 
 
-SPRITE_TILES = {'O': 'cannon', 'A': 'cloud_tile', 'Z': 'rune_hatch'}
+SPRITE_TILES = {'O': 'cannon', 'A': 'cloud_tile', 'Z': 'rune_hatch', 'T': 'cracked', 'Q': 'mousehole',
+                '1': 'box_cloak', '2': 'box_horns', '3': 'box_brew'}
 # fireworks in the Norwegian flag's red, white and blue, and the northern lights' green
 FIREWORK_COLOURS = [(239, 43, 45), (255, 255, 255), (60, 110, 230), (110, 240, 170)]
 
@@ -94,8 +103,10 @@ class Renderer:
         self.hud = pygame.Surface((round((W - 8) * R), round(27 * R)), pygame.SRCALPHA)
         pygame.draw.rect(self.hud, UI.PANEL + (107,), self.hud.get_rect(), border_radius=round(7 * R))
         self.life_icon = None       # Dag's look changed too
+        self._shaded = {}
         self._squashed = {}
         self._tilted = {}
+        self._rot = {}
 
     def make_aurora(self, seed):
         """One curtain of the northern lights, two screens wide so it can scroll and wrap:
@@ -133,6 +144,18 @@ class Renderer:
         surf.blit(img, (round(x * self.R - ax) + self.ox, round(y * self.R - ay) + self.oy))
         if alpha is not None:
             img.set_alpha(255)        # not None: on pygame 2.6 that strips the art's own transparency
+
+    def shaded(self, name):
+        """A block that every look shares; the dark look dims its own blocks, so dim this too."""
+        if self.A.look != 'dark' or name not in ('cracked', 'mousehole', 'cloud_tile'):
+            return self.A.sprite(name).get(0)
+        got = self._shaded.get(name)
+        if got is None:
+            img, ax, ay = self.A.sprite(name).get(0)
+            img = img.copy()
+            img.fill((118, 122, 138), special_flags=pygame.BLEND_RGB_MULT)
+            got = self._shaded[name] = (img, ax, ay)
+        return got
 
     def squashed(self, surf, name, i, x, y, flip_x, k):
         """A sprite standing at (x, y) pulled taller (k above 0) or squashed flatter (below 0),
@@ -427,6 +450,7 @@ class Renderer:
         for b in w.teachers:
             if -30 < b.x - cam < W + 30:
                 self.sprite(surf, 'bestefar', int(k * 0.05), b.x + b.w / 2 - cam, b.y, w.P.x < b.x)
+        self.surprise(surf, w, cam, k)
         self.enemies(surf, w, cam, k)
         self.hazards(surf, w, cam, k)
         if ghost and ghost.room == (w.area != 'main'):
@@ -441,6 +465,8 @@ class Renderer:
         else:
             self.player(surf, w, cam, k)
         self.fx(surf, w, cam, k)
+        if w.chase:
+            self.chase(surf, w, cam, k)
         self.ox = self.oy = 0
         if w.L.water is not None:
             self.water(surf, w, cam, k)
@@ -471,7 +497,7 @@ class Renderer:
                                  (self.px(bx) + self.ox, self.px(top - 5) + self.oy), max(1, R // 2 + 1))
                 for x in (ax, bx):
                     self.sprite(surf, 'pulley', 0, x, top)
-            if not -60 < pl.x - cam < W + 10 or pl.state == 'gone':
+            if not -60 < pl.x - cam < W + 10 or pl.state == 'gone' or pl.axis == 'lift':
                 continue
             if pl.axis == 'fall':
                 jig = math.sin(k * 2.3) * 0.8 if pl.state == 'shake' else 0
@@ -514,6 +540,7 @@ class Renderer:
         sprites = []
         pipes = []
         belts = []
+        winds = []
         for ty in range(ROWS):
             row = rows[ty]
             for tx in range(x0, x1 + 1):
@@ -526,13 +553,19 @@ class Renderer:
                 if c == 'G':
                     v = (tx * 7 + ty * 13) % 3
                     above = rows[ty - 1][tx] if ty > 0 else ' '
-                    img = tiles['G' if above in ('G', 'I') else 'Gtop'][v]
+                    img = tiles['G' if above in ('G', 'I', '/', '\\') else 'Gtop'][v]
                 elif c in '?PL':
                     img = tiles['Q'][qf]
                 elif c in 'MN':
                     img = tiles['B'][0]
                 elif c == 'H':
                     continue                # hidden until found
+                elif c in '/\\':
+                    surf.blit(self.slope_tile(w.L.theme, c), (round((tx * T - cam) * R) + self.ox, round(ty * T * R) + self.oy))
+                    continue
+                elif c == '^':
+                    winds.append((tx, ty))
+                    continue
                 elif c in '<>':
                     belts.append((c, tx, ty))
                     continue
@@ -560,6 +593,11 @@ class Renderer:
                 b = w.bumps.get((tx, ty))
                 oy = -math.sin((8 - b) / 8 * math.pi) * 5 if b else 0
                 surf.blit(img, (round((tx * T - cam) * R) + self.ox, round((ty * T + oy) * R) + self.oy))
+        for tx, ty in winds:                # a warm wind: pale wisps always going up
+            for j in range(2):
+                y = (ty * T + (j * 9 + tx * 5 - k * 1.3) % T)
+                x = tx * T + 4 + j * 8 + math.sin((y + k) * 0.07 + tx) * 2 - cam
+                self.ellipse(surf, x, y, 0.5, 3.2, (255, 244, 200, 120))
         step = int(k * 0.7 / 4) % 4         # the belts' art runs as fast as they carry
         for c, tx, ty in belts:
             left = (c == '<') != bool(w.switch_t)
@@ -569,7 +607,8 @@ class Renderer:
         for c, tx, ty in sprites:
             b = w.bumps.get((tx, ty))
             oy = -math.sin((8 - b) / 8 * math.pi) * 5 if b else 0
-            self.sprite(surf, SPRITE_TILES.get(c, 'sky_gate'), 0, tx * T + 8 - cam, (ty + 1) * T + oy)
+            img, ax, ay = self.shaded(SPRITE_TILES.get(c, 'sky_gate'))
+            surf.blit(img, (round((tx * T + 8 - cam) * self.R - ax) + self.ox, round(((ty + 1) * T + oy) * self.R - ay) + self.oy))
         for tx, ty in gems:
             t = k * 0.07 + tx * 0.6
             self.sprite(surf, 'gem', frame_of(t, 12), tx * T + 8 - cam, ty * T + 8 + math.sin(k * 0.06 + tx) * 0.8)
@@ -611,6 +650,11 @@ class Renderer:
                 self.sprite(surf, 'berry', 0, it.x + it.w / 2 - cam, it.y + it.h)
             elif it.type == 'life':
                 self.sprite(surf, 'life', 0, it.x + it.w / 2 - cam, it.y + it.h)
+            elif it.type in ('cloak', 'horns', 'brew'):
+                self.sprite(surf, it.type, 0, it.x + it.w / 2 - cam, it.y + it.h)
+            elif it.type == 'gem':
+                if it.life > 90 or (k // 4) % 2:
+                    self.sprite(surf, 'gem', frame_of(k * 0.1, 12), it.x + it.w / 2 - cam, it.y + it.h - 7)
             elif it.type == 'star':
                 self.sprite(surf, 'star', frame_of(k * 0.25, 8), it.x + it.w / 2 - cam, it.y + it.h)
             else:
@@ -634,6 +678,9 @@ class Renderer:
             x, y = e.x + e.w / 2 - cam, (e.y if flip else e.y + e.h)
             if e.type == 'jelly':
                 self.sprite(surf, 'jelly', frame_of(k * 0.1, 4), x, e.y + e.h / 2, False, flip)
+                continue
+            if e.type in CREATURES:
+                self.creature(surf, w, e, x, y, cam, k, flip)
                 continue
             if e.type == 'fox':
                 if e.state == 'hide':
@@ -746,11 +793,23 @@ class Renderer:
                             alpha=round((0.65 + 0.3 * math.sin(k * 0.4)) * 255))
 
         pose, i, left = hero_pose(w, k)
-        base = HEROES[P.size]
+        base = 'hero_big' if P.form in ('cloak', 'horns') else HEROES[P.size]
+        if P.form == 'mouse':
+            self.small(surf, f'{base}_{pose}', i, P.x + P.w / 2 - cam, P.y if w.state == 'dying' else P.y + P.h, left)
+            return
+        self.gear(surf, w, P, cam, k, behind=True)
+        self.hero(surf, w, P, base, pose, i, left, cam)
+        self.gear(surf, w, P, cam, k, behind=False)
+
+    def hero(self, surf, w, P, base, pose, i, left, cam):
         if P.climb:
             self.sprite(surf, f'{base}_{pose}', i, P.x + P.w / 2 - cam, P.y + P.h, left)
             return
         flip = w.state == 'dying' and P.freeze < 999
+        turn = self.lean(w, P)
+        if turn and not flip:
+            self.tilted(surf, f'{base}_{pose}', i, P.x + P.w / 2 - cam, P.y + P.h, P.h, P.face < 0, turn)
+            return
         if pose == 'swim' and abs(P.tilt) >= 2.5:
             self.tilted(surf, f'{base}_{pose}', i, P.x + P.w / 2 - cam, P.y + P.h, P.h, P.face < 0, P.tilt)
             return
@@ -758,6 +817,134 @@ class Renderer:
             self.squashed(surf, f'{base}_{pose}', i, P.x + P.w / 2 - cam, P.y + P.h, P.face < 0, P.squash)
             return
         self.sprite(surf, f'{base}_{pose}', i, P.x + P.w / 2 - cam, P.y if flip else P.y + P.h, P.face < 0, flip)
+
+    @staticmethod
+    def lean(w, P):
+        """How far Dag is tipped over: along the hill on skis or in a cart, and right round in a spin."""
+        if P.spin:
+            return 360 * (1 - P.spin / SPIN) * P.face
+        if w.L.skis or w.L.cart:
+            return -38 * P.slope if P.on else max(-25, min(30, P.vy * 5)) * P.face if w.L.skis else 0
+        return 0
+
+    def gear(self, surf, w, P, cam, k, behind):
+        """What Dag has on over his clothes, and what he stands on."""
+        x, y, left = P.x + P.w / 2 - cam, P.y + P.h, P.face < 0
+        turn = self.lean(w, P)
+        if behind:
+            if P.form == 'cloak':
+                if P.glide:
+                    self.sprite(surf, 'worn_wings', frame_of(k * 0.3, 4), x, y, left)
+                else:
+                    self.sprite(surf, 'worn_cloak', frame_of(k * 0.1, 4), x, y + (7 if P.crouch else 0), left)
+        elif P.form == 'horns' and w.state != 'dying':
+            self.sprite(surf, 'worn_horns', 0, x + (P.face * 3 if P.charge else 0), y + (8 if P.crouch or P.charge and P.on else 0), left)
+        if behind or w.state == 'dying':
+            return
+        if w.L.skis:
+            self.tilted(surf, 'worn_skis', 0, x, y, P.h, left, turn)
+        elif w.L.cart and w.state in ('play', 'dying'):
+            self.tilted(surf, 'minecart', frame_of(P.x * 0.3, 4), x, y, P.h, False, turn)
+
+    def small(self, surf, name, i, x, y, flip_x):
+        """Dag shrunk by the trolls' brew."""
+        name = self.dressed(name)
+        key = (name, i % self.A.sprite(name).n, flip_x, 'mouse')
+        got = self._squashed.get(key)
+        if got is None:
+            img, ax, ay = self.A.sprite(name).get(i, flip_x)
+            got = self._squashed[key] = (pygame.transform.smoothscale(img, (max(1, round(img.get_width() * 0.55)), max(1, round(img.get_height() * 0.55)))), ax * 0.55, ay * 0.55)
+        img, ax, ay = got
+        surf.blit(img, (round(x * self.R - ax) + self.ox, round(y * self.R - ay) + self.oy))
+
+    def slope_tile(self, theme, c):
+        """The theme's own ground, cut off along the slope, with its top edge laid along the cut."""
+        key = ('slope', theme, c)
+        got = self._rot.get(key)
+        if got is None:
+            R, n = self.R, T * self.R
+            tiles = self.A.tiles(theme)
+            got = pygame.Surface((n, n), pygame.SRCALPHA)
+            got.blit(tiles['G'][0], (0, 0))
+            cut = pygame.Surface((n, n), pygame.SRCALPHA)
+            pts = [(0, n), (n, 0), (n, n)] if c == '/' else [(0, 0), (n, n), (0, n)]
+            pygame.draw.polygon(cut, (255, 255, 255), pts)
+            got.blit(cut, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+            top = tiles['Gtop'][0]
+            a, b = ((-R, n + R), (n + R, -R)) if c == '/' else ((-R, -R), (n + R, n + R))
+            for depth in range(4 * R, -1, -max(1, R // 2)):     # the grass or snow, deepest first
+                col = top.get_at((n // 2, min(n - 1, depth)))
+                if col[3] > 200:
+                    pygame.draw.line(got, col[:3], (a[0], a[1] + depth), (b[0], b[1] + depth), max(2, R))
+            self._rot[key] = got
+        return got
+
+    def creature(self, surf, w, e, x, y, cam, k, flip):
+        left = e.vx < 0
+        kind = e.type
+        if kind == 'eel':
+            hole = e.ox + 8 - cam
+            if e.state in ('peek', 'hide') and not flip:
+                if e.state == 'peek' and (k // 4) % 2:
+                    for d in (-2.5, 2.5):
+                        self.dot(surf, hole + d, e.y + 4, 1.1, (240, 250, 120, 255))
+                self.ellipse(surf, hole, e.y + 6, 9, 5, (14, 24, 30, 190))
+                return
+            self.ellipse(surf, hole, e.y + 6, 9, 5, (14, 24, 30, 190))
+            self.sprite(surf, 'eel', frame_of(k * 0.4, 6), x, e.y + e.h, e.way < 0, flip)
+        elif kind == 'petrel':
+            self.sprite(surf, 'petrel', frame_of(k * (0.12 if e.swoop else 0.35), 6), x, e.y + e.h, left, flip)
+        elif kind == 'calf':
+            self.sprite(surf, 'calf', frame_of(k * 0.06, 6), x, e.y + e.h, left, flip)
+        elif kind == 'kettle':
+            hot = w.steaming(e)
+            near = e.t >= KETTLE_CYCLE - KETTLE_STEAM - KETTLE_WARN
+            self.sprite(surf, 'kettle_hot' if near else 'kettle', frame_of(k * 0.4, 4), x, y, False, flip)
+            if hot and not flip:
+                for j in range(9):
+                    t = (k * 0.035 + j / 9) % 1
+                    self.ellipse(surf, x + math.sin(t * 7 + j) * 3, e.y - t * STEAM_H, 3 + t * 5, 3 + t * 4, (245, 248, 255, round(150 * (1 - t))))
+        elif kind == 'sheep':
+            spark = w.crackling(e)
+            if not spark and e.t % SHEEP_CYCLE > SHEEP_CYCLE - SHEEP_SPARKS - SHEEP_WARN:
+                spark = (k // 5) % 2
+            self.sprite(surf, 'sheep_spark' if spark else 'sheep', frame_of(k * 0.1, 6), x, y, left, flip)
+        elif kind == 'hare':
+            self.sprite(surf, 'moonhare', 0 if e.on else 1, x, y, left if not e.on else w.P.x < e.x, flip)
+        elif kind == 'clock':
+            self.sprite(surf, 'clock_wound' if e.state == 'wound' else 'clock_walk', frame_of(k * (0.8 if e.state == 'kicked' else 0.2), 6),
+                        x, y, (e.way if e.state == 'wound' else e.vx) < 0, flip)
+        else:
+            self.sprite(surf, 'crab', frame_of(k * 0.5, 4) if e.vx else 0, x, y, False, flip)
+
+    def surprise(self, surf, w, cam, k):
+        s = w.surprise
+        if not s or w.area != 'main':
+            return
+        name = s.spec.sprite
+        for j, a in enumerate(s.actors):
+            x = a.x - cam
+            if not -80 < x < W + 80:
+                continue
+            y = a.y - math.sin(getattr(a, 'hop', 0) * math.pi) * 12
+            moving = s.state == 'on' and s.kind in ('ride', 'parade', 'catch', 'rain', 'sky', 'lift')
+            i = int(k * (0.25 if moving else 0.08)) + j
+            if s.kind == 'launch':
+                i = int(s.state == 'on' and s.t < HOLD + 16)
+            if name == 'iron_walk':
+                i = 0
+            self.sprite(surf, name, i, x, y, a.left)
+
+    def chase(self, surf, w, cam, k):
+        c = w.chase
+        x = c.x - cam
+        if x < -40:
+            return
+        if x > 40:                      # solid all the way back
+            col = (236, 243, 252) if c.kind == 'avalanche' else (40, 32, 28)
+            surf.fill(col, (0, 0, self.px(x - 36) + self.ox, surf.get_height()))
+        for row in (H, H - 92):
+            self.sprite(surf, c.kind, frame_of(k * 0.35 + row, 6), x, row)
 
     def fx(self, surf, w, cam, k):
         for f in w.snowballs:
@@ -783,6 +970,23 @@ class Renderer:
                     self.dot(surf, p.x - cam + math.cos(a) * r, p.y + math.sin(a) * r, 1.2, (255, 240, 200, round(p.t / 24 * 255)))
             elif p.k == 'txt':
                 self.text(surf, p.text, p.x - cam, p.y, size=8)
+            elif p.k == 'hit':
+                k2 = 1 - p.t / 12
+                for j in range(8):
+                    a = p.a + j * TAU / 8
+                    r0, r1 = 4 + k2 * 12, 8 + k2 * (19 if j % 2 else 13)
+                    x, y, c, s = p.x - cam, p.y, math.cos(a), math.sin(a)
+                    pygame.draw.line(surf, (255, 250, 200) if j % 2 else (255, 196, 70), (self.px(x + c * r0) + self.ox, self.px(y + s * r0) + self.oy),
+                                     (self.px(x + c * r1) + self.ox, self.px(y + s * r1) + self.oy), max(1, round(self.R * 2.2 * (1 - k2))))
+            elif p.k == 'ring':
+                k2 = 1 - p.t / 16
+                pygame.draw.ellipse(surf, (255, 246, 214), (self.px(p.x - cam - 6 - k2 * 28) + self.ox, self.px(p.y - 2 - k2 * 3) + self.oy, self.px(12 + k2 * 56), self.px(3 + k2 * 5)),
+                                    max(1, round(self.R * 1.6 * (1 - k2))))
+            elif p.k == 'streak':
+                y = self.px(p.y) + self.oy
+                pygame.draw.line(surf, (236, 244, 255), (self.px(p.x - cam) + self.ox, y), (self.px(p.x - cam - p.vx * p.t * 0.7) + self.ox, y), max(1, self.R // 2))
+            elif p.k == 'splash':
+                self.dot(surf, p.x - cam, p.y, 1.2, (214, 240, 255, round(p.t / 16 * 220)))
             elif p.k == 'dust':
                 if self.tier:
                     r = 1.2 + (20 - p.t) * 0.12

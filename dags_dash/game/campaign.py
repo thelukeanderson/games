@@ -46,7 +46,9 @@ SECRETS = {
     '3-S': Secret('3-1', '3-4'),
     '4-S': Secret('4-1', '4-4'),
 }
-LEVELS = ORDER + SORIA.levels + [lid for w in REALMS for lid in w.levels + [w.boss]] + list(SECRETS)     # every level there is
+# levels played another way (on skis, in a mine cart, or with something behind you). They hide no mittens
+RUNS = {'2-5': 'THE CAVE-IN', '5-5': 'THE LONG SKI RUN', '5-6': 'THE AVALANCHE', '10-4': 'THE RUNAWAY MINE CART'}
+LEVELS = ORDER + SORIA.levels + [lid for w in REALMS for lid in w.levels + [w.boss]] + list(SECRETS) + list(RUNS)     # every level there is
 GIANTS = [w.boss for w in ALL_WORLDS if w.boss]         # every giant, the King among them
 HOUSES = {f'{w.num}-H': w.levels[1] for w in WORLDS}    # each storehouse, and the level it stands by
 VILLAGES = {'1-V': '1-B', '3-V': '3-B', '4-V': '4-B'}   # each village, and the boss it lies beyond
@@ -89,6 +91,9 @@ ROADS = """
 10-3 10-B
 5-1 5-2 5-4 5-B
 5-1 5-3 5-4
+2-4 2-5
+5-3 5-5 5-6 5-4
+10-2 10-4
 """
 
 # where each realm lies on the map, in screens across and down, and each stop within it
@@ -98,17 +103,17 @@ SPOTS = {
     '1-1': (44, 150), '1-2': (116, 172), '1-3': (116, 112), '1-4': (196, 150), '1-B': (272, 130), '1-S': (200, 84),
     '1-H': (96, 212), '1-V': (272, 196), '1-D': (146, 74),
     '2-1': (44, 140), '2-2': (120, 120), '2-3': (112, 190), '2-4': (200, 150), '2-B': (270, 130), '2-S': (196, 206),
-    '2-H': (120, 82),
+    '2-H': (120, 82), '2-5': (222, 84),
     '3-1': (44, 140), '3-2': (112, 160), '3-3': (176, 190), '3-4': (206, 130), '3-B': (276, 140), '3-S': (112, 84),
     '3-H': (84, 210), '3-V': (276, 202),
     '4-1': (44, 140), '4-2': (108, 160), '4-3': (168, 192), '4-4': (204, 126), '4-B': (280, 140), '4-S': (112, 84),
     '4-H': (70, 208), '4-V': (280, 202),
-    '5-1': (44, 140), '5-2': (120, 96), '5-3': (120, 186), '5-4': (200, 140), '5-B': (276, 136), '5-H': (126, 140),
+    '5-1': (44, 140), '5-2': (120, 96), '5-3': (120, 186), '5-4': (200, 140), '5-B': (276, 136), '5-H': (126, 140), '5-5': (176, 210), '5-6': (244, 198),
     '6-1': (56, 176), '6-2': (140, 124), '6-3': (250, 110),
     '7-1': (190, 106), '7-2': (80, 150), '7-3': (240, 190), '7-B': (150, 208),
     '8-1': (150, 190), '8-2': (70, 122), '8-3': (230, 126), '8-B': (196, 70),
     '9-1': (80, 170), '9-2': (170, 104), '9-3': (260, 166), '9-B': (180, 200),
-    '10-1': (50, 130), '10-2': (168, 96), '10-3': (240, 180), '10-B': (150, 204),
+    '10-1': (50, 130), '10-2': (168, 96), '10-3': (240, 180), '10-B': (150, 204), '10-4': (244, 72),
 }
 
 
@@ -156,7 +161,11 @@ def linked(stop):
     return [b if a == stop else a for a, b in LINKS if stop in (a, b)]
 
 
-TOTAL_MITTENS = MITTENS_PER_LEVEL * sum(not is_boss(lid) for lid in LEVELS)
+def has_mittens(level_id):
+    return not is_boss(level_id) and level_id not in RUNS
+
+
+TOTAL_MITTENS = MITTENS_PER_LEVEL * sum(has_mittens(lid) for lid in LEVELS)
 
 
 def unlocked(cleared, level_id, opened=(), mittens=0):
@@ -274,6 +283,8 @@ def title(level_id):
         return "BESTEFAR'S CABIN"
     if level_id in SECRETS:
         return 'SECRET ' + level_id
+    if level_id in RUNS:
+        return RUNS[level_id]
     if is_boss(level_id):
         return world_of(level_id).boss_name.upper()
     return 'WORLD ' + level_id

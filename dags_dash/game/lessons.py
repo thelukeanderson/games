@@ -130,6 +130,53 @@ def spring(t):
                 [('spring', 2 if t < 8 else 0, 36, 0)])
 
 
+def wall(t):
+    t %= 170
+    k = t / 34
+    hops = [(16, 2), (56, 12), (16, 22), (56, 30)]       # from wall to wall, a little higher each time
+    i = min(3, int(k))
+    (x0, h0), (x1, h1) = hops[max(0, i - 1)], hops[i]
+    f = min(1.0, k - i) if i < 3 else min(1.0, (k - 3))
+    x, h = x0 + (x1 - x0) * f, h0 + (h1 - h0) * f + hop(f, 5)
+    return Shot(('hero_small_jump', 0, x, min(h, 32), x1 < x0), {'A'} if f < 0.35 and i else set(),
+                [('#S', 0, x, y) for x in (4, 68) for y in (0, 16, 32)])
+
+
+def glide(t):
+    t %= 170
+    k = ease(t, 0, 150)
+    return Shot(('hero_big_jump', 0, 8 + 56 * k, 26 - 24 * k, False), {'A', 'RIGHT'} if t < 150 else set(),
+                [('worn_wings', t // 8, 8 + 56 * k, 26 - 24 * k)])
+
+
+def ram(t):
+    t %= 150
+    x = 10 + 8 * ease(t, 0, 30) + 46 * ease(t, 46, 72)
+    return Shot(walk(x, big=True), {'B'} if 42 < t < 60 else {'RIGHT'} if t < 30 else set(),
+                [('worn_horns', 0, x, 0)] + ([('cracked', 0, 46, 0), ('cracked', 0, 46, 16)] if x < 34 else []))
+
+
+def mouse(t):
+    t %= 180
+    x = 6 + 60 * ease(t, 10, 160)
+    return Shot(walk(x), {'RIGHT', 'B'}, [('mousehole', 0, 32, 0), ('mousehole', 0, 48, 0), ('#S', 0, 32, 16), ('#S', 0, 48, 16)])
+
+
+def skis(t):
+    t %= 170
+    x, spin = 4 + 64 * ease(t, 0, 150), 40 < t < 90
+    h = hop(ease(t, 30, 100), 20)
+    return Shot((('hero_small_jump' if spin else 'hero_small_stand'), t // 6 if spin else 0, x, h + 2, bool(spin and t // 8 % 2)),
+                {'A'} if 28 < t < 40 else {'B'} if 44 < t < 60 else {'DOWN'} if t > 104 else set(), [('worn_skis', 0, x, h)])
+
+
+def cart(t):
+    t %= 140
+    x = 4 + 64 * ease(t, 0, 130)
+    h = hop(ease(t, 46, 92), 20)
+    return Shot(('hero_small_stand', 0, x, h + 6, False), {'A'} if 44 < t < 66 else set(), [('minecart', t // 5, x, h), ('hole', 0, 36, 0)])
+
+
 LESSONS = {
     # where Bestefar stands
     'run': Lesson('RUN AND JUMP', 'Hold [B] to run. A running jump, [A], carries you much further!', run),
@@ -139,18 +186,25 @@ LESSONS = {
     'hatch': Lesson('ROOT CELLARS', 'A hatch in the ground! Stand on it and press [DOWN]. There are gems in the cellar.', hatch),
     'vine': Lesson('CLIMB THE VINE', 'Bump the box and a vine grows. Hold [UP] to climb it, all the way to the sky.', vine),
     'swim': Lesson('SWIMMING', 'Press [A] again and again: each press is a stroke. Between them you sink.', swim),
+    'wall': Lesson('WALL JUMPS', 'Between two walls? Jump at one, press [A] again, and off you go to the other. Up and up!', wall),
+    'skis': Lesson('ON SKIS', 'Let the hill do the work! Hold [DOWN] to tuck. In the air, [B] is a spin: be round before you land.', skis),
+    'cart': Lesson('THE MINE CART', 'It has no brakes. Jump with [A]. Lean back with [LEFT], forward with [RIGHT].', cart),
     # the first time it happens
+    'cloak': Lesson('THE EAGLE CLOAK', 'Hold [A] as you fall, and glide. Warm winds will lift you!', glide),
+    'horns': Lesson("THE RAM'S HORNS", 'Press [B] and put your head down! Cracked rock is no match for you.', ram),
+    'mouse': Lesson("THE TROLLS' BREW", 'Small as a mouse! Creep through mouse holes, and run fast to cross water.', mouse),
     'lunchbox': Lesson('YOUR LUNCHBOX', 'Spare food is packed for later. Pause the game and open the lunchbox to eat it.', lunchbox),
     'snowball': Lesson('SNOWBALLS', 'A frost crystal! Press [B] to throw a snowball.', snowball),
     'switch': Lesson('TROLL SWITCH', 'For ten seconds bricks are gems, and gems are bricks. Quick!', switch),
     'spring': Lesson('SPRINGBOARD', 'Hold [A] as you land on it to fly much higher.', spring),
 }
-MOMENTS = ('lunchbox', 'snowball', 'switch', 'spring')
+MOMENTS = ('cloak', 'horns', 'mouse', 'lunchbox', 'snowball', 'switch', 'spring')
 
 
 def state(world):
     """What moment() compares: take it before a step, and look again after."""
-    return {'lunchbox': world.run.get('reserve', 0) > 0, 'snowball': world.P.size == 2, 'switch': world.switch_t > 0,
+    return {'lunchbox': world.run.get('reserve', 0) > 0, 'snowball': world.P.size == 2 and not world.P.form,
+            'cloak': world.P.form == 'cloak', 'horns': world.P.form == 'horns', 'mouse': world.P.form == 'mouse', 'switch': world.switch_t > 0,
             'spring': any(s.t for s in world.springs)}
 
 
