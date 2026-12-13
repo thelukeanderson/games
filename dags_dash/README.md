@@ -4,11 +4,12 @@ A platformer campaign about Dag, a little Norwegian man running home. It started
 `pips_dash/Pips-Dash.html` (still playable in a browser) and was rewritten in Python and pygame,
 so it runs as a native game, keeps your progress and can grow.
 
-**The game:** five Norwegian worlds, each with four levels and a boss: the Fjord Meadows
-(the Great Moose), the Troll Caves (the Glimmer Mole), the Midnight Sun Cliffs (the Sea
-Eagle), the Northern Lights Forest (the Forest Troll) and Jotunheimen (the Mountain King,
-fought to Grieg's *In the Hall of the Mountain King*). That's 20 levels and 5 bosses in all,
-three hidden mittens per level, a world map and three save slots. A waffle heart makes Dag
+**The game:** ten Norwegian realms joined by a web of roads. Five have four levels and a giant:
+the Fjord Meadows (the Great Moose), the Troll Caves (the Glimmer Mole), the Midnight Sun
+Cliffs (the Sea Eagle), the Northern Lights Forest (the Forest Troll) and Jotunheimen (the
+Mountain King, fought to Grieg's *In the Hall of the Mountain King*). Around them lie the Deep
+Fjord, the Storm Isles, Moon Mountain, the Troll Workshop and Soria Moria. That's 39 levels and
+5 giants, three hidden mittens per level, a world map and three save slots. A waffle heart makes Dag
 big; a frost crystal lets him throw snowballs that bounce along the ground. Lemmings and
 snails can be stomped; hedgehogs can't. Salmon leap out of the fjord gaps (stomp them or keep clear).
 
@@ -60,6 +61,49 @@ Lemmings are snails, enemies are faster, every second power-up box holds a gem, 
 starts with three quarters of the time, and bosses take two more hits. Mittens and best
 scores carry over, and the save shows a gold star once the game is beaten.
 
+**More moves.** Press Down in mid-air for a **ground pound**: big Dag smashes down through
+bricks, boxes open from above, and the thump flips hedgehogs. Hold Run beside a snail's shell
+to **carry it**; let go to throw it (with Up: straight up; with Down: set it down). A sliding
+shell breaks bricks and opens boxes. Spare power-ups go in Dag's **lunchbox** (top right):
+pause and choose OPEN LUNCHBOX to use what is in it. Landing on a **troll switch** turns
+bricks into gems and gems into bricks for ten seconds.
+
+**A web of roads.** Clearing a level opens every level next to it, so there are thousands of ways
+home: go round a level you don't like, or head for the realm you want. The Mountain King lets Dag in
+once two other giants, any two, are beaten. Walk with the D-pad; press B to see the whole map, travel
+to any realm found so far, or save and quit. Each outer realm has a trick of its own: currents,
+tides and lightning, light moon gravity, and conveyor belts with stamping presses.
+
+**A map with secrets.** Four levels hide a second flag in their cellar or sky garden. Each
+opens a hidden level (1-S, 2-S, 3-S, 4-S), and clearing that opens a
+shortcut further on. Below each world's second level stands a **stabbur**, a storehouse: watch
+the prizes, follow the barrels as they are shuffled, and pick one (once per round). Mittens
+open the gates to a secret sixth world, **Soria Moria**: 20, 35 and 50 of the 117 there are.
+Its road starts above 1-1, and reaching the golden castle means Dag
+starts every level big from then on.
+
+**The curling village.** Beat the Great Moose and a village opens below it on the map. The
+trolls have taken its winter light, and Steinar the troll only gives it back to someone who
+beats him at **curling**. Up and Down aim, Left and Right choose the curl, A starts the push
+meter and A again lets go; tap B to sweep while your stone slides. Frost slows a stone,
+so sweep it away, but mind your puff; hold Up or Down as you sweep to lean the stone, and watch
+the ring that shows where it will stop. Win by one, two or three
+for a bronze, silver or gold medal, or take turns with a friend on the same controls.
+`python3 main.py --level 1-V` goes straight there.
+
+**The ski jump village.** Below the Sea Eagle, the puffin Lunde has the next winter light. A lets
+go of the bar, A again at the very edge springs, Left and Right keep the balance in the air, and
+A just before the snow makes a telemark landing. Two jumps each; metres and style make the
+points. `python3 main.py --level 3-V` goes straight there.
+
+**The biathlon village.** Below the Forest Troll, race Harald the hare. A is a stroke: let the skis
+glide until the bar is full before the next. Down tucks, for speed downhill and to get your breath
+back. On the range the sight sways with your pulse, A fires, and every miss is a lap of the penalty
+loop. `python3 main.py --level 4-V` goes straight there.
+
+**The Winter Games.** On the title screen: all three sports for the cup, with a friend on the same
+controls or against the villages' champions, or just one of them. No save is needed or changed.
+
 ## Playing
 
 ```
@@ -75,6 +119,8 @@ python3 main.py --level 2-3 # jump into one level to try it (nothing is saved)
 | Choose (menus) | Z / Space / Enter | A |
 | Run, throw snowballs, back | X / Shift | B |
 | Crouch (when big): duck, slide, crawl | Down / S | D-pad down |
+| Ground pound (in the air) | Down / S | D-pad down |
+| Carry a shell; let go to throw | hold X / Shift | hold B |
 | Pause | Enter / Esc | Start (or hold Down + A + B) |
 | Fullscreen / mute / FPS | F / M / F3 | |
 
@@ -117,11 +163,14 @@ main.py              start here
 game/
   world.py           one level being played: physics, enemies, blocks, items (no drawing)
   bosses.py          the five bosses and what they throw
-  render.py          draws a World;  scenes.py: every screen (title, map, pause, ...)
+  render.py          draws a World;  scenes.py: the screens (title, play, pause, ...)
+  worldmap.py        the map and the whole map;  ui.py: what every screen and menu shares
+  village.py         the villages and curling on screen;  jumping.py, racing.py: the other two sports
+  wintergames.py     the Winter Games;  curling.py, skijump.py, biathlon.py: the sports' rules
   level.py           reads level files;  levelcheck.py: catches impossible levels
-  campaign.py        world and level order;  saves.py / settings.py: what is kept on disk
+  campaign.py        world and level order, secrets, gates and the map's ways;  saves.py / settings.py: what is kept on disk
   controls.py        keys and gamepad buttons -> actions;  audio.py, assets.py, engine.py
-levels/              one text file per level (1-1.txt ... 5-B.txt)
+levels/              one text file per level (1-1.txt ... 10-3.txt, and the hidden 1-S.txt ... 4-S.txt)
 assets/              exported art (gfx), sound effects, music and the Fredoka font
 tools/               where the art and sound come from (see below)
 tests/               python3 run_tests.py

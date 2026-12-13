@@ -436,7 +436,225 @@ function drawPipeTrunk(g){
   g.strokeStyle=OUT;g.lineWidth=0.5;g.beginPath();g.moveTo(-15,-16);g.lineTo(-15,0);g.moveTo(15,-16);g.lineTo(15,0);g.stroke();
 }
 
+// a troll switch: a mossy stone button with a troll's face; down=1 when it is squashed flat
+function drawSwitch(g,down){
+  rrect(g,-8,-3,16,3,1);fs(g,grad(g,0,-3,0,0,['#7a766c','#4a463e']));
+  const h=down?2.6:8.5,y=-3-h;
+  g.beginPath();g.moveTo(-6.4,-2.6);g.lineTo(-6.2,y+h*0.45);g.quadraticCurveTo(-5.4,y,0,y);g.quadraticCurveTo(5.4,y,6.2,y+h*0.45);g.lineTo(6.4,-2.6);g.closePath();
+  fs(g,grad(g,0,y,0,-3,['#9a7ae0','#5a3aa8','#3a2478']));
+  g.beginPath();g.moveTo(-6.2,y+h*0.45);g.quadraticCurveTo(-5.4,y,0,y);g.quadraticCurveTo(5.4,y,6.2,y+h*0.45);g.quadraticCurveTo(3,y+h*0.25,0.6,y+h*0.42);g.quadraticCurveTo(-3,y+h*0.2,-6.2,y+h*0.45);fs(g,'#7ac050',OUT,0.35);
+  if(down)return;
+  for(const x of [-2.6,2.6]){ell(g,x,-6.6,1.3,1.5);fs(g,'#ffe45a',OUT,0.35);ell(g,x,-6.4,0.5,0.8);g.fillStyle=OUT;g.fill()}
+  ell(g,0,-4.9,1.4,1);fs(g,'#b89af0',OUT,0.3);
+}
+// Dag's matpakke: a wooden lunchbox with a red lid, centred on (0,0)
+function drawLunchbox(g){
+  rrect(g,-9.5,-9.5,19,19,3);fs(g,grad(g,0,-9,0,9,['#c89058','#8a5a2e']),OUT,0.8);
+  rrect(g,-7.4,-7.4,14.8,14.8,2);fs(g,'rgba(30,16,8,.72)',null);
+  g.fillStyle='#c8202e';g.fillRect(-9,-9.2,18,1.8);g.fillStyle='#f4efe2';for(let i=0;i<4;i++)g.fillRect(-7.4+i*4.2,-8.8,1.4,1);
+}
+// a stabbur: the old farm storehouse, raised on stone feet, with a turf roof; feet at (0,0)
+function drawStabbur(g){
+  for(const x of [-9,-3,3,9]){poly(g,[[x-1.4,0],[x-0.9,-4],[x+0.9,-4],[x+1.4,0]]);fs(g,'#8a8a90',OUT,0.35)}
+  g.fillStyle=OUT;g.fillRect(-11.4,-5,22.8,1.4);
+  rrect(g,-10,-13,20,8.4,0.6);fs(g,grad(g,0,-13,0,-5,['#8a5230','#5e3418']));
+  rrect(g,-12.5,-21,25,8.6,0.6);fs(g,grad(g,0,-21,0,-13,['#a0623a','#6e4020']));
+  g.strokeStyle='rgba(30,14,4,.45)';g.lineWidth=0.35;for(let y=-19;y<-5;y+=2){g.beginPath();g.moveTo(y<-13?-12:-9.6,y);g.lineTo(y<-13?12:9.6,y);g.stroke()}
+  rrect(g,-2.6,-12.4,5.2,7.6,0.6);fs(g,'#2a1608',OUT,0.4);ell(g,1.4,-8.6,0.5,0.5);g.fillStyle='#ffd040';g.fill();
+  for(const x of [-7,7]){rrect(g,x-1.6,-19,3.2,3.6,0.4);fs(g,'#ffe08a',OUT,0.35)}
+  poly(g,[[-15,-20.4],[0,-31],[15,-20.4],[13,-19.4],[-13,-19.4]]);fs(g,grad(g,0,-31,0,-19,['#9ad060','#4e8a32']));
+  g.strokeStyle='#2e5a1e';g.lineWidth=0.4;for(let i=-5;i<=5;i++){const x=i*2.3,y=-31+Math.abs(x)*0.71;g.beginPath();g.moveTo(x,y+0.6);g.lineTo(x+0.5,y-1.8);g.stroke()}
+}
+// a storehouse barrel, feet at (0,0); open=1 with the lid off
+function drawBarrel(g,open){
+  g.beginPath();g.moveTo(-12,-30);g.quadraticCurveTo(-17,-15,-12,0);g.lineTo(12,0);g.quadraticCurveTo(17,-15,12,-30);g.closePath();
+  fs(g,grad(g,-15,0,15,0,['#6a4020','#b47a44','#dca468','#a86c38','#5e3818']),OUT,0.8);
+  g.strokeStyle='rgba(50,24,8,.5)';g.lineWidth=0.5;for(const x of [-8,-3,3,8]){g.beginPath();g.moveTo(x*0.9,-29);g.quadraticCurveTo(x*1.25,-15,x*0.9,-1);g.stroke()}
+  for(const y of [-25,-6]){const w=y<-15?13.4:13.8;rrect(g,-w,y,2*w,3,0.8);fs(g,grad(g,-w,0,w,0,['#4a4a54','#a8a8b4','#4a4a54']),OUT,0.4)}
+  ell(g,0,-30,12,3.2);fs(g,open?'#2a1408':grad(g,0,-33,0,-27,['#e8bc80','#b88048']),OUT,0.7);
+  if(!open){ell(g,0,-31,2,0.8);fs(g,'#6a4020',OUT,0.4)}
+}
+
+// a curling stone seen from above, its handle in the side's colour; centred on (0,0)
+function drawStone(g,col,rot){
+  ell(g,0.6,1.2,7,7);g.fillStyle='rgba(20,30,60,.3)';g.fill();
+  ell(g,0,0,7,7);fs(g,rgrad(g,-2,-2,9,['#d8dce4','#9aa2b0','#5e6674']),OUT,0.6);
+  g.save();g.rotate(rot);ell(g,0,0,4.6,4.6);fs(g,col,OUT,0.4);
+  rrect(g,-3.6,-1.2,7.2,2.4,1.2);fs(g,shade(col,0.5),OUT,0.35);g.restore();
+}
+// the grandmother who runs the village, in her bunad; feet at (0,0)
+function drawBestemor(g,k){
+  const b=Math.sin(k)*0.4;
+  g.beginPath();g.moveTo(-4,-15+b);g.lineTo(-8.5,-1);g.quadraticCurveTo(0,1.4,8.5,-1);g.lineTo(4,-15+b);g.closePath();fs(g,grad(g,0,-15,0,0,['#1e3a6e','#142448']),OUT,0.6);
+  g.strokeStyle='#c8202e';g.lineWidth=1.2;g.beginPath();g.moveTo(-7.8,-3);g.quadraticCurveTo(0,-0.6,7.8,-3);g.stroke();
+  poly(g,[[-3,-13+b],[3,-13+b],[4.4,-2.6],[-4.4,-2.6]]);fs(g,'#f4efe2',OUT,0.35);
+  rrect(g,-4.6,-21+b,9.2,8,2.6);fs(g,'#c8202e',OUT,0.5);ell(g,0,-17.5+b,1,1);fs(g,'#ffd040',OUT,0.3);
+  for(const d of [-1,1]){g.beginPath();g.moveTo(d*4.4,-19.4+b);g.quadraticCurveTo(d*7.4,-15+b,d*2.4,-13+b);g.strokeStyle=OUT;g.lineWidth=3.2;g.stroke();g.strokeStyle='#f4efe2';g.lineWidth=2.2;g.stroke()}
+  ell(g,0,-25+b,5.2,5.2);fs(g,'#f4c8a0',OUT,0.5);
+  g.beginPath();g.arc(0,-25.4+b,5.6,Math.PI*0.95,Math.PI*2.05);g.quadraticCurveTo(0,-27.5+b,-5.5,-24.6+b);fs(g,'#e8e8ee',OUT,0.45);
+  ell(g,0,-31.4+b,2.6,2.2);fs(g,'#e8e8ee',OUT,0.45);
+  for(const x of [-2,2]){ell(g,x,-24.6+b,1.6,1.6);g.strokeStyle='#6a5a3a';g.lineWidth=0.45;g.stroke();ell(g,x,-24.6+b,0.55,0.7);g.fillStyle=OUT;g.fill()}
+  g.beginPath();g.arc(0,-22.8+b,1.6,0.2,Math.PI-0.2);g.strokeStyle='#8a3a2a';g.lineWidth=0.5;g.stroke();
+}
+// the village's winter light: a lantern on a tall post; lit=1 with its star home again
+function drawLantern(g,lit){
+  g.fillStyle=grad(g,-1,0,1,0,['#5a3a20','#a87848','#4a2e18']);g.fillRect(-1,-40,2,40);
+  rrect(g,-5.5,-55,11,14,1.6);fs(g,lit?rgrad(g,0,-48,9,['#fffbe0','#ffe07a','#f0a030']):'#2a3048',OUT,0.6);
+  g.fillStyle=OUT;g.fillRect(-0.4,-55,0.8,14);g.fillRect(-5.5,-48.4,11,0.8);
+  poly(g,[[-7,-55],[0,-61],[7,-55]]);fs(g,'#4a4a54',OUT,0.5);rrect(g,-6.4,-41.6,12.8,2,0.6);fs(g,'#4a4a54',OUT,0.4);
+}
+// the village as a stop on the map: three little houses; feet at (0,0)
+function drawVillage(g,lit){
+  for(const [x,s,c] of [[-11,0.8,'#d8a030'],[11,0.85,'#f0ece0'],[0,1.1,'#b03028']]){g.save();g.translate(x,0);g.scale(s,s);
+    g.fillStyle=c;g.beginPath();g.rect(-6,-9,12,9);fs(g,c,OUT,0.5);
+    poly(g,[[-8,-8.6],[0,-16],[8,-8.6]]);fs(g,'#f4fbff',OUT,0.5);
+    rrect(g,-1.4,-5,2.8,5,0.4);fs(g,'#4a2a14',OUT,0.3);
+    for(const wx of [-3.8,3.8]){rrect(g,wx-1.2,-6.4,2.4,2.4,0.3);fs(g,lit?'#ffe07a':'#2a3048',OUT,0.3)}g.restore()}
+}
+function drawMedal(g,col){
+  poly(g,[[-3.4,-9],[-0.4,-9],[1.6,-2],[-1.4,-2]]);fs(g,'#c8202e',OUT,0.35);poly(g,[[3.4,-9],[0.4,-9],[-1.6,-2],[1.4,-2]]);fs(g,'#1e3a6e',OUT,0.35);
+  ell(g,0,2,5,5);fs(g,rgrad(g,-1.5,0.5,6,[shade(col,0.6),col,shade(col,-0.3)]),OUT,0.6);ell(g,0,2,3.2,3.2);g.strokeStyle=shade(col,-0.35);g.lineWidth=0.5;g.stroke();
+}
+
+// a puffin standing up straight, facing right; feet at (0,0). wings: 0 at its sides, 1 swept back
+function drawPuffin(g,wings){
+  for(const x of [-2.2,2]){poly(g,[[x-1.4,0],[x+3,0],[x+0.4,-2.6]]);fs(g,'#f08020',OUT,0.45)}
+  g.beginPath();g.moveTo(-5.6,-4);g.bezierCurveTo(-8.4,-12,-5.4,-20,0.4,-20);g.bezierCurveTo(7,-20,8,-8,4.6,-3);g.quadraticCurveTo(0,-0.8,-5.6,-4);g.closePath();fs(g,grad(g,0,-20,0,-2,['#30343e','#16181e']),OUT,0.6);
+  g.beginPath();g.moveTo(1.4,-15);g.bezierCurveTo(7.6,-15,7.6,-6,4.2,-3.2);g.quadraticCurveTo(0.6,-2,-1.6,-4);g.bezierCurveTo(-3,-9,-1.6,-14,1.4,-15);g.closePath();g.fillStyle='#f6f6f2';g.fill();
+  g.save();g.translate(-2.6,-13.4);g.rotate(wings?1.1:0.15);ell(g,0,4.4,2.3,5.4);fs(g,'#22252e',OUT,0.5);g.restore();
+  ell(g,0.8,-21,5.6,5.2);fs(g,'#1c1e26',OUT,0.6);ell(g,2.4,-20.6,3.7,3.6);g.fillStyle='#f6f6f2';g.fill();
+  g.beginPath();g.moveTo(5,-24);g.quadraticCurveTo(10.6,-23.4,11.6,-18.6);g.quadraticCurveTo(8,-17.6,5,-18);g.closePath();fs(g,'#f07820',OUT,0.5);
+  g.save();g.clip();g.fillStyle='#4a6a94';g.fillRect(4,-25,2.3,9);g.fillStyle='#ffd040';g.fillRect(6.3,-25,0.9,9);g.restore();
+  ell(g,2.6,-21.6,0.9,1.1);g.fillStyle=OUT;g.fill();ell(g,2.9,-22,0.3,0.35);g.fillStyle='#fff';g.fill();
+  g.strokeStyle=OUT;g.lineWidth=0.5;g.beginPath();g.moveTo(1,-23.4);g.lineTo(3.8,-23.1);g.stroke();
+  // a knitted scarf
+  rrect(g,-4,-17.2,8.6,2.4,1.1);fs(g,'#c8202e',OUT,0.45);
+}
+// one ski, its middle at (x,y)
+function drawSki(g,x,y,col){
+  g.beginPath();g.moveTo(x-15,y);g.lineTo(x+13,y);g.quadraticCurveTo(x+16.5,y-0.4,x+18,y-3.4);
+  g.strokeStyle=OUT;g.lineWidth=2.5;g.stroke();g.strokeStyle=col;g.lineWidth=1.5;g.stroke();
+}
+// a ski jumper: who draws a figure standing at (0,0) in a pose; a is the angle of the skis
+function drawSkier(g,who,pose,a,col){
+  g.save();
+  if(pose==='fallen'){
+    g.save();g.translate(2,-4);g.rotate(-0.7);drawSki(g,0,0,col);g.restore();
+    g.translate(-4,-5);g.rotate(1.75);who(g,'stand');g.restore();return}
+  g.rotate(a);
+  if(pose==='telemark'){drawSki(g,-5,0,shade(col,-0.3));drawSki(g,5,0,col);who(g,'land')}
+  else if(pose==='air'){drawSki(g,0,-1.6,shade(col,-0.3));drawSki(g,1,0,col);g.save();g.translate(-1,-1);g.rotate(0.85);who(g,'air');g.restore()}
+  else{drawSki(g,0,0,col);g.translate(0,-1);who(g,'tuck')}
+  g.restore();
+}
+const heroSkier=pal=>(g,pose)=>{g.save();g.scale(1.3,1.3);drawHero(g,pose==='tuck'?'crouch':pose==='land'?'skid':'stand',0,1,pal);g.restore()};
+const puffinSkier=(g,pose)=>{g.save();if(pose==='tuck')g.scale(1.08,0.82);drawPuffin(g,pose==='stand'||pose==='tuck'?0:1);g.restore()};
+// the grandfather at the ski jump; feet at (0,0)
+function drawBestefar(g,k){
+  const b=Math.sin(k)*0.4;
+  for(const x of [-2.4,2.4]){rrect(g,x-1.8,-8,3.6,8,1);fs(g,'#3a3430',OUT,0.5)}
+  rrect(g,-5.4,-19+b,10.8,12,3);fs(g,grad(g,0,-19,0,-7,['#3a5a8a','#24406a']),OUT,0.6);
+  g.fillStyle='#f4efe2';for(let x=-4;x<=4;x+=2)g.fillRect(x-0.5,-16.4+b,1,1);g.fillRect(-5,-14.6+b,10,0.8);
+  for(const d of [-1,1]){rrect(g,d*5.6-1.4,-17.6+b,2.8,8.6,1.3);fs(g,'#2c4c7a',OUT,0.5);ell(g,d*5.6,-8.4+b,1.4,1.4);fs(g,'#f4c8a0',OUT,0.4)}
+  ell(g,0,-23+b,5,5);fs(g,'#f4c8a0',OUT,0.5);
+  g.beginPath();g.moveTo(-4.8,-23+b);g.quadraticCurveTo(-4.6,-15+b,0,-14.4+b);g.quadraticCurveTo(4.6,-15+b,4.8,-23+b);g.quadraticCurveTo(0,-19.6+b,-4.8,-23+b);g.closePath();fs(g,'#f0f0f4',OUT,0.5);
+  for(const x of [-1.8,1.8]){ell(g,x,-23.8+b,0.55,0.75);g.fillStyle=OUT;g.fill()}ell(g,0,-22+b,1.2,0.9);fs(g,'#ee9a7c',OUT,0.35);
+  g.beginPath();g.moveTo(-5.2,-25+b);g.bezierCurveTo(-5,-31+b,5,-31+b,5.2,-25+b);g.closePath();fs(g,'#c8202e',OUT,0.5);rrect(g,-5.6,-26+b,11.2,2.2,1);fs(g,'#f4efe2',OUT,0.45);ell(g,0,-30.4+b,1.6,1.6);fs(g,'#fff',OUT,0.4);
+}
+
+// Ragna, who keeps the shooting range: a red parka, two grey plaits and a fur hat; feet at (0,0)
+function drawRagna(g,k){
+  const b=Math.sin(k)*0.4;
+  for(const x of [-2.4,2.4]){rrect(g,x-1.8,-8,3.6,8,1);fs(g,'#3a3430',OUT,0.5)}
+  rrect(g,-5.8,-19+b,11.6,13.4,3.4);fs(g,grad(g,0,-19,0,-6,['#d2463a','#942a26']),OUT,0.6);
+  g.fillStyle='#f4efe2';g.fillRect(-0.5,-18+b,1,11.6);rrect(g,-5.8,-8+b,11.6,2.2,1);fs(g,'#e8dcc8',OUT,0.4);
+  for(const d of [-1,1]){rrect(g,d*5.9-1.5,-17.6+b,3,8.8,1.4);fs(g,'#a83430',OUT,0.5);ell(g,d*5.9,-8.2+b,1.5,1.5);fs(g,'#2f6fd0',OUT,0.4)}
+  ell(g,0,-23+b,5,5);fs(g,'#f4c8a0',OUT,0.5);
+  for(const d of [-1,1]){for(let i=0;i<4;i++){ell(g,d*(5-i*0.2),-21+i*2.2+b,1.3,1.4);fs(g,i===3?'#c8202e':'#c8c8d0',OUT,0.35)}}
+  for(const x of [-1.8,1.8]){ell(g,x,-23.2+b,0.55,0.75);g.fillStyle=OUT;g.fill()}ell(g,0,-21.6+b,1,0.8);fs(g,'#ee9a7c',OUT,0.35);
+  g.beginPath();g.arc(0,-20.6+b,1.8,0.3,Math.PI-0.3);g.strokeStyle=OUT;g.lineWidth=0.4;g.stroke();
+  rrect(g,-6.4,-28.6+b,12.8,4.4,2.2);fs(g,'#8a6a4a',OUT,0.5);rrect(g,-5,-31.6+b,10,4,2);fs(g,'#6a4a30',OUT,0.5);
+}
+// Harald, the mountain hare in his winter coat and a blue bib; feet at (0,0), facing right
+function drawHare(g,t,air){
+  const sw=air?0.8:Math.sin(t);
+  for(const [x,a,c] of [[-1.5,-sw*0.55,'#c8ccd8'],[1.5,sw*0.55,'#f4f6fa']]){g.save();g.translate(x,-9);g.rotate(a);rrect(g,-1.7,0,3.4,8.6,1.6);fs(g,c,OUT,0.5);rrect(g,-1.8,7,6,2.2,1.1);fs(g,c,OUT,0.45);g.restore()}
+  ell(g,-5.6,-10,2.4,2.2);fs(g,'#ffffff',OUT,0.45);
+  ell(g,0,-13.6,5.2,6.4);fs(g,grad(g,-4,-18,4,-8,['#ffffff','#dfe4ee']),OUT,0.55);
+  rrect(g,-4.4,-17.4,9,7.4,2);fs(g,'#2f6fd0',OUT,0.5);g.fillStyle='#fff';g.font='bold 5px sans-serif';g.textAlign='center';g.fillText('1',0.2,-11.8);
+  for(const [x,a] of [[1.2,-0.34],[3,-0.1]]){g.save();g.translate(x,-25);g.rotate(a-sw*0.08);ell(g,0,-6,1.7,6.4);fs(g,'#f4f6fa',OUT,0.5);ell(g,0,-5,0.8,4.4);g.fillStyle='#f0b4b4';g.fill();ell(g,0,-11.2,1.1,1.5);g.fillStyle='#2a2430';g.fill();g.restore()}
+  ell(g,2.6,-22,5,4.6);fs(g,'#ffffff',OUT,0.55);ell(g,4.6,-23,0.8,1.1);g.fillStyle=OUT;g.fill();ell(g,7.4,-21.4,0.9,0.7);fs(g,'#e88a8a',OUT,0.3);
+  g.strokeStyle='#8a90a0';g.lineWidth=0.3;g.beginPath();g.moveTo(6.4,-20.4);g.lineTo(9.6,-19.6);g.moveTo(6.4,-20);g.lineTo(9.2,-18.4);g.stroke();
+}
+const hareRacer=(g,t,pose)=>drawHare(g,t,false);
+const heroRacer=pal=>(g,t,pose)=>{g.save();g.scale(1.3,1.3);drawHero(g,pose==='stride'?'walk':pose==='tuck'?'crouch':'stand',t,1,pal);g.restore()};
+function drawRifle(g){g.save();rrect(g,-6,-1.4,10,2.6,1);fs(g,'#7a4a26',OUT,0.4);g.fillStyle='#2a2a34';g.fillRect(2,-1.2,12,1.3);g.fillRect(12.4,-2.2,0.8,1.2);g.fillRect(1,-2.4,3,1);g.restore()}
+// a skier in the biathlon, seen from the side; the skis' middle at (0,0)
+function drawRacer(g,who,pose,t,col){
+  const sw=Math.sin(t),ski=(x,c)=>{g.save();g.translate(x,0);drawSki(g,0,0,c);g.restore()};
+  if(pose==='aim'){ski(-1,shade(col,-0.3));ski(2,col);who(g,0,'stand');g.save();g.translate(6,-16.6);drawRifle(g);g.restore();return}
+  ski(pose==='tuck'?-1:-sw*5,shade(col,-0.3));
+  // poles, swinging against the skis
+  const pole=(x,a,c)=>{g.save();g.translate(x,-13);g.rotate(a);g.strokeStyle=c;g.lineWidth=0.9;g.beginPath();g.moveTo(0,0);g.lineTo(0,13.5);g.stroke();ell(g,0,12,1.8,0.6);g.fillStyle=c;g.fill();g.restore()};
+  pole(-2,pose==='tuck'?1.35:0.25+sw*0.6,'#7a8090');
+  ski(pose==='tuck'?2:sw*5,col);
+  g.save();g.translate(0,-1);if(pose==='tuck'){g.translate(2,0);g.rotate(0.12)}else g.rotate(0.1);who(g,t,pose);
+  g.save();g.translate(-5,-13);g.rotate(-1.1);g.scale(0.8,0.8);drawRifle(g);g.restore();g.restore();
+  pole(4,pose==='tuck'?1.35:0.25-sw*0.6,'#c0c6d4');
+}
+// a biathlon target: a black disc in a white plate, or the white flap that covers a hit
+function drawTarget(g,hit){
+  rrect(g,-10,-10,20,20,2.5);fs(g,grad(g,0,-10,0,10,['#ffffff','#d4dce8']),OUT,0.6);
+  ell(g,0,0,7,7);fs(g,hit?'#f8fafc':'#14141c',OUT,0.5);
+  if(hit){g.strokeStyle='#b8c4d4';g.lineWidth=0.5;g.beginPath();g.moveTo(-7,0);g.lineTo(7,0);g.stroke()}
+  else{g.strokeStyle='#4a4a5a';g.lineWidth=0.4;ell(g,0,0,3,3);g.stroke()}}
+// a troll press: a block of riveted iron with a grim face and stone teeth; its bottom middle at (0,0)
+function drawPress(g){
+  g.fillStyle='#4a4038';g.fillRect(-2.5,-24,5,6);g.strokeStyle=OUT;g.lineWidth=0.4;g.strokeRect(-2.5,-24,5,6);
+  rrect(g,-15,-19,30,14,2);fs(g,grad(g,0,-19,0,-5,['#a0968a','#6a6058','#463e38']),OUT,0.6);
+  for(const x of [-13,-6.5,6.5,13]){ell(g,x,-17,0.8,0.8);fs(g,'#d8c8a8',OUT,0.25)}
+  for(const d of [-1,1]){poly(g,[[d*9,-14.4],[d*3,-12.6],[d*3.4,-10.2],[d*8.6,-10.4]]);fs(g,'#ffb03a',OUT,0.4);ell(g,d*5.4,-11.8,0.8,0.9);g.fillStyle=OUT;g.fill()}
+  g.fillStyle='rgba(255,160,60,.18)';g.fillRect(-14,-9.4,28,3);
+  for(let i=0;i<6;i++){poly(g,[[-15+i*5,-6],[-10+i*5,-6],[-12.5+i*5,0]]);fs(g,grad(g,0,-6,0,0,['#d8d0c0','#8e8474']),OUT,0.4)}}
+// a conveyor belt, running right; its bottom middle at (0,0)
+function drawBelt(g,t){
+  g.fillStyle='#2a2420';g.fillRect(-8,-16,16,16);
+  g.fillStyle='#5a4e44';g.fillRect(-8,-11,16,11);g.fillStyle='rgba(0,0,0,.3)';g.fillRect(-8,-11,16,1);
+  g.save();g.beginPath();g.rect(-8,-16,16,5);g.clip();g.fillStyle=grad(g,0,-16,0,-11,['#6e625a','#3a322c']);g.fillRect(-8,-16,16,5);
+  for(let i=-2;i<3;i++){const x=i*8+t*8;poly(g,[[x-2,-15.6],[x+1,-13.4],[x-2,-11.2],[x-0.2,-11.2],[x+2.8,-13.4],[x-0.2,-15.6]]);g.fillStyle='#ffc24a';g.fill()}
+  g.restore();g.fillStyle='rgba(255,255,255,.35)';g.fillRect(-8,-16,16,0.7);
+  for(const x of [-4,4]){ell(g,x,-5.4,3.2,3.2);fs(g,'#8a7c6c',OUT,0.4);g.save();g.translate(x,-5.4);g.rotate(t*Math.PI/2);g.fillStyle='#3a322c';g.fillRect(-2.6,-0.4,5.2,0.8);g.fillRect(-0.4,-2.6,0.8,5.2);g.restore()}}
+
 function moreSprites(sprite,range){
+  sprite('press',[-16,-25,16,1],[g=>drawPress(g)]);
+  sprite('belt',[-8,-16,8,0],range(4,i=>g=>drawBelt(g,i/4)));
+  sprite('ragna',[-9,-34,9,1],range(4,i=>g=>drawRagna(g,i*TAU/4)));
+  sprite('hare',[-12,-39,12,1],[g=>drawHare(g,0,false)]);
+  sprite('target',[-11,-11,11,11],[g=>drawTarget(g,false),g=>drawTarget(g,true)]);
+  for(const [name,who,col] of [['dag',heroRacer(PAL_HERO),'#d8323c'],['friend',heroRacer(PAL_FROST),'#3a6ad8'],['hare',hareRacer,'#3a6ad8']]){
+    sprite('race_'+name+'_stride',[-32,-42,32,6],range(8,i=>g=>drawRacer(g,who,'stride',i*TAU/8,col)));
+    sprite('race_'+name+'_tuck',[-32,-42,32,6],[g=>drawRacer(g,who,'tuck',0,col)]);
+    sprite('race_'+name+'_aim',[-32,-42,32,6],[g=>drawRacer(g,who,'aim',0,col)]);
+  }
+  sprite('bestefar',[-9,-34,9,1],range(4,i=>g=>drawBestefar(g,i*TAU/4)));
+  sprite('puffin',[-10,-28,13,1],[g=>drawPuffin(g,0)]);
+  for(const [name,who,col] of [['dag',heroSkier(PAL_HERO),'#d8323c'],['friend',heroSkier(PAL_FROST),'#3a6ad8'],['puffin',puffinSkier,'#3a6ad8']]){
+    // the angles are 6 degrees apart: 0 to 36 on the snow, -36 to 60 in the air
+    sprite('ski_'+name+'_tuck',[-30,-32,30,16],range(7,i=>g=>drawSkier(g,who,'tuck',i*Math.PI/30,col)));
+    sprite('ski_'+name+'_telemark',[-32,-34,32,18],range(7,i=>g=>drawSkier(g,who,'telemark',i*Math.PI/30,col)));
+    sprite('ski_'+name+'_air',[-34,-34,38,26],range(17,i=>g=>drawSkier(g,who,'air',(i-6)*Math.PI/30,col)));
+    sprite('ski_'+name+'_fallen',[-24,-24,34,10],[g=>drawSkier(g,who,'fallen',0,col)]);
+  }
+  sprite('stone_red',[-8,-8,9,9.5],range(8,i=>g=>drawStone(g,'#d8323c',i*TAU/8)));
+  sprite('stone_blue',[-8,-8,9,9.5],range(8,i=>g=>drawStone(g,'#3a6ad8',i*TAU/8)));
+  sprite('bestemor',[-10,-35,10,1],range(4,i=>g=>drawBestemor(g,i*TAU/4)));
+  sprite('lantern',[-8,-62,8,1],range(2,i=>g=>drawLantern(g,i)));
+  sprite('village',[-18,-20,18,1],range(2,i=>g=>drawVillage(g,i)));
+  ['#c07a3a','#b8c0cc','#f4c030'].forEach((c,i)=>sprite('medal_'+(i+1),[-6,-10,6,8],[g=>drawMedal(g,c)]));
+  sprite('switch',[-9,-13,9,1],range(2,i=>g=>drawSwitch(g,i)));
+  sprite('lunchbox',[-10.5,-10.5,10.5,10.5],[g=>drawLunchbox(g)]);
+  sprite('stabbur',[-16,-34,16,1],[g=>drawStabbur(g)]);
+  sprite('barrel',[-17,-35,17,1],range(2,i=>g=>drawBarrel(g,i)));
   sprite('mitten',[-8,-8,8,8],range(8,i=>g=>drawMitten(g,i*TAU/8)));
   // bosses (facing right, feet at the anchor)
   const BB=[-36,-56,44,2];

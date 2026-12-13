@@ -4,7 +4,7 @@ import unittest
 import pygame
 
 from tests.helpers import T, game
-from game import campaign, level as level_mod, looks, saves, scenes
+from game import campaign, level as level_mod, looks, saves, scenes, worldmap
 from game.consts import MAX_SCALE
 
 
@@ -24,6 +24,16 @@ def press(g, *actions, frames=1):
 def wait(g, n=1):
     for _ in range(n):
         g.step()
+
+
+def highlight(g, label):
+    """Move down the open menu to the item called `label`."""
+    menu = g.scene.menu
+    for _ in menu.items:
+        if menu.label(menu.sel).startswith(label):
+            return
+        press(g, 'DOWN')
+    raise AssertionError(f'no {label} in this menu')
 
 
 def draws(g):
@@ -76,14 +86,18 @@ class Flow(unittest.TestCase):
     def test_dag_walks_to_an_open_level_and_back(self):
         g = self.start_new()
         g.slot['cleared'] = ['1-1']
-        press(g, 'RIGHT', frames=80)
+        press(g, 'DOWN', frames=5)
+        wait(g, 60)
         self.assertEqual(g.scene.at, '1-2')
-        press(g, 'LEFT', frames=80)
+        press(g, 'LEFT', frames=5)
+        wait(g, 60)
         self.assertEqual(g.scene.at, '1-1')
 
-    def test_b_on_the_map_saves_and_returns_to_the_title(self):
+    def test_b_twice_on_the_map_saves_and_returns_to_the_title(self):
         g = self.start_new()
         g.slot['lives'] = 7
+        press(g, 'B')
+        self.assertIsInstance(g.scene, worldmap.WholeMapScene)
         press(g, 'B')
         self.assertIsInstance(g.scene, scenes.TitleScene)
         self.assertEqual(saves.load(0)['lives'], 7)
@@ -167,7 +181,10 @@ class Flow(unittest.TestCase):
         self.assertEqual(s['cleared'], ['1-1'])
         self.assertEqual(s['mittens'], {'1-1': [0, 2]})
         self.assertEqual(s['best'], {'1-1': 4321})
-        self.assertEqual(g.scene.target, '1-2', 'Dag walks on to the level that just opened')
+        self.assertEqual(g.scene.popped, ['1-2', '1-3'], 'both ways on have opened')
+        self.assertIsNone(g.scene.target, 'and the choice is the player\'s')
+        wait(g, 2)
+        draws(g)
 
     def test_beating_the_last_boss_shows_the_ending(self):
         self.g.slot_i, self.g.slot = 0, saves.new_slot()
@@ -187,8 +204,7 @@ class Flow(unittest.TestCase):
         frame = play.world.frame
         wait(g, 10)
         self.assertEqual(play.world.frame, frame, 'the level is frozen while paused')
-        press(g, 'DOWN')
-        press(g, 'DOWN')
+        highlight(g, 'BACK TO MAP')
         press(g, 'A')
         self.assertIsInstance(g.scene, scenes.MapScene)
 
@@ -233,8 +249,8 @@ class Flow(unittest.TestCase):
         before = saves.carried(g.slot)
         self.gain_in_level(play)
         press(g, 'START')
-        press(g, 'DOWN')
-        press(g, 'A')                      # RESTART LEVEL
+        highlight(g, 'RESTART')
+        press(g, 'A')
         self.assertIsInstance(g.scene, scenes.CardScene)
         self.assertEqual(saves.carried(g.slot), before)
 
@@ -244,9 +260,8 @@ class Flow(unittest.TestCase):
         before = saves.carried(g.slot)
         self.gain_in_level(play)
         press(g, 'START')
-        press(g, 'DOWN')
-        press(g, 'DOWN')
-        press(g, 'A')                      # BACK TO MAP
+        highlight(g, 'BACK TO MAP')
+        press(g, 'A')
         self.assertIsInstance(g.scene, scenes.MapScene)
         self.assertEqual(saves.carried(saves.load(0)), before)
 
@@ -264,9 +279,8 @@ class Flow(unittest.TestCase):
         before = saves.carried(g.slot)
         self.gain_in_level(play)
         press(g, 'START')
-        for _ in range(3):
-            press(g, 'DOWN')
-        press(g, 'A')                      # OPTIONS, on top of the pause menu and the level
+        highlight(g, 'OPTIONS')
+        press(g, 'A')                      # on top of the pause menu and the level
         self.assertIsInstance(g.scene, scenes.OptionsScene)
         g.save_on_exit()
         self.assertEqual(saves.carried(saves.load(0)), before)
@@ -315,9 +329,8 @@ class Flow(unittest.TestCase):
         self.play('1-1')
         g = self.g
         press(g, 'START')
-        for _ in range(3):
-            press(g, 'DOWN')
-        press(g, 'A')                      # OPTIONS
+        highlight(g, 'OPTIONS')
+        press(g, 'A')
         self.assertIsInstance(g.scene, scenes.OptionsScene)
         press(g, 'B')
         self.assertIsInstance(g.scene, scenes.PauseScene)
@@ -396,8 +409,8 @@ class Flow(unittest.TestCase):
         self.reach_checkpoint()
         g = self.g
         press(g, 'START')
-        press(g, 'DOWN')
-        press(g, 'A')                      # RESTART LEVEL
+        highlight(g, 'RESTART')
+        press(g, 'A')
         self.assertFalse(g.scene.from_checkpoint)
         self.assertNotIn('1-1', g.slot['checkpoints'])
 
@@ -470,27 +483,26 @@ class Flow(unittest.TestCase):
         g.set_look('norway')
 
     # ---- the pause menu: Start (Enter) picks the highlighted option, as A does
-    def pause_and_pick(self, downs):
+    def pause_and_pick(self, label):
         self.play('1-1')
         g = self.g
         press(g, 'START')
         self.assertIsInstance(g.scene, scenes.PauseScene)
-        for _ in range(downs):
-            press(g, 'DOWN')
+        highlight(g, label)
         press(g, 'START')
         return g
 
     def test_start_on_resume_resumes(self):
-        self.assertIsInstance(self.pause_and_pick(0).scene, scenes.PlayScene)
+        self.assertIsInstance(self.pause_and_pick('RESUME').scene, scenes.PlayScene)
 
     def test_start_on_restart_restarts(self):
-        self.assertIsInstance(self.pause_and_pick(1).scene, scenes.CardScene)
+        self.assertIsInstance(self.pause_and_pick('RESTART').scene, scenes.CardScene)
 
     def test_start_on_back_to_map_goes_to_the_map(self):
-        self.assertIsInstance(self.pause_and_pick(2).scene, scenes.MapScene)
+        self.assertIsInstance(self.pause_and_pick('BACK TO MAP').scene, scenes.MapScene)
 
     def test_start_on_options_opens_the_options(self):
-        self.assertIsInstance(self.pause_and_pick(3).scene, scenes.OptionsScene)
+        self.assertIsInstance(self.pause_and_pick('OPTIONS').scene, scenes.OptionsScene)
 
     def test_quit_game_in_the_pause_menu_asks_once_more_then_closes(self):
         g = self.g
@@ -499,15 +511,14 @@ class Flow(unittest.TestCase):
             g.slot['lives'] = 3
             press(g, 'START')
             pause = g.scene
-            for _ in range(4):
-                press(g, 'DOWN')
-            self.assertEqual(pause.menu.label(4), 'QUIT GAME')
+            highlight(g, 'QUIT GAME')
+            at = pause.menu.sel
             press(g, 'A')
             self.assertTrue(g.running, 'the first press only asks')
-            self.assertTrue(pause.menu.label(4).startswith('REALLY QUIT?'))
+            self.assertTrue(pause.menu.label(at).startswith('REALLY QUIT?'))
             press(g, 'UP')
             press(g, 'DOWN')
-            self.assertEqual(pause.menu.label(4), 'QUIT GAME', 'moving away takes the question back')
+            self.assertEqual(pause.menu.label(at), 'QUIT GAME', 'moving away takes the question back')
             press(g, 'A')
             press(g, 'A')
             self.assertFalse(g.running, 'the second press closes the game')
@@ -515,7 +526,7 @@ class Flow(unittest.TestCase):
             g.running = True
 
     def test_options_from_the_pause_menu_play_the_levels_music_to_set_it_by(self):
-        g = self.pause_and_pick(3)
+        g = self.pause_and_pick('OPTIONS')
         self.assertIsInstance(g.scene, scenes.OptionsScene)
         play = g.scenes[-3]
         self.assertEqual(g.audio.song, play.song(), 'there is music to hear while turning it up or down')
@@ -561,7 +572,7 @@ class Options(unittest.TestCase):
     def setUp(self):
         self.g = game()
         self.g.push(scenes.TitleScene(self.g))
-        press(self.g, 'DOWN')
+        highlight(self.g, 'OPTIONS')
         press(self.g, 'A')
 
     def test_options_change_the_volume_and_are_saved(self):
@@ -666,7 +677,7 @@ class Drawing(unittest.TestCase):
     def test_every_level_draws_while_playing(self):
         g = game()
         g.slot_i, g.slot = None, saves.new_slot()
-        for lid in campaign.ORDER:
+        for lid in campaign.LEVELS:
             g.replace(scenes.PlayScene(g, level_mod.load(lid)))
             w = g.scene.world
             for x in range(0, w.L.len * T, 160):
@@ -692,7 +703,8 @@ class Drawing(unittest.TestCase):
         g = game()
         g.slot_i, g.slot = None, saves.new_slot()
         for make in (scenes.TitleScene, scenes.SlotScene, scenes.MapScene, scenes.OptionsScene, scenes.PadScene,
-                     scenes.GameOverScene, scenes.EndingScene, lambda g: scenes.CardScene(g, '3-B')):
+                     scenes.GameOverScene, scenes.EndingScene, scenes.SoriaScene,
+                     lambda g: scenes.StabburScene(g, '1-H'), lambda g: scenes.CardScene(g, '3-B')):
             g.replace(make(g))
             wait(g, 3)
             draws(g)
@@ -700,12 +712,12 @@ class Drawing(unittest.TestCase):
     def test_the_map_draws_with_everything_open(self):
         g = game()
         g.slot_i, g.slot = None, saves.new_slot()
-        g.slot['cleared'] = list(campaign.ORDER)
+        g.slot['cleared'] = list(campaign.LEVELS)
+        g.slot['opened'] = list(campaign.SECRETS)
+        g.slot['mittens'] = {lid: [0, 1, 2] for lid in campaign.LEVELS}
         g.replace(scenes.MapScene(g))
-        for lid in campaign.ORDER:
-            g.scene.at = lid
-            g.scene.x, g.scene.y = scenes.node_pos(lid)
-            g.scene.cam = g.scene.cam_for(g.scene.x)
+        for lid in campaign.LEVELS:
+            g.scene.place(lid)
             draws(g)
 
 

@@ -1,4 +1,5 @@
 # Dag's Dash level 4-B: Forest Troll. Boss: jump the logs and shockwaves, then stomp the Forest Troll while it is dazed. A power-up box hangs in the arena, high enough for the troll to pass under. A hollow-log pipe at each end of the arena leads to the other.
+# a snail on the way in: its shell can be carried into the fight
 name = 4-B
 theme = night
 time = 300
@@ -18,6 +19,6 @@ arena = 36
 ..........?P?.......CCCC................................
 ........................................................
 ............................[]......EE................EE
-............................{}......JJ..........X.....JJ
+......................s.....{}......JJ..........X.....JJ
 GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
 GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG

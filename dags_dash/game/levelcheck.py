@@ -7,8 +7,11 @@ a springboard launches Dag up to 8 tiles. In water he can swim anywhere open: ev
 tile is somewhere he can be, joined to the open tiles around it. A falling plank is
 standing room where it hangs and a little below; a balance lift anywhere along its rope;
 a vine (from a V box) anywhere up its column, climbing up and down it.
+Where things fall more slowly (a level's gravity), jumps reach higher and further to match.
+A troll switch Dag can reach adds everything he can get to while its spell lasts.
 Ceilings are ignored, so it catches impossible gaps and walls, not every awkward ceiling.
 """
+import copy
 from collections import deque
 
 from .consts import ROWS, SOLID
@@ -73,13 +76,32 @@ def standable(L):
     return stand
 
 
+def switched(L):
+    """The same map under a troll switch's spell: bricks are gems and gems are bricks."""
+    S = copy.copy(L)
+    S.rows = [[{'B': 'C', 'C': 'B'}.get(c, c) for c in row] for row in L.rows]
+    return S
+
+
 def reachable(L, start=None):
     """Every tile Dag can stand in, starting from the level's start."""
+    seen = spread(L, (L.start if start is None else start, 12))
+    for kind, x, y in L.ents:
+        if kind == 'switch' and any((x2, y) in seen for x2 in (x - 1, x, x + 1)):
+            seen |= spread(switched(L), (x, y))
+    return seen
+
+
+def jump_height(L):
+    """How many tiles up a jump reaches."""
+    return int(4 / L.gravity)
+
+
+def spread(L, first):
     stand = standable(L)
     springs = spring_cells(L)
     vines = vine_cells(L)
-    sx = L.start if start is None else start
-    first = (sx, 12)
+    high = jump_height(L)
     seen = {first}
     q = deque([first])
     while q:
@@ -87,9 +109,10 @@ def reachable(L, start=None):
         for y2 in range(0, ROWS - 1):
             rise = y - y2
             boost = 4 if (x, y) in springs else 0
-            if rise > 4 + boost:
+            if rise > high + boost:
                 continue
-            reach = 4 if rise >= 3 + boost else 5 if rise > 0 else 5 + min(2, -rise // 2)
+            reach = 4 if rise >= high - 1 + boost else 5 if rise > 0 else 5 + min(2, -rise // 2)
+            reach = int(reach / L.gravity)        # he hangs in the air for longer
             for x2 in range(x - reach, x + reach + 1):
                 if (x2, y2) not in seen and stand(x2, y2):
                     seen.add((x2, y2))
@@ -120,7 +143,7 @@ def reaches_goal(L):
 
 def mitten_reachable(L, mx, my, seen=None):
     seen = reachable(L) if seen is None else seen
-    return any(abs(sx - mx) <= 2 and sy - 4 <= my <= sy + 3 for sx, sy in seen)
+    return any(abs(sx - mx) <= 2 and sy - jump_height(L) <= my <= sy + 3 for sx, sy in seen)
 
 
 def problems(L):
@@ -155,10 +178,14 @@ def problems(L):
         if n != 3:
             out.append(f'there are {n} mittens, not 3')
     for k, x, y in L.ents:
-        if k in ('lemming', 'snail', 'hedgehog', 'spring', 'fox', 'winglemming') and not sol(x, y + 1):
+        if k in ('lemming', 'snail', 'hedgehog', 'spring', 'fox', 'winglemming', 'switch') and not sol(x, y + 1):
             out.append(f'the {k} at column {x}, row {y} starts over nothing')
         if k == 'platform_pair' and not 4 <= y <= 11:
             out.append(f'the balance lift at column {x}, row {y} needs to hang between rows 4 and 11')
+        if k == 'press':
+            floor = next((yy for yy in range(y + 1, ROWS) if sol(x, yy) or sol(x + 1, yy)), None)
+            if floor is None or floor - y < 4:
+                out.append(f'the press at column {x}, row {y} needs a floor at least four tiles below it')
         if k == 'salmon' and any(sol(x, yy) for yy in range(ROWS)):
             out.append(f'the salmon at column {x} has no open water to leap from')
     if not reaches_goal(L):
@@ -180,6 +207,20 @@ def problems(L):
         out += sky_problems(L)
     elif L.room:
         out += room_problems(L, seen)
+    if L.secret:
+        out += secret_problems(L.room)
+    return out
+
+
+def secret_problems(R):
+    """The secret exit's flag and hut, inside the room or sky garden."""
+    out = []
+    if R.rows[12][R.flag] != 'S':
+        out.append('the secret flag needs a stone (S) under it on row 12')
+    if R.hut + 4 >= R.len:
+        out.append('the secret hut does not fit after its flag')
+    if not any(x >= R.flag for x, _ in reachable(R)):
+        out.append('the secret flag cannot be reached')
     return out
 
 

@@ -18,6 +18,9 @@ from .controls import Controls
 from .render import Renderer
 
 
+FADE = 16               # frames one screen takes to melt into the next
+
+
 class Game:
     def __init__(self, settings, scale=None, fullscreen=None):
         self.settings = settings
@@ -43,6 +46,8 @@ class Game:
         self.fps = 0.0
         self.running = True
         self.scenes = []
+        self.fade_from = None       # the last picture of the screen just left, while it fades
+        self.fade_t = 0
         self.save_failed = 0        # frames left to show the "could not save" warning
         self.saved_t = 0            # frames left to show "saved"
         pygame.mouse.set_visible(False)
@@ -117,7 +122,10 @@ class Game:
             self.scene.resume()
 
     def replace(self, scene):
-        """Swap the whole stack for one scene."""
+        """Swap the whole stack for one scene. The new one starts at once; only the picture melts
+        across from the old one."""
+        if self.scenes:
+            self.fade_from, self.fade_t = self.screen.copy(), FADE
         self.scenes = []
         self.push(scene)
 
@@ -169,11 +177,13 @@ class Game:
     def step(self):
         self.controls.begin_frame()
         self.scene.update()
+        self.fade_t = max(0, self.fade_t - 1)
         self.controls.end_frame()
         self.frame += 1
 
     def draw(self):
         self.scene.draw(self.screen)
+        self.draw_fade()
         if self.saved_t and not self.save_failed:
             self.saved_t -= 1
             a = min(1.0, self.saved_t / 30)
@@ -185,6 +195,16 @@ class Game:
         if self.show_fps:
             self.renderer.text(self.screen, f'{self.fps:.0f} FPS', W - 4, H - 12, (160, 255, 160), 'right', 7)
         pygame.display.flip()
+
+    def draw_fade(self):
+        old = self.fade_from
+        if old is None:
+            return
+        if not self.fade_t or old.get_size() != self.screen.get_size():
+            self.fade_from = None
+            return
+        old.set_alpha(round(255 * self.fade_t / FADE))
+        self.screen.blit(old, (0, 0))
 
     def run(self, first_scene):
         self.push(first_scene)

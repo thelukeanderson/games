@@ -10,6 +10,7 @@ import pygame.gfxdraw
 
 from .consts import H, ROWS, T, W
 from .looks import UI
+from .world import BOLT_LAST, BOLT_WARN, RESERVE, SWITCH_TIME
 
 TAU = math.pi * 2
 
@@ -56,6 +57,7 @@ class Renderer:
         self.hud = pygame.Surface((round((W - 8) * R), round(27 * R)), pygame.SRCALPHA)
         pygame.draw.rect(self.hud, UI.PANEL + (107,), self.hud.get_rect(), border_radius=round(7 * R))
         self.life_icon = None       # Dag's look changed too
+        self._squashed = {}
 
     def make_aurora(self, seed):
         """One curtain of the northern lights, two screens wide so it can scroll and wrap:
@@ -92,6 +94,25 @@ class Renderer:
         surf.blit(img, (round(x * self.R - ax) + self.ox, round(y * self.R - ay) + self.oy))
         if alpha is not None:
             img.set_alpha(255)        # not None: on pygame 2.6 that strips the art's own transparency
+
+    def squashed(self, surf, name, i, x, y, flip_x, k):
+        """A sprite standing at (x, y) pulled taller (k above 0) or squashed flatter (below 0),
+        keeping its bulk."""
+        k = round(k * 25) / 25          # a few steps are plenty, and can be kept
+        if not k:
+            self.sprite(surf, name, i, x, y, flip_x)
+            return
+        key = (name, i % self.A.sprite(name).n, flip_x, k)
+        got = self._squashed.get(key)
+        if got is None:
+            if len(self._squashed) > 200:
+                self._squashed.clear()
+            img, ax, ay = self.A.sprite(name).get(i, flip_x)
+            sx, sy = 1 - k * 0.8, 1 + k
+            img = pygame.transform.smoothscale(img, (max(1, round(img.get_width() * sx)), max(1, round(img.get_height() * sy))))
+            got = self._squashed[key] = (img, ax * sx, ay * sy)
+        img, ax, ay = got
+        surf.blit(img, (round(x * self.R - ax) + self.ox, round(y * self.R - ay) + self.oy))
 
     def dot(self, surf, x, y, r, color):
         pygame.gfxdraw.filled_circle(surf, self.px(x) + self.ox, self.px(y) + self.oy, max(1, self.px(r)), color)
@@ -203,6 +224,31 @@ class Renderer:
                 y = 110 + (i * 37) % 80 + math.cos(k / 30 + i) * 6
                 on = (math.sin(k / 25 + i * 3) + 1) / 2
                 self.sprite(surf, 'glow_firefly', 0, x, y, alpha=round(on * 0.9 * 255))
+        elif theme == 'gold':
+            # golden leaves on the wind
+            for i in range(14):
+                x = (i * 79 + math.sin(k / 40 + i) * 14 - cam * 0.55 + k * 0.25) % (W + 20) - 10
+                y = (i * 43 + k * (0.22 + (i % 3) * 0.08)) % H
+                self.ellipse(surf, x, y, 0.5 + 1.3 * abs(math.sin(k * 0.06 + i)), 1.0, (255, 226, 110, 220))
+        elif theme == 'deep':
+            # motes of light drifting down, and bubbles going up
+            for i in range(22):
+                x = (i * 67 + math.sin(k / 45 + i) * 9 - cam * 0.5) % (W + 20) - 10
+                up = i % 3 == 0
+                y = (i * 41 + k * (-0.5 if up else 0.12)) % H
+                self.dot(surf, x, y, 1.2 if up else 0.6, (200, 255, 250, 120 if up else 90))
+        elif theme == 'storm':
+            # slanting rain
+            for i in range(46):
+                x = (i * 43 - k * 2.2 - cam * 0.8) % (W + 20) - 10
+                y = (i * 71 + k * 6.5) % (H + 20) - 10
+                pygame.draw.line(surf, (170, 190, 214), (self.px(x), self.px(y)), (self.px(x - 2.6), self.px(y + 8)), max(1, self.R // 2))
+        elif theme == 'work':
+            # sparks from the furnaces
+            for i in range(16):
+                x = (i * 89 + math.sin(k / 20 + i) * 8 - cam * 0.5) % (W + 20) - 10
+                y = H - (i * 47 + k * (0.6 + i % 3 * 0.25)) % (H - 30)
+                self.dot(surf, x, y, 0.8, (255, 170 + i % 4 * 20, 80, round(230 * max(0.0, y / H))))
         elif theme == 'snow':
             for i in range(40):
                 x = (i * 67 + math.sin(k / 50 + i) * 12 - cam * 0.5 + k * wind * 1.5) % W
@@ -313,6 +359,9 @@ class Renderer:
         for sp in w.springs:
             if -20 < sp.x - cam < W + 20:
                 self.sprite(surf, 'spring', (0, 2, 1)[min(2, (14 - sp.t) // 5)] if sp.t else 0, sp.x + sp.w / 2 - cam, sp.y + sp.h)
+        for s in w.switches:
+            if -20 < s.x - cam < W + 20:
+                self.sprite(surf, 'switch', 1 if w.switch_t else 0, s.x + s.w / 2 - cam, s.y + s.h)
         self.enemies(surf, w, cam, k)
         self.hazards(surf, w, cam, k)
         if w.boss:
@@ -330,6 +379,8 @@ class Renderer:
             self.water(surf, w, cam, k)
         if w.L.dark:
             self.darkness(surf, w, cam)
+        if w.bolt_t:
+            self.lightning(surf, w, cam, k)
         if w.fade > 0:
             self.dark.fill((0, 0, 0, round(255 * w.fade)))
             surf.blit(self.dark, (0, 0))
@@ -395,6 +446,7 @@ class Renderer:
         gems = []
         sprites = []
         pipes = []
+        belts = []
         for ty in range(ROWS):
             row = rows[ty]
             for tx in range(x0, x1 + 1):
@@ -414,6 +466,9 @@ class Renderer:
                     img = tiles['B'][0]
                 elif c == 'H':
                     continue                # hidden until found
+                elif c in '<>':
+                    belts.append((c, tx, ty))
+                    continue
                 elif c in SPRITE_TILES:
                     sprites.append((c, tx, ty))
                     continue
@@ -438,6 +493,10 @@ class Renderer:
                 b = w.bumps.get((tx, ty))
                 oy = -math.sin((8 - b) / 8 * math.pi) * 5 if b else 0
                 surf.blit(img, (round((tx * T - cam) * R) + self.ox, round((ty * T + oy) * R) + self.oy))
+        step = int(k * 0.7 / 4) % 4         # the belts' art runs as fast as they carry
+        for c, tx, ty in belts:
+            left = (c == '<') != bool(w.switch_t)
+            self.sprite(surf, 'belt', step, tx * T + 8 - cam, (ty + 1) * T, left)
         for name, tx, ty in pipes:
             self.sprite(surf, name, 0, tx * T + T - cam, (ty + 1) * T)
         for c, tx, ty in sprites:
@@ -564,7 +623,14 @@ class Renderer:
                 continue
             if kind == 'icicle':
                 jig = math.sin(k * 1.7) * 0.8 if h.state == 'shake' else 0
-                self.sprite(surf, 'icicle_cave' if theme in ('cave', 'night') else 'icicle_snow', 0, x + jig, h.y)
+                self.sprite(surf, 'icicle_cave' if theme in ('cave', 'night', 'moon', 'work', 'deep') else 'icicle_snow', 0, x + jig, h.y)
+            elif kind == 'press':
+                jig = math.sin(k * 2.1) * 0.9 if h.shuddering else 0
+                y0, y1 = self.px(h.top) + self.oy, self.px(h.y - 2) + self.oy
+                if y1 > y0:
+                    pygame.draw.line(surf, (40, 32, 28), (self.px(x) + self.ox, y0), (self.px(x) + self.ox, y1), max(2, 3 * self.R))
+                    pygame.draw.line(surf, (150, 138, 124), (self.px(x) + self.ox, y0), (self.px(x) + self.ox, y1), max(1, self.R))
+                self.sprite(surf, 'press', 0, x + jig, h.y + h.h)
             elif kind == 'shard':
                 self.sprite(surf, 'shard', h.t // 3, x, h.y + h.h / 2)
             elif kind == 'log':
@@ -614,7 +680,7 @@ class Renderer:
             base = 'hero_frost' if P.size == 2 else 'hero_big' if P.size else 'hero_small'
             self.sprite(surf, f'{base}_{pose}', i, P.x + P.w / 2 - cam, P.y + P.h, P_face < 0)
             return
-        if P.crouch:
+        if P.crouch or (P.pound and P.size):
             pose, i = 'crouch', 0
         elif w.state == 'play' and not P.on and w.in_water(P):
             pose, i = 'swim', k // 7
@@ -628,6 +694,9 @@ class Renderer:
             pose, i = ('blink', 0) if k % 220 < 6 else ('stand', int(k / 3.14))
         base = 'hero_frost' if P.size == 2 else 'hero_big' if P.size else 'hero_small'
         flip = w.state == 'dying' and P.freeze < 999
+        if P.squash and not flip and pose != 'crouch':
+            self.squashed(surf, f'{base}_{pose}', i, P.x + P.w / 2 - cam, P.y + P.h, P.face < 0, P.squash)
+            return
         self.sprite(surf, f'{base}_{pose}', i, P.x + P.w / 2 - cam, P.y if flip else P.y + P.h, P.face < 0, flip)
 
     def fx(self, surf, w, cam, k):
@@ -674,7 +743,7 @@ class Renderer:
     def water(self, surf, w, cam, k):
         """A blue wash over everything under the water line, and a bright, wavy surface."""
         R = self.R
-        top = w.L.water * T
+        top = w.surface()
         right = W if not w.L.shore else min(W, w.L.shore * T - cam)
         if right <= 0:
             return
@@ -690,6 +759,32 @@ class Renderer:
                    for x in range(0, int(right) + 4, 4)]
             if len(pts) > 1:
                 pygame.draw.lines(surf, (210, 236, 255), False, pts, max(1, R))
+        if w.L.current:
+            # streaks running with the current show which way it pulls, and how hard
+            for i in range(18):
+                x = (i * 61 + k * w.L.current * 3 * (0.8 + (i % 3) * 0.2) - cam) % (W + 40) - 20
+                y = top + 8 + (i * 37) % max(1, H - round(top) - 44)
+                if x < right and y > top:
+                    self.ellipse(surf, x, y, 4 + i % 3 * 2, 0.4, (220, 250, 255, 90))
+
+    def lightning(self, surf, w, cam, k):
+        """The air crackling where a bolt will come down, then the bolt and its flash."""
+        x, foot = w.bolt_x - cam, w.bolt_foot(w.bolt_x)
+        if w.bolt_t > BOLT_LAST:
+            near = 1 - (w.bolt_t - BOLT_LAST) / BOLT_WARN
+            if (k // 3) % 2:
+                self.ellipse(surf, x, foot - 1, 5 + 7 * near, 2 + near, (255, 244, 150, round(110 + 130 * near)))
+            for i in range(5):
+                y = foot - 4 - (i * 23 + k * 3) % 46
+                self.dot(surf, x + math.sin(k * 0.9 + i * 2) * (9 - 4 * near), y, 0.9, (255, 250, 200, round(120 + 120 * near)))
+            return
+        pts = [(self.px(x + (h1(i * 7 + w.bolt_t // 3) - 0.5) * 16 * (foot - y > 4)), self.px(y))
+               for i, y in enumerate(range(int(foot), -20, -16))]
+        if len(pts) > 1:
+            pygame.draw.lines(surf, (150, 190, 255), False, pts, self.px(5))
+            pygame.draw.lines(surf, (255, 255, 240), False, pts, self.px(2))
+        self.dark.fill((235, 240, 255, round(9 * w.bolt_t)))
+        surf.blit(self.dark, (0, 0))
 
     def darkness(self, surf, w, cam):
         d = self.dark
@@ -709,6 +804,8 @@ class Renderer:
         for e in w.enemies:
             if e.active and -24 < e.x - cam < W + 24:
                 light(e.x + e.w / 2 - cam, e.y + e.h / 2, 12)
+        for s in w.switches:
+            light(s.x + s.w / 2 - cam, s.y + 4, 16)
         for m in w.mittens:
             if not m.dead:
                 light(m.x + 5 - cam, m.y + 6, 12)
@@ -720,6 +817,12 @@ class Renderer:
         if w.boss and w.boss.state != 'wait':
             light(w.boss.x + w.boss.w / 2 - cam, w.boss.y + w.boss.h / 2, 40)
         surf.blit(d, (0, 0))
+
+    def lunchbox(self, surf, x, y, item):
+        """Dag's lunchbox, centred on (x, y), with the power-up kept in it."""
+        self.sprite(surf, 'lunchbox', 0, x, y)
+        if item:
+            self.sprite(surf, RESERVE[item], 0, x, y + (8.5 if item == 3 else 8))
 
     def draw_hud(self, surf, w, k):
         R = self.R
@@ -745,9 +848,15 @@ class Renderer:
             if i >= w.mitten_count:
                 break
             self.sprite(surf, 'mitten', 0, 214 + i * 12, 18, alpha=255 if found else 140 if known else 50)
+        self.lunchbox(surf, 300, 17.5, run.get('reserve', 0))
         self.text(surf, 'TIME', 260, 7, lab, size=6.5)
         low = (w.time < 60 or (w.hurry and w.start_time > 100)) and k % 30 < 15
         self.text(surf, str(w.time).rjust(3, '0'), 260, 15, (255, 122, 112) if low else (255, 255, 255), size=10)
+        if w.switch_t and (w.switch_t > 180 or k % 20 < 14):
+            # how long the troll switch's spell has left
+            x, y = self.px(W / 2 - 40), self.px(36)
+            pygame.draw.rect(surf, UI.PANEL, (x - R, y - R, self.px(80) + 2 * R, self.px(4) + 2 * R), border_radius=R * 2)
+            pygame.draw.rect(surf, (154, 122, 224), (x, y, max(1, round(self.px(80) * w.switch_t / SWITCH_TIME)), self.px(4)), border_radius=R)
         b = w.boss
         if b and b.state != 'wait':
             self.text(surf, b.name, W / 2, 34, (255, 224, 90), 'center', 8)

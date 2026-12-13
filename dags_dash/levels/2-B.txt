@@ -1,4 +1,5 @@
 # Dag's Dash level 2-B: Glimmer Mole. Boss: stomp the Glimmer Mole while it catches its breath after throwing crystals.
+# a snail on the way in: its shell can be carried into the fight
 name = 2-B
 theme = cave
 time = 300
@@ -18,6 +19,6 @@ GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
 ..........?P?.......CCCC..............SS............SS..
 ........................................................
 ............................[]..........................
-............................{}................X.........
+......................s.....{}................X.........
 GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
 GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG

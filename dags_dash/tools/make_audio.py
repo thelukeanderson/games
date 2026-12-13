@@ -4,17 +4,18 @@
 
 Uses the same voices as the browser version (square, triangle and sawtooth tones with an
 exponential pitch slide and fade), written offline with the standard library only.
-Songs are note lists; each is rendered as one seamless loop. Output: assets/sfx, assets/music.
+Songs are short scores: a melody, chords and a style, which the band below (two leads, a pad, a
+bass and drums) plays as one seamless loop. Output: assets/sfx, assets/music.
 """
 import array
 import math
 import os
+import random
 import wave
 
 RATE = 22050
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MASTER = 0.22
-MUSIC = 0.45
 
 
 def osc(kind, phase):
@@ -115,46 +116,244 @@ SFX = {
     'squawk': [(1400, 900, 0.09, 'sawtooth', 0.14, 0), (1500, 1000, 0.12, 'sawtooth', 0.14, 0.11)],     # a gull
     'snap': [(3000, 500, 0.05, 'square', 0.15, 0), (200, 60, 0.2, 'triangle', 0.5, 0.03)],             # a rope breaking
     'creak': [(210, 180, 0.12, 'sawtooth', 0.1, 0), (190, 230, 0.1, 'sawtooth', 0.08, 0.1)],         # a plank about to give
+    'clack': [(900, 500, 0.05, 'triangle', 0.8, 0), (1800, 900, 0.03, 'square', 0.15, 0), (300, 200, 0.08, 'triangle', 0.5, 0.01)],     # curling stones knocking
+    'sweep': [(2600, 1500, 0.05, 'sawtooth', 0.07, 0), (1700, 2400, 0.05, 'sawtooth', 0.05, 0.05)],     # a broom on the ice
+    'switch': [(90, 50, 0.25, 'triangle', 0.9, 0), (200, 1600, 0.3, 'square', 0.12, 0.05), (1600, 400, 0.2, 'square', 0.1, 0.35)],     # a troll switch
+    'crackle': [(2600 - i * 170, 900, 0.03, 'sawtooth', 0.07, i * 0.07 + (i % 3) * 0.02) for i in range(12)],    # lightning on its way
+    'thunder': [(95, 32, 0.9, 'sawtooth', 0.42, 0), (60, 26, 1.1, 'triangle', 0.9, 0.03), (3200, 300, 0.09, 'square', 0.14, 0)],
+    'shot': [(1700, 140, 0.07, 'square', 0.3, 0), (110, 45, 0.16, 'triangle', 0.8, 0)],        # the biathlon
+    'ding': [(1760, 1760, 0.3, 'triangle', 0.4, 0), (2640, 2640, 0.2, 'triangle', 0.15, 0)],
+    'glide': [(900, 500, 0.12, 'sawtooth', 0.045, 0), (1500, 700, 0.1, 'sawtooth', 0.03, 0.02)],
     'vine': [(330 + i * 60, 360 + i * 60, 0.05, 'triangle', 0.4, i * 0.04) for i in range(8)],       # growing up and up
 }
 
-# melody and bass in MIDI notes (0 = rest), one melody step per `step` seconds; the bass plays every
-# other step, an octave up on the off-beat, changing note every four steps
-SONGS = {
-    'meadow': dict(mel=[72, 0, 76, 79, 81, 79, 76, 0, 74, 0, 77, 81, 79, 0, 0, 0, 72, 76, 79, 84, 83, 79, 76, 74, 72, 0, 74, 76, 72, 0, 0, 0], bass=[48, 48, 53, 53, 55, 55, 48, 48], step=0.2),
-    'cave': dict(mel=[64, 0, 67, 0, 69, 0, 67, 64, 62, 0, 64, 0, 60, 0, 0, 0, 64, 0, 67, 0, 71, 0, 69, 67, 64, 0, 62, 0, 64, 0, 0, 0], bass=[40, 40, 43, 43, 45, 45, 40, 40], step=0.24),
-    'dusk': dict(mel=[69, 72, 76, 72, 74, 77, 81, 77, 76, 79, 83, 79, 81, 0, 79, 0, 77, 76, 74, 72, 74, 76, 77, 79, 76, 0, 72, 0, 69, 0, 0, 0], bass=[45, 50, 52, 57, 50, 52, 45, 45], step=0.19),
-    'night': dict(mel=[62, 0, 65, 69, 67, 0, 65, 62, 60, 0, 62, 65, 64, 0, 0, 0, 62, 0, 65, 69, 72, 0, 70, 69, 67, 65, 64, 62, 62, 0, 0, 0], bass=[38, 38, 46, 46, 41, 41, 45, 45], step=0.21),
-    'snow': dict(mel=[76, 0, 79, 0, 83, 0, 81, 79, 76, 0, 74, 0, 72, 0, 0, 0, 74, 0, 76, 0, 79, 0, 81, 83, 84, 0, 83, 0, 79, 0, 0, 0], bass=[45, 45, 52, 52, 48, 48, 43, 43], step=0.22),
-    # new for the campaign
-    'map': dict(mel=[67, 0, 72, 0, 76, 74, 72, 0, 69, 0, 72, 0, 74, 0, 0, 0, 67, 0, 72, 0, 76, 77, 79, 0, 77, 76, 74, 72, 72, 0, 0, 0], bass=[48, 48, 53, 53, 50, 50, 55, 48], step=0.23),
-    'boss': dict(mel=[57, 60, 64, 60, 57, 60, 65, 64, 57, 60, 64, 60, 56, 59, 64, 59, 57, 60, 64, 67, 69, 67, 64, 60, 62, 65, 69, 65, 64, 0, 64, 0], bass=[33, 33, 36, 32, 33, 33, 38, 40], step=0.14),
-    # the last boss fights to Grieg's 'In the Hall of the Mountain King' (1875, public domain)
-    'final': dict(mel=[59, 61, 62, 64, 66, 62, 66, 0, 65, 61, 65, 0, 64, 60, 64, 0, 59, 61, 62, 64, 66, 62, 66, 71, 69, 66, 62, 66, 69, 0, 0, 0], bass=[35, 35, 37, 36, 35, 35, 38, 42], step=0.12),
-    # a Selbu star's few seconds of invincibility: quick, bright and bouncing
-    'star': dict(mel=[72, 0, 72, 0, 72, 74, 0, 72, 0, 74, 72, 0, 76, 0, 76, 0, 76, 77, 0, 76, 0, 77, 76, 0, 79, 0, 79, 0, 81, 0, 79, 0], bass=[48, 48, 50, 50, 52, 52, 55, 53], step=0.09),
-    # under the fjord: slow and rolling, in three
-    'underwater': dict(mel=[64, 67, 71, 72, 71, 67, 64, 0, 62, 66, 69, 71, 69, 66, 62, 0, 60, 64, 67, 69, 67, 64, 60, 0, 62, 66, 69, 74, 72, 71, 67, 0], bass=[40, 40, 38, 38, 36, 36, 38, 43], step=0.26),
-    'ending': dict(mel=[72, 0, 76, 0, 79, 0, 84, 0, 83, 79, 76, 79, 81, 0, 0, 0, 77, 0, 81, 0, 84, 0, 88, 0, 86, 84, 83, 81, 84, 0, 0, 0], bass=[48, 48, 45, 45, 41, 41, 43, 43], step=0.24),
+# ---------- music ----------
+# A song is eight bars (or four). `mel` is the melody, bars split by |: MIDI notes, . for a rest and
+# - to hold the note before. `chords` has one or two (Dm/G) to a bar. `step` is the seconds one
+# step takes, and `style` picks how the band plays.
+STYLES = {
+    #        kick        snare       hat         bass pattern (r root, f fifth, o octave)  pad   lead voice
+    'folk':  ('x...x...', '..x...x.', '........', 'r.f.r.f.', 0.10, 'flute'),
+    'walk':  ('x.......', '....x...', '..x...x.', 'r...f...', 0.11, 'flute'),
+    'drive': ('x..x..x.', '..x...x.', 'x.x.x.x.', 'rrorrror', 0.07, 'pulse'),
+    'march': ('x...x...', '..x...xx', '........', 'r.o.f.o.', 0.08, 'pulse'),
+    'deep':  ('x.......', '........', '........', 'r.......', 0.17, 'flute'),
+    'float': ('........', '........', '..x...x.', 'r..f..o.', 0.15, 'bell'),
+    'stomp': ('x.x.x.x.', '....x...', '........', 'r.r.r.r.', 0.08, 'reed'),
+    'works': ('x..x....', '....x..x', 'xxxxxxxx', 'r.ro..r.', 0.06, 'pulse'),
+    'waltz': ('x.....', '..x.x.', '......', 'r.f.f.', 0.12, 'reed'),
+    'sneak': ('x.......', '......x.', '..x...x.', 'r...f...', 0.07, 'pulse'),
 }
+SONGS = {
+    'title': dict(style='folk', step=0.17, chords='G C/G G D Em/D C D G', mel=
+                  '67 71 74 79 - 78 79 . | 76 . 72 76 74 - - . | 67 71 74 79 - 81 83 . | 81 78 74 76 74 - - . |'
+                  '83 - 81 79 78 . 74 . | 76 - 79 - 84 83 81 79 | 78 . 74 78 81 79 78 76 | 79 - - - 74 . 79 .'),
+    'map': dict(style='walk', step=0.21, chords='C F/G C G/C F/C Dm/F G C/G', mel=
+                '67 . 72 . 76 74 72 . | 69 . 72 . 74 - - . | 67 . 72 . 76 77 79 . | 77 76 74 72 72 - - . |'
+                '81 . 79 77 76 . 72 . | 77 . 76 74 72 . 69 . | 71 . 74 . 79 77 76 74 | 76 - 74 - 67 - - .'),
+    # the realms
+    'meadow': dict(style='folk', step=0.19, chords='C G C C F C Dm/G C', mel=
+                   '72 . 76 79 81 79 76 . | 74 . 77 81 79 - - . | 72 76 79 84 83 79 76 74 | 72 . 74 76 72 - - . |'
+                   '81 . 77 81 84 - 81 . | 79 . 76 79 84 - 79 . | 77 81 86 84 83 79 74 77 | 76 - 72 - 67 71 72 .'),
+    'cave': dict(style='sneak', step=0.23, chords='Em C Em Em Em D C B', mel=
+                 '64 . 67 . 69 . 67 64 | 62 . 64 . 60 - - . | 64 . 67 . 71 . 69 67 | 64 . 62 . 64 - - . |'
+                 '71 . 72 . 71 . 67 64 | 69 . 71 . 69 . 66 62 | 67 . 64 . 60 . 64 67 | 66 - - . 71 - - .'),
+    'dusk': dict(style='walk', step=0.18, chords='Am/Dm Em/Am Dm/G Am C F Dm/Em Am', mel=
+                 '69 72 76 72 74 77 81 77 | 76 79 83 79 81 - 79 . | 77 76 74 72 74 76 77 79 | 76 . 72 . 69 - - . |'
+                 '84 - 83 81 79 . 76 . | 81 - 79 77 76 . 72 . | 74 77 81 77 76 79 83 79 | 81 - - - . 76 72 69'),
+    'night': dict(style='float', step=0.2, chords='Dm C Dm/Bb Dm Bb/F Gm/Bb Gm/F A/Dm', mel=
+                  '62 . 65 69 67 . 65 62 | 60 . 62 65 64 - - . | 62 . 65 69 72 . 70 69 | 67 65 64 62 62 - - . |'
+                  '74 - 72 70 69 . 65 . | 70 - 69 67 65 . 62 . | 67 69 70 74 72 . 69 . | 65 64 62 61 62 - - .'),
+    'snow': dict(style='walk', step=0.21, chords='Em C G C Am Em F/G C', mel=
+                 '76 . 79 . 83 . 81 79 | 76 . 74 . 72 - - . | 74 . 76 . 79 . 81 83 | 84 . 83 . 79 - - . |'
+                 '81 . 84 . 88 . 86 84 | 83 . 79 . 76 - - . | 77 79 81 84 83 . 79 . | 76 . 74 . 72 - - .'),
+    'gold': dict(style='march', step=0.2, chords='C F/C Dm G/C C/Am F/C Dm/G C', mel=
+                 '67 . 72 . 74 76 79 . | 77 76 74 . 76 . 72 . | 69 . 74 . 76 77 81 . | 79 77 76 74 72 - - . |'
+                 '84 - 83 . 81 . 79 . | 81 - 79 . 77 . 76 . | 74 76 77 79 81 83 84 86 | 88 - 84 - 79 - 84 .'),
+    'deep': dict(style='deep', step=0.26, chords='Bm Bm G A Bm/G D/Bm G F#', mel=
+                 '66 - - 69 74 - 73 - | 71 - - 66 69 - - . | 67 - - 71 74 - 78 - | 76 - 73 - 69 - - . |'
+                 '78 - 76 - 74 - 73 71 | 74 - 73 - 71 - 69 66 | 67 - 71 - 74 - 76 78 | 73 - - - 70 - - .'),
+    'storm': dict(style='drive', step=0.16, chords='Em G Am B C G Am/B Em', mel=
+                  '64 64 71 . 69 67 66 64 | 67 67 74 . 72 71 69 67 | 69 69 76 . 74 72 71 69 | 71 - 75 - 78 - 75 71 |'
+                  '76 - - 74 72 . 71 . | 74 - - 72 71 . 67 . | 72 71 69 67 66 69 72 75 | 76 - - - . . 71 .'),
+    'moon': dict(style='float', step=0.23, chords='F C F Em Am Em F/G C', mel=
+                 '72 . 76 . 83 - 81 . | 79 - - . 76 . 74 . | 72 . 76 . 84 - 83 . | 79 - - - . . . . |'
+                 '81 . 84 . 88 - 86 . | 84 - 83 . 79 - - . | 77 . 81 . 84 . 83 79 | 76 - - - . . . .'),
+    'work': dict(style='works', step=0.15, chords='Dm Dm Dm A/Dm Gm F/Dm Bb/Gm A', mel=
+                 '62 . 62 65 . 62 68 . | 67 65 62 . 60 62 . . | 62 . 62 65 . 62 69 . | 68 67 65 62 61 62 . . |'
+                 '74 . 72 . 70 69 67 . | 69 . 67 . 65 64 62 . | 70 70 . 69 69 . 67 67 | 69 . 57 . 69 73 76 .'),
+    # under the fjord
+    'underwater': dict(style='deep', step=0.25, chords='Em D C D/G Em D C B/Em', mel=
+                       '64 67 71 72 71 67 64 . | 62 66 69 71 69 66 62 . | 60 64 67 69 67 64 60 . | 62 66 69 74 72 71 67 . |'
+                       '76 74 71 67 71 74 76 . | 74 72 69 66 69 72 74 . | 72 71 67 64 67 71 72 . | 71 - 69 - 66 - 64 .'),
+    # the giants, each with a fight of its own
+    'boss_moose': dict(style='drive', step=0.14, chords='Am Am/E Am Dm/E Am Am F/Dm E', mel=
+                       '57 60 64 60 57 60 65 64 | 57 60 64 60 56 59 64 59 | 57 60 64 67 69 67 64 60 | 62 65 69 65 64 . 64 . |'
+                       '69 . 69 72 71 . 69 68 | 69 . 69 76 74 . 72 71 | 72 71 69 67 65 64 62 60 | 59 . 64 . 68 . 71 .'),
+    'boss_mole': dict(style='works', step=0.145, chords='Cm Eb/Cm Cm G Ab/Eb Fm/Cm Fm/G Cm', mel=
+                      '60 . 63 62 60 . 55 . | 58 . 60 . 63 62 60 . | 60 . 63 65 66 65 63 . | 62 . 58 . 55 . 59 . |'
+                      '72 . 70 68 67 . 63 . | 68 . 67 65 63 . 60 . | 65 67 68 72 71 . 67 . | 72 . 67 . 60 . . .'),
+    'boss_eagle': dict(style='drive', step=0.15, chords='Dm C Dm/F C Bb A Dm A', mel=
+                       '74 - - 72 74 - 77 . | 76 - 72 . 69 - - . | 74 - - 76 77 - 81 . | 79 - 76 . 72 - - . |'
+                       '82 - 81 79 77 . 74 . | 81 - 79 77 76 . 73 . | 74 77 81 86 84 81 77 74 | 73 . 76 . 81 - - .'),
+    'boss_troll': dict(style='stomp', step=0.16, chords='Em Em Em D/Em Em B Em B', mel=
+                       '52 . 52 . 55 . 58 57 | 52 . 52 . 50 . 47 . | 52 . 52 . 55 . 59 58 | 57 55 54 50 52 - - . |'
+                       '64 . 67 . 70 69 67 64 | 63 . 66 . 69 67 66 63 | 64 67 71 70 69 67 66 64 | 59 . 63 . 66 . 71 .'),
+    # the last boss fights to Grieg's 'In the Hall of the Mountain King' (1875, public domain)
+    'final': dict(style='stomp', step=0.13, chords='Bm C#/C Bm D F#m G#/G F#m A', mel=
+                  '59 61 62 64 66 62 66 . | 65 61 65 . 64 60 64 . | 59 61 62 64 66 62 66 71 | 69 66 62 66 69 - - . |'
+                  '66 68 69 71 73 69 73 . | 72 68 72 . 71 67 71 . | 66 68 69 71 73 69 73 78 | 76 73 69 73 76 - - .'),
+    # the villages: a slow dance by the fire, a fast one for the hill, and a march on skis
+    'village_curl': dict(style='waltz', step=0.2, chords='G C G D G C D G', mel=
+                         '67 - 71 74 - 71 | 72 - 76 74 - . | 71 - 74 79 - 78 | 76 - 74 69 - . |'
+                         '67 - 71 74 - 76 | 79 - 76 74 71 . | 72 76 74 71 69 66 | 67 - - - - .'),
+    'village_jump': dict(style='folk', step=0.15, chords='D A D A/D D/A G/D Em/A D', mel=
+                         '74 78 81 78 83 81 78 . | 76 79 83 79 85 83 81 . | 74 78 81 86 85 83 81 78 | 79 76 73 76 74 - - . |'
+                         '86 . 85 83 81 . 78 . | 83 . 81 79 78 . 74 . | 76 78 79 83 81 79 78 76 | 74 . 78 . 74 - - .'),
+    'village_race': dict(style='march', step=0.16, chords='A D A E/A D/Bm A D/A E/A', mel=
+                         '69 . 73 . 76 . 73 69 | 71 . 74 . 78 - - . | 76 . 73 . 81 . 80 78 | 76 . 71 . 73 - - . |'
+                         '78 . 78 76 74 . 71 . | 76 . 76 74 73 . 69 . | 74 73 71 74 73 71 69 73 | 71 . 68 . 69 - - .'),
+    # a Selbu star's few seconds of invincibility: quick, bright and bouncing
+    'star': dict(style='drive', step=0.1, chords='C C F/C G', mel=
+                 '72 . 72 . 72 74 . 72 | . 74 72 . 76 . 76 . | 76 77 . 76 . 77 76 . | 79 . 79 . 81 . 79 .'),
+    # a troll switch's spell: sneaking about, round and round
+    'switch': dict(style='sneak', step=0.11, chords='Co Do Co Co', mel=
+                   '60 63 66 63 60 63 66 69 | 68 65 62 65 68 65 62 59 | 60 63 66 63 60 63 66 69 | 72 69 66 63 60 . 60 .'),
+    'ending': dict(style='folk', step=0.23, chords='C Am F G/C C/G Am/Em F/G C', mel=
+                   '72 . 76 . 79 . 84 . | 83 79 76 79 81 - - . | 77 . 81 . 84 . 88 . | 86 84 83 81 84 - - . |'
+                   '88 - 86 84 83 . 79 . | 84 - 83 81 79 . 76 . | 77 79 81 84 83 81 79 83 | 84 - - - 79 . 84 .'),
+}
+NAMES = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
 
 
-def render_song(song):
-    steps = len(song['mel'])
-    step = song['step']
-    t = Track(steps * step, loop=True)
-    g = MASTER * MUSIC
-    for i in range(steps):
-        n = song['mel'][i]
-        if n:
-            t.tone(mtof(n), mtof(n), step * 0.9, 'square', 0.18, i * step, gain=g)
-        if i % 2 == 0:
-            b = song['bass'][(i // 4) % len(song['bass'])] + (12 if i % 4 == 2 else 0)
-            t.tone(mtof(b), mtof(b), step * 1.6, 'triangle', 0.5, i * step, gain=g)
-    return t
+def chord(name):
+    """(root, (notes above it)) of a chord name: C, F#, Bb, Dm, or Co for diminished."""
+    root, rest = NAMES[name[0]], name[1:]
+    if rest[:1] in ('#', 'b') and rest:
+        root += 1 if rest[0] == '#' else -1
+        rest = rest[1:]
+    return root % 12, {'': (0, 4, 7), 'm': (0, 3, 7), 'o': (0, 3, 6)}[rest]
 
 
-HURRY_SONGS = ('meadow', 'cave', 'dusk', 'night', 'snow', 'boss', 'final', 'underwater')
+def score(song):
+    """The song as steps: the melody's (note, start, length) list, one chord per step, and how many
+    steps there are to a bar."""
+    bars = [b.split() for b in song['mel'].split('|')]
+    chords = song['chords'].split()
+    n = len(STYLES[song['style']][0])
+    if len(bars) != len(chords) or any(len(b) != n for b in bars):
+        raise ValueError(f'the tune needs {len(chords)} bars of {n} steps: {[len(b) for b in bars]}')
+    notes, steps = [], [t for b in bars for t in b]
+    for i, t in enumerate(steps):
+        if t == '-':
+            notes[-1][2] += 1
+        elif t != '.':
+            notes.append([int(t), i, 1])
+    per = []
+    for c in chords:
+        two = c.split('/')
+        per += [chord(two[j * len(two) // n]) for j in range(n)]
+    return notes, per, n
+
+
+class Band:
+    """Plays a score into a looping track, one voice at a time."""
+
+    def __init__(self, seconds):
+        self.n = int(seconds * RATE)
+        self.buf = [0.0] * self.n
+        self.rand = random.Random(7)
+
+    def note(self, midi, start, dur, vol, voice):
+        """One sung note: an attack, a slow fade and a short release, with a little vibrato on
+        long ones. The voice is a sum of sines, so it is soft at any pitch."""
+        parts = {'flute': ((1, 1.0), (2, 0.35), (3, 0.12)), 'bell': ((1, 1.0), (2, 0.2), (4, 0.28), (6, 0.1)),
+                 'reed': ((1, 0.8), (2, 0.55), (3, 0.5), (4, 0.25), (5, 0.2)), 'pulse': ((1, 0.9), (3, 0.42), (5, 0.24), (7, 0.12)),
+                 'pad': ((1, 0.7), (2, 0.25)), 'bass': ((1, 1.0), (2, 0.5), (3, 0.18))}[voice]
+        f = mtof(midi)
+        w = 2 * math.pi * f / RATE
+        n = int((dur + 0.05) * RATE)
+        attack = 0.07 if voice == 'pad' else 0.008
+        fade = {'bell': 5.0, 'pad': 0.6, 'bass': 3.2}.get(voice, 2.0)
+        buf, size, j0 = self.buf, self.n, int(start * RATE)
+        sin = math.sin
+        step = int(0.004 * RATE)
+        amp = last = 0.0
+        ph = 0.0
+        for i in range(n):
+            if i % step == 0:           # the loudness and vibrato change every few milliseconds
+                t = i / RATE
+                last = amp
+                amp = vol * min(1.0, t / attack) * math.exp(-fade * t) * min(1.0, max(0.0, (dur + 0.05 - t) / 0.05))
+                bend = 1 + (0.004 * sin(2 * math.pi * 5.5 * t) if dur > 0.3 and t > 0.15 and voice not in ('bass', 'pad', 'bell') else 0)
+            ph += w * bend
+            a = last + (amp - last) * (i % step) / step
+            v = 0.0
+            for k, g in parts:
+                v += g * sin(k * ph)
+            buf[(j0 + i) % size] += v * a
+
+    def drum(self, kind, start, vol):
+        dur = {'kick': 0.16, 'snare': 0.12, 'hat': 0.035}[kind]
+        j0, ph, last = int(start * RATE), 0.0, 0.0
+        for i in range(int(dur * RATE)):
+            t = i / RATE
+            if kind == 'kick':
+                ph += 2 * math.pi * (45 + 95 * math.exp(-t * 34)) / RATE
+                v = math.sin(ph) * math.exp(-t * 16)
+            else:
+                white = self.rand.uniform(-1, 1)
+                v = (white - last) * math.exp(-t * (26 if kind == 'snare' else 90))
+                last = white
+                if kind == 'snare':
+                    v = v * 0.6 + 0.4 * math.sin(2 * math.pi * 185 * t) * math.exp(-t * 30)
+            self.buf[(j0 + i) % self.n] += v * vol
+
+    def wav(self, path):
+        """Written at one loudness whatever the song, so none of them jumps out."""
+        power = math.sqrt(sum(v * v for v in self.buf) / self.n) or 1
+        k = min(0.024 / power, 0.5 / max(abs(v) for v in self.buf))
+        t = Track(0)
+        t.buf = [v * k for v in self.buf]
+        t.write(path)
+
+
+def render_song(song, quick=1.0):
+    notes, chords, n = score(song)
+    kick, snare, hat, bass, pad, voice = STYLES[song['style']]
+    step = song['step'] * quick
+    band = Band(len(chords) * step)
+    for midi, i, long in notes:
+        dur = step * long * 0.94
+        band.note(midi, i * step, dur, 0.30, voice)
+        band.note(midi, (i + 1.5) * step, dur * 0.8, 0.07, voice)           # an echo, off the beat
+        # a second voice a chord note below, on the notes that are held
+        if long > 1 or i % (n // 2) == 0:
+            root, above = chords[i]
+            under = next(m for m in range(midi - 3, midi - 12, -1) if (m - root) % 12 in above)
+            band.note(under, i * step, dur, 0.13, voice)
+    for i, (root, above) in enumerate(chords):
+        j = i % n
+        if j == 0 or chords[i] != chords[i - 1]:
+            long = next((m for m in range(1, n - j) if chords[i + m] != chords[i]), n - j)
+            for a in above:
+                m = 48 + (root + a) % 12
+                band.note(m if m >= 52 else m + 12, i * step, long * step, pad, 'pad')
+        b = {'r': 0, 'f': above[2], 'o': 12}.get(bass[j])
+        if b is not None:
+            low = 36 + root if root < 8 else 24 + root
+            band.note(low + b, i * step, step * 1.7, 0.36, 'bass')
+        if kick[j] == 'x':
+            band.drum('kick', i * step, 0.5)
+        if snare[j] == 'x':
+            band.drum('snare', i * step, 0.17)
+        if hat[j] == 'x':
+            band.drum('hat', i * step, 0.10)
+    return band
+
+
+BOSS_SONGS = ('boss_moose', 'boss_mole', 'boss_eagle', 'boss_troll', 'final')
+HURRY_SONGS = ('meadow', 'cave', 'dusk', 'night', 'snow', 'gold', 'deep', 'storm', 'moon', 'work', 'underwater') + BOSS_SONGS
 
 
 def main():
@@ -164,11 +363,12 @@ def main():
         for f1, f2, dur, kind, vol, delay in tones:
             t.tone(f1, f2, dur, kind, vol, delay)
         t.write(os.path.join(ROOT, 'assets', 'sfx', name + '.wav'))
+    music = os.path.join(ROOT, 'assets', 'music')
     for name, song in SONGS.items():
-        render_song(song).write(os.path.join(ROOT, 'assets', 'music', name + '.wav'))
+        render_song(song).wav(os.path.join(music, name + '.wav'))
     # the level songs again, faster, for when the clock says hurry
     for name in HURRY_SONGS:
-        render_song(dict(SONGS[name], step=SONGS[name]['step'] * 0.78)).write(os.path.join(ROOT, 'assets', 'music', name + '_fast.wav'))
+        render_song(SONGS[name], 0.78).wav(os.path.join(music, name + '_fast.wav'))
     print(f'Wrote {len(SFX)} sound effects and {len(SONGS) + len(HURRY_SONGS)} songs.')
 
 

@@ -79,52 +79,34 @@ class ShortcutCampaign(unittest.TestCase):
         self.assertTrue(campaign.unlocked(s['cleared'], '3-1', s['opened']))
         self.assertTrue(campaign.unlocked(s['cleared'], '1-3', s['opened']))
         self.assertFalse(campaign.unlocked(s['cleared'], '2-1', s['opened']))
-        self.assertEqual(campaign.ORDER[campaign.furthest_open(s['cleared'], s['opened'])], '3-1')
+        self.assertEqual(s['tunnels'], ['1-2'])
+        self.assertIn('3-1', campaign.neighbours(s, '1-2').values(), 'and the tunnel shows on the map')
 
     def test_saves_keep_opened_levels_and_tidy_them(self):
         old = saves.new_slot()
         for k in ('opened', 'round', 'won'):
             old.pop(k)
         self.assertEqual(saves.tidy(old)['opened'], [], 'an old save loads')
-        raw = dict(saves.new_slot(), cleared=['1-1', '1-2'], opened=['3-1', 'nope', '3-2', 7], at='3-1')
+        raw = dict(saves.new_slot(), cleared=['1-1', '1-2'], opened=['3-1', 'nope', 7], at='3-1')
         s = saves.tidy(raw)
         self.assertEqual(s['opened'], ['3-1'])
         self.assertEqual(s['at'], '3-1', 'a level opened by a shortcut is a fine place to be')
 
-    def test_a_save_made_on_a_locked_level_after_a_shortcut_stays_there(self):
-        raw = dict(saves.new_slot(), cleared=['1-1', '1-2'], opened=['3-1'], at='2-B')
-        self.assertEqual(saves.tidy(raw)['at'], '2-B')
-        raw = dict(saves.new_slot(), cleared=['1-1', '1-2'], opened=['3-1'], at='3-2')
-        self.assertEqual(saves.tidy(raw)['at'], '1-1', 'nothing past the furthest open level')
+    def test_a_save_made_on_a_locked_level_goes_back_to_the_start(self):
+        for at in ('2-B', '3-2'):
+            raw = dict(saves.new_slot(), cleared=['1-1', '1-2'], opened=['3-1'], at=at)
+            self.assertEqual(saves.tidy(raw)['at'], '1-1')
 
-    def test_the_map_walks_past_locked_levels_but_will_not_start_one(self):
+    def test_dag_walks_back_through_the_tunnel(self):
         g = game()
-        g.slot_i, g.slot = 0, saves.new_slot()
-        g.slot.update(cleared=['1-1', '1-2'], opened=['3-1'], at='3-1')
+        g.slot_i, g.slot = None, saves.new_slot()
+        saves.record_clear(g.slot, '1-1', 0, [])
+        saves.record_warp(g.slot, '1-2', 0, [], '3-1')
         g.replace(scenes.MapScene(g))
-        c = g.controls
-        c.sources['keys'].add('LEFT')
-        for _ in range(60):
-            g.step()
-            if g.scene.at != '3-1' and not g.scene.target:
-                break
-        c.sources['keys'].discard('LEFT')
-        wait(g, 2)
-        self.assertEqual(g.scene.at, '2-B')
-        press(g, 'A')
-        self.assertIsInstance(g.scene, scenes.MapScene, 'a locked level does not start')
-        c.sources['keys'].add('RIGHT')
-        for _ in range(60):
-            g.step()
-            if g.scene.at == '3-1':
-                break
-        c.sources['keys'].discard('RIGHT')
-        wait(g, 2)
-        self.assertEqual(g.scene.at, '3-1')
-        c.sources['keys'].add('RIGHT')
-        wait(g, 30)
-        c.sources['keys'].discard('RIGHT')
-        self.assertEqual(g.scene.at, '3-1', 'nothing past it is open')
+        way = next(d for d, to in campaign.neighbours(g.slot, '3-1').items() if to == '1-2')
+        press(g, way)
+        wait(g, 200)
+        self.assertEqual(g.scene.at, '1-2')
 
     def test_taking_a_tunnel_in_play_goes_to_its_world(self):
         g = game()

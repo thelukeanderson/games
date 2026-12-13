@@ -84,6 +84,7 @@ class Boss(Body):
         self.inv = 50
         world.shake = max(world.shake, 10)
         world.sfx('boss_hit')
+        world.feel('boss' if self.hp > 0 else 'beaten')
         if self.hp <= 0:
             self.hp = 0
             self.state = 'defeated'
