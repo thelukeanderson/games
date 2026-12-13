@@ -35,7 +35,8 @@ SECRETS = {
 }
 LEVELS = TRAIL + list(SECRETS)          # every level there is
 HOUSES = {f'{w.num}-H': w.levels[1] for w in WORLDS}    # each storehouse, and the level it stands by
-VILLAGES = {'1-V': '1-B'}               # each village, and the boss it lies beyond
+VILLAGES = {'1-V': '1-B', '3-V': '3-B'}         # each village, and the boss it lies beyond
+VILLAGE_NAMES = {'1-V': 'CURLING VILLAGE', '3-V': 'SKI JUMP VILLAGE'}
 GATES = {'6-1': 20, '6-2': 35, '6-3': 50}               # mittens needed to open each gate
 MITTENS_PER_LEVEL = 3
 
@@ -128,7 +129,7 @@ def title(level_id):
     if level_id in HOUSES:
         return 'STABBUR'
     if level_id in VILLAGES:
-        return 'CURLING VILLAGE'
+        return VILLAGE_NAMES[level_id]
     if level_id in SECRETS:
         return 'SECRET ' + level_id
     if is_boss(level_id):

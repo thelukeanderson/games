@@ -20,7 +20,7 @@ def main(argv=None):
     ap.add_argument('--fullscreen', action='store_true', default=None)
     ap.add_argument('--windowed', dest='fullscreen', action='store_false')
     ap.add_argument('--scale', type=int, choices=range(1, 7))
-    ap.add_argument('--level', help='start a level directly, e.g. 1-1 or 2-B (or 1-V, the curling village)')
+    ap.add_argument('--level', help='start a level directly, e.g. 1-1 or 2-B (or a village: 1-V curling, 3-V ski jumping)')
     args = ap.parse_args(argv)
 
     from game import campaign, saves, scenes, settings

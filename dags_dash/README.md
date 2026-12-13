@@ -82,6 +82,11 @@ meter and A again lets go; tap B to sweep while your stone slides. Win by one, t
 for a bronze, silver or gold medal, or take turns with a friend on the same controls.
 `python3 main.py --level 1-V` goes straight there.
 
+**The ski jump village.** Below the Sea Eagle, the puffin Lunde has the next winter light. A lets
+go of the bar, A again at the very edge springs, Left and Right keep the balance in the air, and
+A just before the snow makes a telemark landing. Two jumps each; metres and style make the
+points. `python3 main.py --level 3-V` goes straight there.
+
 ## Playing
 
 ```

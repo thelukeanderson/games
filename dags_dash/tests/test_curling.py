@@ -267,9 +267,9 @@ class Screens(unittest.TestCase):
                 sc.draw(surf)
 
     def test_all_the_talk_fits_its_panel(self):
-        V = village.VillageScene
-        for page in V.ASK + V.DONE + V.WON + V.LOST + V.HELP:
-            self.assertLessEqual(len(village.wrap(page, 54)), 3, page)
+        for V in village.SPOTS.values():
+            for page in V.ASK + V.DONE + V.WON + V.LOST + V.HELP:
+                self.assertLessEqual(len(village.wrap(page, 54)), 3, page)
 
 
 if __name__ == '__main__':

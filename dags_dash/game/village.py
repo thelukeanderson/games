@@ -1,14 +1,15 @@
 """The villages between worlds, and their winter sports.
 
 Each village has lost its winter light to the Mountain King's trolls, and wins it back at a
-sport. The first one's is curling (the rules are in curling.py). Like everything else, it all
-works with a D-pad, A and B.
+sport: curling in the first (rules in curling.py, played here in CurlingScene) and ski jumping
+in the second (skijump.py, played in jumping.py). Like everything else, it all works with a
+D-pad, A and B.
 """
 import math
 
 import pygame
 
-from . import curling, saves
+from . import campaign, curling, saves
 from .consts import H, W
 from .looks import UI
 from .render import frame_of
@@ -19,8 +20,9 @@ COLOURS = ((232, 70, 78), (96, 146, 250))
 MEDALS = (None, 'BRONZE', 'SILVER', 'GOLD')
 
 
-class VillageScene(Scene):
-    """One screen: the grandmother who runs the place, the lantern, and the troll on the ice."""
+class Curl:
+    """The first village: who is there, and what they say."""
+    HOST, RIVAL = 'bestemor', 'STEINAR'
     ASK = ["Welcome, Dag! I would offer you light with your coffee, but the trolls took our winter light.",
            "Steinar the troll has it. He says he will only give it back to someone who beats him at curling.",
            "He has never lost. Then again, nobody has dared to play him. Will you?"]
@@ -32,11 +34,41 @@ class VillageScene(Scene):
             "Three stones each, two rounds. Only the side nearest the middle scores: a point for each stone nearer than the other side's best.",
             "Win by one for bronze, by two for silver, by three or more for gold."]
 
+
+class SkiJump:
+    """The second: an old jumper, his hill, and the puffin Lunde."""
+    HOST, RIVAL = 'bestefar', 'LUNDE'
+    ASK = ["Ah, a visitor! Mind the step, it is dark here. The sea eagle carried off our winter light.",
+           "It gave the light to Lunde, the puffin. Lunde says: a light like that belongs to the best ski jumper in the land.",
+           "I was that once. My knees say no, but there are skis in the shed. What do you say?"]
+    DONE = ["Look how the hill shines! Lunde is up there every night. Some say it flaps its wings. I say nothing."]
+    WON = ["What a jump! The light is home, and I can see my own hill again!", "Lunde wants to know where you learned that. Come and jump any time!"]
+    LOST = ["Everyone lands on their beard now and then. Spring late, and keep still in the air. Once more?"]
+    HELP = ["A lets go of the bar. Press A again as close to the edge as you dare: the later the spring, the higher you fly.",
+            "In the air, LEFT leans back and RIGHT leans forward. Small taps! Keep the mark in the green: good balance carries you further.",
+            "Press A just before you touch the snow for a telemark landing. Too early costs length, and no telemark costs style.",
+            "Two jumps each: metres plus up to 20 for style. Win for bronze, by 15 for silver, by 40 for gold."]
+
+
+SPOTS = {'1-V': Curl, '3-V': SkiJump}
+
+
+class VillageScene(Scene):
+    """One screen: whoever runs the place, the lantern, and the one who holds its light."""
+
     def __init__(self, game, village, say=None):
         super().__init__(game)
         self.village = village
-        self.menu = Menu(self, ['PLAY STEINAR', 'PLAY A FRIEND', 'HOW TO PLAY', 'BACK TO THE MAP'])
-        self.pages = list(say or (self.DONE if self.lit else self.ASK))
+        self.spot = SPOTS[village]
+        self.menu = Menu(self, ['PLAY ' + self.spot.RIVAL, 'PLAY A FRIEND', 'HOW TO PLAY', 'BACK TO THE MAP'])
+        self.pages = list(say or (self.spot.DONE if self.lit else self.spot.ASK))
+
+    def play(self, friend=False):
+        if self.spot is SkiJump:
+            from .jumping import JumpScene
+            self.game.replace(JumpScene(self.game, self.village, friend))
+        else:
+            self.game.replace(CurlingScene(self.game, self.village, friend))
 
     @property
     def lit(self):
@@ -60,11 +92,11 @@ class VillageScene(Scene):
             self.leave()
         elif self.menu.update():
             if self.menu.sel == 0:
-                self.game.replace(CurlingScene(self.game, self.village))
+                self.play()
             elif self.menu.sel == 1:
-                self.game.replace(CurlingScene(self.game, self.village, friend=True))
+                self.play(friend=True)
             elif self.menu.sel == 2:
-                self.pages = list(self.HELP)
+                self.pages = list(self.spot.HELP)
             else:
                 self.leave()
 
@@ -84,17 +116,23 @@ class VillageScene(Scene):
         floor = 150
         pygame.draw.rect(surf, (214, 228, 246) if self.lit else (132, 146, 182), (0, r.px(floor), r.px(W), r.px(H - floor)))
         r.sprite(surf, 'hut_snow', 0, 14, floor + 2)
-        r.sprite(surf, 'hut_snow', 0, 240, floor + 2)
+        if self.spot is SkiJump:
+            self.draw_hill(surf, floor)
+        else:
+            r.sprite(surf, 'hut_snow', 0, 240, floor + 2)
         if self.lit:
             for size, a in ((1, 120), (0, 200)):
                 r.sprite(surf, 'glow_gold' if size else 'glow_white', 0, 160, floor - 44, alpha=round(a + 40 * math.sin(k * 0.06)))
         r.sprite(surf, 'lantern', 1 if self.lit else 0, 160, floor + 4)
-        r.sprite(surf, 'bestemor', frame_of(k * 0.05, 4), 122, floor + 8)
+        r.sprite(surf, self.spot.HOST, frame_of(k * 0.05, 4), 122, floor + 8)
         r.sprite(surf, 'hero_big_stand', k // 6, 96, floor + 8)
-        r.sprite(surf, 'troll_walk', 0, 212, floor + 8, True)
-        r.sprite(surf, 'stone_blue', 0, 186, floor + 4)
+        if self.spot is SkiJump:
+            r.sprite(surf, 'puffin', 0, 198, floor + 8 - abs(math.sin(k * 0.07)) * 2, True)
+        else:
+            r.sprite(surf, 'troll_walk', 0, 212, floor + 8, True)
+            r.sprite(surf, 'stone_blue', 0, 186, floor + 4)
         medal = self.game.slot['medals'].get(self.village, 0)
-        r.text(surf, 'CURLING VILLAGE', W / 2, 12, UI.GOLD, 'center', 14)
+        r.text(surf, campaign.title(self.village), W / 2, 12, UI.GOLD, 'center', 14)
         if medal:
             r.sprite(surf, f'medal_{medal}', 0, W / 2, 38)
         panel = pygame.Surface((r.px(W - 16), r.px(72)), pygame.SRCALPHA)
@@ -107,6 +145,18 @@ class VillageScene(Scene):
         else:
             self.menu.draw(surf, 169, 15, 10)
 
+    def draw_hill(self, surf, floor):
+        """The ski jump in the distance: the tower, the in-run and the landing hill."""
+        r = self.r
+        snow = (220, 232, 248) if self.lit else (140, 154, 190)
+        wood = (92, 62, 40) if self.lit else (58, 44, 44)
+        for x, y in ((304, 52), (290, 63), (276, 78), (264, 90)):
+            pygame.draw.line(surf, wood, (r.px(x), r.px(y)), (r.px(x), r.px(floor + 2)), r.px(2))
+        pygame.draw.polygon(surf, snow, [(r.px(x), r.px(y)) for x, y in
+                                         ((W, 104), (254, 104), (238, 118), (220, 138), (206, floor + 2), (W, floor + 2))])
+        pygame.draw.lines(surf, wood, False, [(r.px(x), r.px(y)) for x, y in ((310, 50), (296, 60), (276, 80), (262, 92), (250, 95))], r.px(4))
+        pygame.draw.lines(surf, snow, False, [(r.px(x), r.px(y - 2)) for x, y in ((310, 50), (296, 60), (276, 80), (262, 92), (250, 95))], r.px(2))
+
 
 def wrap(s, n):
     """The words of s in lines of at most n letters."""
@@ -118,7 +168,71 @@ def wrap(s, n):
     return lines
 
 
-class CurlingScene(Scene):
+class EventScene(Scene):
+    """What every sport shares: the rival or a friend, giving up, and the medal."""
+
+    def __init__(self, game, village, friend=False):
+        super().__init__(game)
+        self.village = village
+        self.friend = friend
+        self.stopped = False        # the "give up?" question is up
+        self.ask = Menu(self, ['KEEP PLAYING', 'GIVE UP'])
+        self.medal = 0
+        self.prize = None
+        self.first_win = False
+
+    def enter(self):
+        self.game.audio.music('snow')
+
+    def focus_lost(self):
+        self.stopped = True
+
+    def stop(self):
+        self.sfx('pause')
+        self.stopped, self.ask.sel = True, 0
+
+    def update_stopped(self):
+        if self.c.back():
+            self.stopped = False
+        elif self.ask.update():
+            if self.ask.sel == 1:
+                self.game.replace(VillageScene(self.game, self.village))
+            self.stopped = False
+
+    def award(self, medal):
+        """It is over: keep the medal, if there is one."""
+        if self.friend:
+            self.sfx('clear')
+            return
+        self.medal = medal
+        if medal:
+            slot = self.game.slot
+            self.first_win = self.village not in slot['medals']
+            self.prize = saves.record_medal(slot, self.village, medal)
+            self.game.save_slot()
+        self.sfx('clear' if medal else 'hurt')
+
+    def leave(self):
+        spot = SPOTS[self.village]
+        say = None
+        if not self.friend:
+            say = spot.WON if self.first_win else spot.DONE if self.medal else spot.LOST
+        self.game.replace(VillageScene(self.game, self.village, say))
+
+    def who(self, side):
+        return ('RED', 'BLUE')[side] if self.friend else ('DAG', SPOTS[self.village].RIVAL)[side]
+
+    def medal_line(self):
+        extra = {'life': '  +  AN EXTRA LIFE', 'star': '  +  A SELBU STAR FOR THE LUNCHBOX'}.get(self.prize, '')
+        return f'{MEDALS[self.medal]} MEDAL{extra}'
+
+    def draw_stopped(self, surf, title):
+        self.shade(surf, 170)
+        self.r.text(surf, title, W / 2, 80, (255, 255, 255), 'center', 16)
+        self.ask.draw(surf, 116, 18, 11)
+
+
+class CurlingScene(EventScene):
     """A match on the ice. Dag (or the first player) is red; Steinar, or a friend using the same
     controls, is blue."""
     ICE = 136           # where the middle of the ice is on the screen
@@ -129,15 +243,9 @@ class CurlingScene(Scene):
     MAP_K = 0.38
 
     def __init__(self, game, village, friend=False, rand=None):
-        super().__init__(game)
-        self.village = village
-        self.friend = friend
+        super().__init__(game, village, friend)
         self.match = curling.Curling(rand)
         self.cam = 0.0
-        self.stopped = False        # the "give up?" question is up
-        self.ask = Menu(self, ['KEEP PLAYING', 'GIVE UP'])
-        self.medal = 0
-        self.prize = None
         self.ready()
 
     def ready(self):
@@ -149,12 +257,6 @@ class CurlingScene(Scene):
     def trolls_turn(self):
         return not self.friend and self.match.turn == 1
 
-    def enter(self):
-        self.game.audio.music('snow')
-
-    def focus_lost(self):
-        self.stopped = True
-
     @property
     def power(self):
         """The meter runs up and back down until A stops it."""
@@ -165,17 +267,11 @@ class CurlingScene(Scene):
         super().update()
         c, m = self.c, self.match
         if self.stopped:
-            if c.back():
-                self.stopped = False
-            elif self.ask.update():
-                if self.ask.sel == 1:
-                    self.game.replace(VillageScene(self.game, self.village))
-                self.stopped = False
+            self.update_stopped()
             return
         if m.state != 'done' and (c.was_pressed('START') or c.was_pressed('BACK')
                                   or c.back() and m.state == 'ready' and self.mode == 'aim'):
-            self.sfx('pause')
-            self.stopped, self.ask.sel = True, 0
+            self.stop()
             return
         if m.state == 'ready':
             if self.trolls_turn:
@@ -198,10 +294,7 @@ class CurlingScene(Scene):
                 m.next_end()
                 self.ready()
             else:
-                say = None
-                if not self.friend:
-                    say = VillageScene.WON if self.first_win else VillageScene.DONE if self.medal else VillageScene.LOST
-                self.game.replace(VillageScene(self.game, self.village, say))
+                self.leave()
                 return
         for name in m.events:
             self.sfx(name)
@@ -234,23 +327,9 @@ class CurlingScene(Scene):
         self.cam += (want - self.cam) * 0.12
 
     def finish(self):
-        """The match is over: keep the medal, if there is one."""
-        self.first_win = False
-        if self.friend:
-            self.sfx('clear')
-            return
-        self.medal = curling.medal(self.match.score)
-        if self.medal:
-            slot = self.game.slot
-            self.first_win = self.village not in slot['medals']
-            self.prize = saves.record_medal(slot, self.village, self.medal)
-            self.game.save_slot()
-        self.sfx('clear' if self.medal else 'hurt')
+        self.award(curling.medal(self.match.score))
 
     # ---------- drawing ----------
-    def who(self, side):
-        return ('RED', 'BLUE')[side] if self.friend else ('DAG', 'STEINAR')[side]
-
     def draw(self, surf):
         r, m = self.r, self.match
         R = r.R
@@ -300,9 +379,7 @@ class CurlingScene(Scene):
         self.draw_top(surf, r, m)
         self.draw_bottom(surf, r, m, mine)
         if self.stopped:
-            self.shade(surf, 170)
-            r.text(surf, 'LEAVE THE ICE?', W / 2, 80, (255, 255, 255), 'center', 16)
-            self.ask.draw(surf, 116, 18, 11)
+            self.draw_stopped(surf, 'LEAVE THE ICE?')
 
     def draw_top(self, surf, r, m):
         R = r.R
@@ -343,8 +420,7 @@ class CurlingScene(Scene):
                 hint = 'A BACK TO THE VILLAGE'
                 if self.medal:
                     r.sprite(surf, f'medal_{self.medal}', 0, 24, y + 8)
-                    extra = {'life': '  +  AN EXTRA LIFE', 'star': '  +  A SELBU STAR FOR THE LUNCHBOX'}.get(self.prize, '')
-                    hint = f'{MEDALS[self.medal]} MEDAL{extra}'
+                    hint = self.medal_line()
             r.text(surf, line, W / 2, y - 4, UI.GOLD, 'center', 13)
             r.text(surf, hint, W / 2, y + 16, UI.SOFT, 'center', 7.5)
             return

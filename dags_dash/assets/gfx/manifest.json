@@ -17,6 +17,14 @@
    "h": 102,
    "w": 84
   },
+  "bestefar": {
+   "ax": 54,
+   "ay": 204,
+   "file": "sprites/bestefar.png",
+   "frames": 4,
+   "h": 210,
+   "w": 108
+  },
   "bestemor": {
    "ax": 60,
    "ay": 210,
@@ -401,6 +409,14 @@
    "h": 1008,
    "w": 60
   },
+  "puffin": {
+   "ax": 60,
+   "ay": 168,
+   "file": "sprites/puffin.png",
+   "frames": 1,
+   "h": 174,
+   "w": 138
+  },
   "pulley": {
    "ax": 30,
    "ay": 30,
@@ -456,6 +472,102 @@
    "frames": 1,
    "h": 84,
    "w": 96
+  },
+  "ski_dag_air": {
+   "ax": 204,
+   "ay": 204,
+   "file": "sprites/ski_dag_air.png",
+   "frames": 17,
+   "h": 360,
+   "w": 432
+  },
+  "ski_dag_fallen": {
+   "ax": 144,
+   "ay": 144,
+   "file": "sprites/ski_dag_fallen.png",
+   "frames": 1,
+   "h": 204,
+   "w": 348
+  },
+  "ski_dag_telemark": {
+   "ax": 192,
+   "ay": 204,
+   "file": "sprites/ski_dag_telemark.png",
+   "frames": 7,
+   "h": 312,
+   "w": 384
+  },
+  "ski_dag_tuck": {
+   "ax": 180,
+   "ay": 192,
+   "file": "sprites/ski_dag_tuck.png",
+   "frames": 7,
+   "h": 288,
+   "w": 360
+  },
+  "ski_friend_air": {
+   "ax": 204,
+   "ay": 204,
+   "file": "sprites/ski_friend_air.png",
+   "frames": 17,
+   "h": 360,
+   "w": 432
+  },
+  "ski_friend_fallen": {
+   "ax": 144,
+   "ay": 144,
+   "file": "sprites/ski_friend_fallen.png",
+   "frames": 1,
+   "h": 204,
+   "w": 348
+  },
+  "ski_friend_telemark": {
+   "ax": 192,
+   "ay": 204,
+   "file": "sprites/ski_friend_telemark.png",
+   "frames": 7,
+   "h": 312,
+   "w": 384
+  },
+  "ski_friend_tuck": {
+   "ax": 180,
+   "ay": 192,
+   "file": "sprites/ski_friend_tuck.png",
+   "frames": 7,
+   "h": 288,
+   "w": 360
+  },
+  "ski_puffin_air": {
+   "ax": 204,
+   "ay": 204,
+   "file": "sprites/ski_puffin_air.png",
+   "frames": 17,
+   "h": 360,
+   "w": 432
+  },
+  "ski_puffin_fallen": {
+   "ax": 144,
+   "ay": 144,
+   "file": "sprites/ski_puffin_fallen.png",
+   "frames": 1,
+   "h": 204,
+   "w": 348
+  },
+  "ski_puffin_telemark": {
+   "ax": 192,
+   "ay": 204,
+   "file": "sprites/ski_puffin_telemark.png",
+   "frames": 7,
+   "h": 312,
+   "w": 384
+  },
+  "ski_puffin_tuck": {
+   "ax": 180,
+   "ay": 192,
+   "file": "sprites/ski_puffin_tuck.png",
+   "frames": 7,
+   "h": 288,
+   "w": 360
   },
   "sky_gate": {
    "ax": 60,

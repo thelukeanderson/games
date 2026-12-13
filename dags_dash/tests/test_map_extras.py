@@ -94,7 +94,7 @@ class Map(unittest.TestCase):
 
     def test_every_way_can_be_walked_back(self):
         s = slot(cleared=list(campaign.LEVELS), opened=list(campaign.OPENABLE), mittens=with_mittens(60))
-        for stop in campaign.LEVELS + list(campaign.HOUSES):
+        for stop in campaign.LEVELS + list(campaign.HOUSES) + list(campaign.VILLAGES):
             for d, to in campaign.neighbours(s, stop).items():
                 self.assertIn(stop, campaign.neighbours(s, to).values(), (stop, d, to))
 

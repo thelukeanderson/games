@@ -516,7 +516,62 @@ function drawMedal(g,col){
   ell(g,0,2,5,5);fs(g,rgrad(g,-1.5,0.5,6,[shade(col,0.6),col,shade(col,-0.3)]),OUT,0.6);ell(g,0,2,3.2,3.2);g.strokeStyle=shade(col,-0.35);g.lineWidth=0.5;g.stroke();
 }
 
+// a puffin standing up straight, facing right; feet at (0,0). wings: 0 at its sides, 1 swept back
+function drawPuffin(g,wings){
+  for(const x of [-2.2,2]){poly(g,[[x-1.4,0],[x+3,0],[x+0.4,-2.6]]);fs(g,'#f08020',OUT,0.45)}
+  g.beginPath();g.moveTo(-5.6,-4);g.bezierCurveTo(-8.4,-12,-5.4,-20,0.4,-20);g.bezierCurveTo(7,-20,8,-8,4.6,-3);g.quadraticCurveTo(0,-0.8,-5.6,-4);g.closePath();fs(g,grad(g,0,-20,0,-2,['#30343e','#16181e']),OUT,0.6);
+  g.beginPath();g.moveTo(1.4,-15);g.bezierCurveTo(7.6,-15,7.6,-6,4.2,-3.2);g.quadraticCurveTo(0.6,-2,-1.6,-4);g.bezierCurveTo(-3,-9,-1.6,-14,1.4,-15);g.closePath();g.fillStyle='#f6f6f2';g.fill();
+  g.save();g.translate(-2.6,-13.4);g.rotate(wings?1.1:0.15);ell(g,0,4.4,2.3,5.4);fs(g,'#22252e',OUT,0.5);g.restore();
+  ell(g,0.8,-21,5.6,5.2);fs(g,'#1c1e26',OUT,0.6);ell(g,2.4,-20.6,3.7,3.6);g.fillStyle='#f6f6f2';g.fill();
+  g.beginPath();g.moveTo(5,-24);g.quadraticCurveTo(10.6,-23.4,11.6,-18.6);g.quadraticCurveTo(8,-17.6,5,-18);g.closePath();fs(g,'#f07820',OUT,0.5);
+  g.save();g.clip();g.fillStyle='#4a6a94';g.fillRect(4,-25,2.3,9);g.fillStyle='#ffd040';g.fillRect(6.3,-25,0.9,9);g.restore();
+  ell(g,2.6,-21.6,0.9,1.1);g.fillStyle=OUT;g.fill();ell(g,2.9,-22,0.3,0.35);g.fillStyle='#fff';g.fill();
+  g.strokeStyle=OUT;g.lineWidth=0.5;g.beginPath();g.moveTo(1,-23.4);g.lineTo(3.8,-23.1);g.stroke();
+  // a knitted scarf
+  rrect(g,-4,-17.2,8.6,2.4,1.1);fs(g,'#c8202e',OUT,0.45);
+}
+// one ski, its middle at (x,y)
+function drawSki(g,x,y,col){
+  g.beginPath();g.moveTo(x-15,y);g.lineTo(x+13,y);g.quadraticCurveTo(x+16.5,y-0.4,x+18,y-3.4);
+  g.strokeStyle=OUT;g.lineWidth=2.5;g.stroke();g.strokeStyle=col;g.lineWidth=1.5;g.stroke();
+}
+// a ski jumper: who draws a figure standing at (0,0) in a pose; a is the angle of the skis
+function drawSkier(g,who,pose,a,col){
+  g.save();
+  if(pose==='fallen'){
+    g.save();g.translate(2,-4);g.rotate(-0.7);drawSki(g,0,0,col);g.restore();
+    g.translate(-4,-5);g.rotate(1.75);who(g,'stand');g.restore();return}
+  g.rotate(a);
+  if(pose==='telemark'){drawSki(g,-5,0,shade(col,-0.3));drawSki(g,5,0,col);who(g,'land')}
+  else if(pose==='air'){drawSki(g,0,-1.6,shade(col,-0.3));drawSki(g,1,0,col);g.save();g.translate(-1,-1);g.rotate(0.85);who(g,'air');g.restore()}
+  else{drawSki(g,0,0,col);g.translate(0,-1);who(g,'tuck')}
+  g.restore();
+}
+const heroSkier=pal=>(g,pose)=>{g.save();g.scale(1.3,1.3);drawHero(g,pose==='tuck'?'crouch':pose==='land'?'skid':'stand',0,1,pal);g.restore()};
+const puffinSkier=(g,pose)=>{g.save();if(pose==='tuck')g.scale(1.08,0.82);drawPuffin(g,pose==='stand'||pose==='tuck'?0:1);g.restore()};
+// the grandfather at the ski jump; feet at (0,0)
+function drawBestefar(g,k){
+  const b=Math.sin(k)*0.4;
+  for(const x of [-2.4,2.4]){rrect(g,x-1.8,-8,3.6,8,1);fs(g,'#3a3430',OUT,0.5)}
+  rrect(g,-5.4,-19+b,10.8,12,3);fs(g,grad(g,0,-19,0,-7,['#3a5a8a','#24406a']),OUT,0.6);
+  g.fillStyle='#f4efe2';for(let x=-4;x<=4;x+=2)g.fillRect(x-0.5,-16.4+b,1,1);g.fillRect(-5,-14.6+b,10,0.8);
+  for(const d of [-1,1]){rrect(g,d*5.6-1.4,-17.6+b,2.8,8.6,1.3);fs(g,'#2c4c7a',OUT,0.5);ell(g,d*5.6,-8.4+b,1.4,1.4);fs(g,'#f4c8a0',OUT,0.4)}
+  ell(g,0,-23+b,5,5);fs(g,'#f4c8a0',OUT,0.5);
+  g.beginPath();g.moveTo(-4.8,-23+b);g.quadraticCurveTo(-4.6,-15+b,0,-14.4+b);g.quadraticCurveTo(4.6,-15+b,4.8,-23+b);g.quadraticCurveTo(0,-19.6+b,-4.8,-23+b);g.closePath();fs(g,'#f0f0f4',OUT,0.5);
+  for(const x of [-1.8,1.8]){ell(g,x,-23.8+b,0.55,0.75);g.fillStyle=OUT;g.fill()}ell(g,0,-22+b,1.2,0.9);fs(g,'#ee9a7c',OUT,0.35);
+  g.beginPath();g.moveTo(-5.2,-25+b);g.bezierCurveTo(-5,-31+b,5,-31+b,5.2,-25+b);g.closePath();fs(g,'#c8202e',OUT,0.5);rrect(g,-5.6,-26+b,11.2,2.2,1);fs(g,'#f4efe2',OUT,0.45);ell(g,0,-30.4+b,1.6,1.6);fs(g,'#fff',OUT,0.4);
+}
+
 function moreSprites(sprite,range){
+  sprite('bestefar',[-9,-34,9,1],range(4,i=>g=>drawBestefar(g,i*TAU/4)));
+  sprite('puffin',[-10,-28,13,1],[g=>drawPuffin(g,0)]);
+  for(const [name,who,col] of [['dag',heroSkier(PAL_HERO),'#d8323c'],['friend',heroSkier(PAL_FROST),'#3a6ad8'],['puffin',puffinSkier,'#3a6ad8']]){
+    // the angles are 6 degrees apart: 0 to 36 on the snow, -36 to 60 in the air
+    sprite('ski_'+name+'_tuck',[-30,-32,30,16],range(7,i=>g=>drawSkier(g,who,'tuck',i*Math.PI/30,col)));
+    sprite('ski_'+name+'_telemark',[-32,-34,32,18],range(7,i=>g=>drawSkier(g,who,'telemark',i*Math.PI/30,col)));
+    sprite('ski_'+name+'_air',[-34,-34,38,26],range(17,i=>g=>drawSkier(g,who,'air',(i-6)*Math.PI/30,col)));
+    sprite('ski_'+name+'_fallen',[-24,-24,34,10],[g=>drawSkier(g,who,'fallen',0,col)]);
+  }
   sprite('stone_red',[-8,-8,9,9.5],range(8,i=>g=>drawStone(g,'#d8323c',i*TAU/8)));
   sprite('stone_blue',[-8,-8,9,9.5],range(8,i=>g=>drawStone(g,'#3a6ad8',i*TAU/8)));
   sprite('bestemor',[-10,-35,10,1],range(4,i=>g=>drawBestemor(g,i*TAU/4)));
