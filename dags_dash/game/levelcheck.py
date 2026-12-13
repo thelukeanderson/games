@@ -10,7 +10,7 @@ a vine (from a V box) anywhere up its column, climbing up and down it.
 Where things fall more slowly (a level's gravity), jumps reach higher and further to match.
 Slopes are somewhere to stand. Wall jumps, gliding and charging are never needed, so they don't count.
 A troll switch Dag can reach adds everything he can get to while its spell lasts.
-Ceilings are ignored, so it catches impossible gaps and walls, not every awkward ceiling.
+Ceilings are ignored, except that nothing gets past a column that is solid from top to bottom (a brick in it will do: shells break them). So it catches impossible gaps and walls, not every awkward ceiling.
 """
 import copy
 from collections import deque
@@ -103,6 +103,7 @@ def spread(L, first):
     springs = spring_cells(L)
     vines = vine_cells(L)
     high = jump_height(L)
+    walls = [x for x in range(L.len) if all(L.rows[y][x] in SOLID and L.rows[y][x] != 'B' for y in range(ROWS - 1))]
     seen = {first}
     q = deque([first])
     while q:
@@ -115,7 +116,9 @@ def spread(L, first):
             reach = 4 if rise >= high - 1 + boost else 5 if rise > 0 else 5 + min(2, -rise // 2)
             reach += 3 if L.skis else 1 if L.cart else 0       # he is always going fast
             reach = int(reach / L.gravity)        # he hangs in the air for longer
-            for x2 in range(x - reach, x + reach + 1):
+            left = max([x - reach] + [c + 1 for c in walls if c < x])
+            right = min([x + reach] + [c - 1 for c in walls if c > x])
+            for x2 in range(left, right + 1):
                 if (x2, y2) not in seen and stand(x2, y2):
                     seen.add((x2, y2))
                     q.append((x2, y2))

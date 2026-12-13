@@ -65,9 +65,7 @@ class Scene:
             self.r.dot(surf, (i * 97) % W, (i * 57) % H, 0.6, (255, 255, 255, round(a * 255)))
 
     def shade(self, surf, alpha=180):
-        s = pygame.Surface(surf.get_size(), pygame.SRCALPHA)
-        s.fill(UI.BG + (alpha,))
-        surf.blit(s, (0, 0))
+        self.r.shade(surf, alpha)
 
 
 def triangle(r, surf, x, y, size, col, side):

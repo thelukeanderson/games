@@ -19,7 +19,7 @@ per tile, read left to right. Tiles:
        none or two pipes: Down on one takes Dag through to the other
     < >  a conveyor belt, carrying whatever stands on it left or right (a troll switch turns
        every belt round while its spell lasts)
-    / \  slopes up to the right and down to the right; put ground under them
+    / \\  slopes up to the right and down to the right; put ground under them
     T  cracked rock: only the ram's horns break it, and a whole heap goes at once
     Q  a mouse hole: rock to everyone but a Dag shrunk by the trolls' brew
     ^  a warm wind: lifts Dag while he glides with the eagle cloak

@@ -273,6 +273,13 @@ python3 run_tests.py          # everything, headless
 python3 run_tests.py -k boss  # just the matching tests
 ```
 
+To see which lines no test reaches, with [coverage](https://coverage.readthedocs.io) installed:
+
+```
+python3 -m coverage run --branch --source=game,tools run_tests.py
+python3 -m coverage report -m
+```
+
 What may come next, such as two players at once, is in `future_enhancements.md`.
 
 ## Later: Raspberry Pi
