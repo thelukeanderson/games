@@ -1,6 +1,166 @@
 {
  "scale": 6,
  "sprites": {
+  "anchor": {
+   "ax": 48,
+   "ay": 96,
+   "file": "sprites/anchor.png",
+   "frames": 1,
+   "h": 108,
+   "w": 96
+  },
+  "aurora_hero_big_blink": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/aurora_hero_big_blink.png",
+   "frames": 1,
+   "h": 180,
+   "w": 168
+  },
+  "aurora_hero_big_crouch": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/aurora_hero_big_crouch.png",
+   "frames": 1,
+   "h": 180,
+   "w": 168
+  },
+  "aurora_hero_big_jump": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/aurora_hero_big_jump.png",
+   "frames": 4,
+   "h": 180,
+   "w": 168
+  },
+  "aurora_hero_big_skid": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/aurora_hero_big_skid.png",
+   "frames": 1,
+   "h": 180,
+   "w": 168
+  },
+  "aurora_hero_big_stand": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/aurora_hero_big_stand.png",
+   "frames": 8,
+   "h": 180,
+   "w": 168
+  },
+  "aurora_hero_big_swim": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/aurora_hero_big_swim.png",
+   "frames": 8,
+   "h": 180,
+   "w": 168
+  },
+  "aurora_hero_big_walk": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/aurora_hero_big_walk.png",
+   "frames": 8,
+   "h": 180,
+   "w": 168
+  },
+  "aurora_hero_card_blink": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/aurora_hero_card_blink.png",
+   "frames": 1,
+   "h": 228,
+   "w": 216
+  },
+  "aurora_hero_card_jump": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/aurora_hero_card_jump.png",
+   "frames": 4,
+   "h": 228,
+   "w": 216
+  },
+  "aurora_hero_card_skid": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/aurora_hero_card_skid.png",
+   "frames": 1,
+   "h": 228,
+   "w": 216
+  },
+  "aurora_hero_card_stand": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/aurora_hero_card_stand.png",
+   "frames": 8,
+   "h": 228,
+   "w": 216
+  },
+  "aurora_hero_card_swim": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/aurora_hero_card_swim.png",
+   "frames": 8,
+   "h": 228,
+   "w": 216
+  },
+  "aurora_hero_card_walk": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/aurora_hero_card_walk.png",
+   "frames": 8,
+   "h": 228,
+   "w": 216
+  },
+  "aurora_hero_small_blink": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/aurora_hero_small_blink.png",
+   "frames": 1,
+   "h": 126,
+   "w": 120
+  },
+  "aurora_hero_small_jump": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/aurora_hero_small_jump.png",
+   "frames": 4,
+   "h": 126,
+   "w": 120
+  },
+  "aurora_hero_small_skid": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/aurora_hero_small_skid.png",
+   "frames": 1,
+   "h": 126,
+   "w": 120
+  },
+  "aurora_hero_small_stand": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/aurora_hero_small_stand.png",
+   "frames": 8,
+   "h": 126,
+   "w": 120
+  },
+  "aurora_hero_small_swim": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/aurora_hero_small_swim.png",
+   "frames": 8,
+   "h": 126,
+   "w": 120
+  },
+  "aurora_hero_small_walk": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/aurora_hero_small_walk.png",
+   "frames": 8,
+   "h": 126,
+   "w": 120
+  },
   "barrel": {
    "ax": 102,
    "ay": 210,
@@ -40,6 +200,14 @@
    "frames": 4,
    "h": 216,
    "w": 120
+  },
+  "cabin": {
+   "ax": 102,
+   "ay": 198,
+   "file": "sprites/cabin.png",
+   "frames": 1,
+   "h": 204,
+   "w": 204
   },
   "cannon": {
    "ax": 48,
@@ -89,6 +257,30 @@
    "h": 42,
    "w": 120
   },
+  "draug_call": {
+   "ax": 180,
+   "ay": 336,
+   "file": "sprites/draug_call.png",
+   "frames": 6,
+   "h": 360,
+   "w": 360
+  },
+  "draug_dazed": {
+   "ax": 180,
+   "ay": 336,
+   "file": "sprites/draug_dazed.png",
+   "frames": 8,
+   "h": 360,
+   "w": 360
+  },
+  "draug_fly": {
+   "ax": 180,
+   "ay": 336,
+   "file": "sprites/draug_fly.png",
+   "frames": 6,
+   "h": 360,
+   "w": 360
+  },
   "eagle_fly": {
    "ax": 192,
    "ay": 228,
@@ -129,6 +321,310 @@
    "h": 60,
    "w": 108
   },
+  "fisher_hero_big_blink": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/fisher_hero_big_blink.png",
+   "frames": 1,
+   "h": 180,
+   "w": 168
+  },
+  "fisher_hero_big_crouch": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/fisher_hero_big_crouch.png",
+   "frames": 1,
+   "h": 180,
+   "w": 168
+  },
+  "fisher_hero_big_jump": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/fisher_hero_big_jump.png",
+   "frames": 4,
+   "h": 180,
+   "w": 168
+  },
+  "fisher_hero_big_skid": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/fisher_hero_big_skid.png",
+   "frames": 1,
+   "h": 180,
+   "w": 168
+  },
+  "fisher_hero_big_stand": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/fisher_hero_big_stand.png",
+   "frames": 8,
+   "h": 180,
+   "w": 168
+  },
+  "fisher_hero_big_swim": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/fisher_hero_big_swim.png",
+   "frames": 8,
+   "h": 180,
+   "w": 168
+  },
+  "fisher_hero_big_walk": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/fisher_hero_big_walk.png",
+   "frames": 8,
+   "h": 180,
+   "w": 168
+  },
+  "fisher_hero_card_blink": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/fisher_hero_card_blink.png",
+   "frames": 1,
+   "h": 228,
+   "w": 216
+  },
+  "fisher_hero_card_jump": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/fisher_hero_card_jump.png",
+   "frames": 4,
+   "h": 228,
+   "w": 216
+  },
+  "fisher_hero_card_skid": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/fisher_hero_card_skid.png",
+   "frames": 1,
+   "h": 228,
+   "w": 216
+  },
+  "fisher_hero_card_stand": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/fisher_hero_card_stand.png",
+   "frames": 8,
+   "h": 228,
+   "w": 216
+  },
+  "fisher_hero_card_swim": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/fisher_hero_card_swim.png",
+   "frames": 8,
+   "h": 228,
+   "w": 216
+  },
+  "fisher_hero_card_walk": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/fisher_hero_card_walk.png",
+   "frames": 8,
+   "h": 228,
+   "w": 216
+  },
+  "fisher_hero_small_blink": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/fisher_hero_small_blink.png",
+   "frames": 1,
+   "h": 126,
+   "w": 120
+  },
+  "fisher_hero_small_jump": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/fisher_hero_small_jump.png",
+   "frames": 4,
+   "h": 126,
+   "w": 120
+  },
+  "fisher_hero_small_skid": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/fisher_hero_small_skid.png",
+   "frames": 1,
+   "h": 126,
+   "w": 120
+  },
+  "fisher_hero_small_stand": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/fisher_hero_small_stand.png",
+   "frames": 8,
+   "h": 126,
+   "w": 120
+  },
+  "fisher_hero_small_swim": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/fisher_hero_small_swim.png",
+   "frames": 8,
+   "h": 126,
+   "w": 120
+  },
+  "fisher_hero_small_walk": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/fisher_hero_small_walk.png",
+   "frames": 8,
+   "h": 126,
+   "w": 120
+  },
+  "forest_hero_big_blink": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/forest_hero_big_blink.png",
+   "frames": 1,
+   "h": 180,
+   "w": 168
+  },
+  "forest_hero_big_crouch": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/forest_hero_big_crouch.png",
+   "frames": 1,
+   "h": 180,
+   "w": 168
+  },
+  "forest_hero_big_jump": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/forest_hero_big_jump.png",
+   "frames": 4,
+   "h": 180,
+   "w": 168
+  },
+  "forest_hero_big_skid": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/forest_hero_big_skid.png",
+   "frames": 1,
+   "h": 180,
+   "w": 168
+  },
+  "forest_hero_big_stand": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/forest_hero_big_stand.png",
+   "frames": 8,
+   "h": 180,
+   "w": 168
+  },
+  "forest_hero_big_swim": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/forest_hero_big_swim.png",
+   "frames": 8,
+   "h": 180,
+   "w": 168
+  },
+  "forest_hero_big_walk": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/forest_hero_big_walk.png",
+   "frames": 8,
+   "h": 180,
+   "w": 168
+  },
+  "forest_hero_card_blink": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/forest_hero_card_blink.png",
+   "frames": 1,
+   "h": 228,
+   "w": 216
+  },
+  "forest_hero_card_jump": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/forest_hero_card_jump.png",
+   "frames": 4,
+   "h": 228,
+   "w": 216
+  },
+  "forest_hero_card_skid": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/forest_hero_card_skid.png",
+   "frames": 1,
+   "h": 228,
+   "w": 216
+  },
+  "forest_hero_card_stand": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/forest_hero_card_stand.png",
+   "frames": 8,
+   "h": 228,
+   "w": 216
+  },
+  "forest_hero_card_swim": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/forest_hero_card_swim.png",
+   "frames": 8,
+   "h": 228,
+   "w": 216
+  },
+  "forest_hero_card_walk": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/forest_hero_card_walk.png",
+   "frames": 8,
+   "h": 228,
+   "w": 216
+  },
+  "forest_hero_small_blink": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/forest_hero_small_blink.png",
+   "frames": 1,
+   "h": 126,
+   "w": 120
+  },
+  "forest_hero_small_jump": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/forest_hero_small_jump.png",
+   "frames": 4,
+   "h": 126,
+   "w": 120
+  },
+  "forest_hero_small_skid": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/forest_hero_small_skid.png",
+   "frames": 1,
+   "h": 126,
+   "w": 120
+  },
+  "forest_hero_small_stand": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/forest_hero_small_stand.png",
+   "frames": 8,
+   "h": 126,
+   "w": 120
+  },
+  "forest_hero_small_swim": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/forest_hero_small_swim.png",
+   "frames": 8,
+   "h": 126,
+   "w": 120
+  },
+  "forest_hero_small_walk": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/forest_hero_small_walk.png",
+   "frames": 8,
+   "h": 126,
+   "w": 120
+  },
   "fox": {
    "ax": 72,
    "ay": 96,
@@ -136,6 +632,14 @@
    "frames": 4,
    "h": 102,
    "w": 144
+  },
+  "gear": {
+   "ax": 48,
+   "ay": 84,
+   "file": "sprites/gear.png",
+   "frames": 8,
+   "h": 96,
+   "w": 96
   },
   "gem": {
    "ax": 36,
@@ -177,6 +681,158 @@
    "h": 96,
    "w": 96
   },
+  "golden_hero_big_blink": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/golden_hero_big_blink.png",
+   "frames": 1,
+   "h": 180,
+   "w": 168
+  },
+  "golden_hero_big_crouch": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/golden_hero_big_crouch.png",
+   "frames": 1,
+   "h": 180,
+   "w": 168
+  },
+  "golden_hero_big_jump": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/golden_hero_big_jump.png",
+   "frames": 4,
+   "h": 180,
+   "w": 168
+  },
+  "golden_hero_big_skid": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/golden_hero_big_skid.png",
+   "frames": 1,
+   "h": 180,
+   "w": 168
+  },
+  "golden_hero_big_stand": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/golden_hero_big_stand.png",
+   "frames": 8,
+   "h": 180,
+   "w": 168
+  },
+  "golden_hero_big_swim": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/golden_hero_big_swim.png",
+   "frames": 8,
+   "h": 180,
+   "w": 168
+  },
+  "golden_hero_big_walk": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/golden_hero_big_walk.png",
+   "frames": 8,
+   "h": 180,
+   "w": 168
+  },
+  "golden_hero_card_blink": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/golden_hero_card_blink.png",
+   "frames": 1,
+   "h": 228,
+   "w": 216
+  },
+  "golden_hero_card_jump": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/golden_hero_card_jump.png",
+   "frames": 4,
+   "h": 228,
+   "w": 216
+  },
+  "golden_hero_card_skid": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/golden_hero_card_skid.png",
+   "frames": 1,
+   "h": 228,
+   "w": 216
+  },
+  "golden_hero_card_stand": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/golden_hero_card_stand.png",
+   "frames": 8,
+   "h": 228,
+   "w": 216
+  },
+  "golden_hero_card_swim": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/golden_hero_card_swim.png",
+   "frames": 8,
+   "h": 228,
+   "w": 216
+  },
+  "golden_hero_card_walk": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/golden_hero_card_walk.png",
+   "frames": 8,
+   "h": 228,
+   "w": 216
+  },
+  "golden_hero_small_blink": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/golden_hero_small_blink.png",
+   "frames": 1,
+   "h": 126,
+   "w": 120
+  },
+  "golden_hero_small_jump": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/golden_hero_small_jump.png",
+   "frames": 4,
+   "h": 126,
+   "w": 120
+  },
+  "golden_hero_small_skid": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/golden_hero_small_skid.png",
+   "frames": 1,
+   "h": 126,
+   "w": 120
+  },
+  "golden_hero_small_stand": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/golden_hero_small_stand.png",
+   "frames": 8,
+   "h": 126,
+   "w": 120
+  },
+  "golden_hero_small_swim": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/golden_hero_small_swim.png",
+   "frames": 8,
+   "h": 126,
+   "w": 120
+  },
+  "golden_hero_small_walk": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/golden_hero_small_walk.png",
+   "frames": 8,
+   "h": 126,
+   "w": 120
+  },
   "gull": {
    "ax": 72,
    "ay": 96,
@@ -217,6 +873,38 @@
    "h": 96,
    "w": 60
   },
+  "ink": {
+   "ax": 42,
+   "ay": 72,
+   "file": "sprites/ink.png",
+   "frames": 1,
+   "h": 84,
+   "w": 84
+  },
+  "iron_flat": {
+   "ax": 180,
+   "ay": 348,
+   "file": "sprites/iron_flat.png",
+   "frames": 8,
+   "h": 366,
+   "w": 360
+  },
+  "iron_throw": {
+   "ax": 180,
+   "ay": 348,
+   "file": "sprites/iron_throw.png",
+   "frames": 1,
+   "h": 366,
+   "w": 360
+  },
+  "iron_walk": {
+   "ax": 180,
+   "ay": 348,
+   "file": "sprites/iron_walk.png",
+   "frames": 8,
+   "h": 366,
+   "w": 360
+  },
   "jelly": {
    "ax": 48,
    "ay": 48,
@@ -255,6 +943,30 @@
    "file": "sprites/king_walk.png",
    "frames": 8,
    "h": 468,
+   "w": 408
+  },
+  "kraken_drink": {
+   "ax": 204,
+   "ay": 312,
+   "file": "sprites/kraken_drink.png",
+   "frames": 6,
+   "h": 330,
+   "w": 408
+  },
+  "kraken_full": {
+   "ax": 204,
+   "ay": 312,
+   "file": "sprites/kraken_full.png",
+   "frames": 8,
+   "h": 330,
+   "w": 408
+  },
+  "kraken_swim": {
+   "ax": 204,
+   "ay": 312,
+   "file": "sprites/kraken_swim.png",
+   "frames": 8,
+   "h": 330,
    "w": 408
   },
   "lantern": {
@@ -360,6 +1072,14 @@
    "frames": 1,
    "h": 252,
    "w": 288
+  },
+  "moonrock": {
+   "ax": 48,
+   "ay": 84,
+   "file": "sprites/moonrock.png",
+   "frames": 1,
+   "h": 96,
+   "w": 96
   },
   "moose_charge": {
    "ax": 216,
@@ -529,6 +1249,158 @@
    "h": 210,
    "w": 108
   },
+  "royal_hero_big_blink": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/royal_hero_big_blink.png",
+   "frames": 1,
+   "h": 180,
+   "w": 168
+  },
+  "royal_hero_big_crouch": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/royal_hero_big_crouch.png",
+   "frames": 1,
+   "h": 180,
+   "w": 168
+  },
+  "royal_hero_big_jump": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/royal_hero_big_jump.png",
+   "frames": 4,
+   "h": 180,
+   "w": 168
+  },
+  "royal_hero_big_skid": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/royal_hero_big_skid.png",
+   "frames": 1,
+   "h": 180,
+   "w": 168
+  },
+  "royal_hero_big_stand": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/royal_hero_big_stand.png",
+   "frames": 8,
+   "h": 180,
+   "w": 168
+  },
+  "royal_hero_big_swim": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/royal_hero_big_swim.png",
+   "frames": 8,
+   "h": 180,
+   "w": 168
+  },
+  "royal_hero_big_walk": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/royal_hero_big_walk.png",
+   "frames": 8,
+   "h": 180,
+   "w": 168
+  },
+  "royal_hero_card_blink": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/royal_hero_card_blink.png",
+   "frames": 1,
+   "h": 228,
+   "w": 216
+  },
+  "royal_hero_card_jump": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/royal_hero_card_jump.png",
+   "frames": 4,
+   "h": 228,
+   "w": 216
+  },
+  "royal_hero_card_skid": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/royal_hero_card_skid.png",
+   "frames": 1,
+   "h": 228,
+   "w": 216
+  },
+  "royal_hero_card_stand": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/royal_hero_card_stand.png",
+   "frames": 8,
+   "h": 228,
+   "w": 216
+  },
+  "royal_hero_card_swim": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/royal_hero_card_swim.png",
+   "frames": 8,
+   "h": 228,
+   "w": 216
+  },
+  "royal_hero_card_walk": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/royal_hero_card_walk.png",
+   "frames": 8,
+   "h": 228,
+   "w": 216
+  },
+  "royal_hero_small_blink": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/royal_hero_small_blink.png",
+   "frames": 1,
+   "h": 126,
+   "w": 120
+  },
+  "royal_hero_small_jump": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/royal_hero_small_jump.png",
+   "frames": 4,
+   "h": 126,
+   "w": 120
+  },
+  "royal_hero_small_skid": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/royal_hero_small_skid.png",
+   "frames": 1,
+   "h": 126,
+   "w": 120
+  },
+  "royal_hero_small_stand": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/royal_hero_small_stand.png",
+   "frames": 8,
+   "h": 126,
+   "w": 120
+  },
+  "royal_hero_small_swim": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/royal_hero_small_swim.png",
+   "frames": 8,
+   "h": 126,
+   "w": 120
+  },
+  "royal_hero_small_walk": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/royal_hero_small_walk.png",
+   "frames": 8,
+   "h": 126,
+   "w": 120
+  },
   "rune_hatch": {
    "ax": 48,
    "ay": 96,
@@ -552,6 +1424,158 @@
    "frames": 4,
    "h": 132,
    "w": 132
+  },
+  "selbu_hero_big_blink": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/selbu_hero_big_blink.png",
+   "frames": 1,
+   "h": 180,
+   "w": 168
+  },
+  "selbu_hero_big_crouch": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/selbu_hero_big_crouch.png",
+   "frames": 1,
+   "h": 180,
+   "w": 168
+  },
+  "selbu_hero_big_jump": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/selbu_hero_big_jump.png",
+   "frames": 4,
+   "h": 180,
+   "w": 168
+  },
+  "selbu_hero_big_skid": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/selbu_hero_big_skid.png",
+   "frames": 1,
+   "h": 180,
+   "w": 168
+  },
+  "selbu_hero_big_stand": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/selbu_hero_big_stand.png",
+   "frames": 8,
+   "h": 180,
+   "w": 168
+  },
+  "selbu_hero_big_swim": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/selbu_hero_big_swim.png",
+   "frames": 8,
+   "h": 180,
+   "w": 168
+  },
+  "selbu_hero_big_walk": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/selbu_hero_big_walk.png",
+   "frames": 8,
+   "h": 180,
+   "w": 168
+  },
+  "selbu_hero_card_blink": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/selbu_hero_card_blink.png",
+   "frames": 1,
+   "h": 228,
+   "w": 216
+  },
+  "selbu_hero_card_jump": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/selbu_hero_card_jump.png",
+   "frames": 4,
+   "h": 228,
+   "w": 216
+  },
+  "selbu_hero_card_skid": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/selbu_hero_card_skid.png",
+   "frames": 1,
+   "h": 228,
+   "w": 216
+  },
+  "selbu_hero_card_stand": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/selbu_hero_card_stand.png",
+   "frames": 8,
+   "h": 228,
+   "w": 216
+  },
+  "selbu_hero_card_swim": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/selbu_hero_card_swim.png",
+   "frames": 8,
+   "h": 228,
+   "w": 216
+  },
+  "selbu_hero_card_walk": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/selbu_hero_card_walk.png",
+   "frames": 8,
+   "h": 228,
+   "w": 216
+  },
+  "selbu_hero_small_blink": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/selbu_hero_small_blink.png",
+   "frames": 1,
+   "h": 126,
+   "w": 120
+  },
+  "selbu_hero_small_jump": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/selbu_hero_small_jump.png",
+   "frames": 4,
+   "h": 126,
+   "w": 120
+  },
+  "selbu_hero_small_skid": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/selbu_hero_small_skid.png",
+   "frames": 1,
+   "h": 126,
+   "w": 120
+  },
+  "selbu_hero_small_stand": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/selbu_hero_small_stand.png",
+   "frames": 8,
+   "h": 126,
+   "w": 120
+  },
+  "selbu_hero_small_swim": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/selbu_hero_small_swim.png",
+   "frames": 8,
+   "h": 126,
+   "w": 120
+  },
+  "selbu_hero_small_walk": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/selbu_hero_small_walk.png",
+   "frames": 8,
+   "h": 126,
+   "w": 120
   },
   "shard": {
    "ax": 36,
@@ -761,6 +1785,14 @@
    "h": 132,
    "w": 132
   },
+  "tentacle": {
+   "ax": 72,
+   "ay": 516,
+   "file": "sprites/tentacle.png",
+   "frames": 8,
+   "h": 528,
+   "w": 144
+  },
   "troll_dazed": {
    "ax": 204,
    "ay": 456,
@@ -856,6 +1888,38 @@
    "frames": 4,
    "h": 60,
    "w": 60
+  },
+  "wolf_howl": {
+   "ax": 204,
+   "ay": 300,
+   "file": "sprites/wolf_howl.png",
+   "frames": 6,
+   "h": 324,
+   "w": 420
+  },
+  "wolf_leap": {
+   "ax": 204,
+   "ay": 300,
+   "file": "sprites/wolf_leap.png",
+   "frames": 2,
+   "h": 324,
+   "w": 420
+  },
+  "wolf_pant": {
+   "ax": 204,
+   "ay": 300,
+   "file": "sprites/wolf_pant.png",
+   "frames": 8,
+   "h": 324,
+   "w": 420
+  },
+  "wolf_run": {
+   "ax": 204,
+   "ay": 300,
+   "file": "sprites/wolf_run.png",
+   "frames": 6,
+   "h": 324,
+   "w": 420
   }
  },
  "styles": {

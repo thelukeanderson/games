@@ -49,5 +49,12 @@ out by a small script and then checked by a solver that plays the real physics.
   further. Following it clears everything that can be opened (tested). It is only advice.
 - `campaign.DANGER`: how hard each realm is, 1 to 5. Set by hand; adjust it after playtests.
 
+## The outer giants
+- 7-B, 8-B, 9-B and 10-B hang off each outer realm's last level, so no old road changed. They count
+  towards the two giants the King asks for.
+- Rules they keep (tested): the intro is harmless, a stomp never costs a hit, only one wave of the
+  Kraken's arms is up at a time, every moon stone is down before the Wolf rests, and the Iron Troll
+  throws nothing at point blank.
+
 ## Ideas for later
 Giants for the new realms; a level that ends in two places on the open map.

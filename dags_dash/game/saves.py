@@ -2,9 +2,11 @@
 scores, and the lives, gems, score and power-up Dag carries into the next level."""
 import os
 
-from . import campaign, lessons, paths, storage, trials
+from . import campaign, lessons, outfits, paths, storage, trials
 
 SLOTS = 3
+LIVES, EASY_LIVES = 3, 5         # what a journey starts with, and starts again with after a game over
+HELP_AFTER = 5                   # deaths in one level before the game offers a hand
 VERSION = 4          # 4: the map became a web
 # levels that were replaced by new ones: mittens, best scores and checkpoints saved before that
 # version belong to the old level, so they are dropped (a level cleared stays cleared)
@@ -13,8 +15,8 @@ REPLACED = {'3-3': 2}     # Windy Ridge became Under the Fjord
 RENUMBERED = {'1-3': (3, {0: 0, 1: 2, 2: 1}), '4-1': (3, {0: 2, 1: 0, 2: 1})}
 
 
-def new_slot():
-    return {'version': VERSION, 'cleared': [], 'mittens': {}, 'best': {}, 'lives': 3, 'gems': 0,
+def new_slot(easy=False):
+    return {'version': VERSION, 'cleared': [], 'mittens': {}, 'best': {}, 'lives': EASY_LIVES if easy else LIVES, 'gems': 0,
             'score': 0, 'size': 0, 'at': campaign.ORDER[0], 'frames': 0,
             'checkpoints': {},      # level id -> mittens found before reaching its checkpoint
             'opened': [],           # levels a secret shortcut opened early
@@ -24,6 +26,13 @@ def new_slot():
             'reserve': 0,           # the lunchbox: 0 empty, 1 waffle heart, 2 frost crystal, 3 star
             'houses': [],           # storehouses already visited this round
             'times': {},            # level -> best time trial, in frames
+            'easy': easy,           # the relaxed way: more lives, no clock, gentler giants, levels can be skipped
+            'falls': {},            # level -> deaths in it since it was last cleared
+            'skipped': [],          # levels gone past without clearing them (they are in 'cleared' too)
+            'journey': [],          # this round's levels, in the order Dag cleared them
+            'told': [],             # giants whose story has been told
+            'outfit': '',           # what Dag has on (outfits.py)
+            'wardrobe': 1,          # how many outfits he had when he last looked
             'lessons': [],          # what Bestefar has taught him so far
             'medals': {},           # village -> best medal won there: 1 bronze, 2 silver, 3 gold
             'blessed': False}       # Soria Moria reached: Dag starts every level big
@@ -75,6 +84,18 @@ def tidy(raw):
     if isinstance(raw.get('lessons'), list):
         s['lessons'] = [name for name in lessons.LESSONS if name in raw['lessons']]
     s['blessed'] = raw.get('blessed') is True
+    s['easy'] = raw.get('easy') is True
+    if isinstance(raw.get('falls'), dict):
+        s['falls'] = {k: min(v, 9999) for k, v in raw['falls'].items() if k in known and type(v) is int and v > 0}
+    for k, among in (('skipped', s['cleared']), ('told', campaign.GIANTS)):
+        if isinstance(raw.get(k), list):
+            s[k] = [lid for lid in among if lid in raw[k]]
+    if isinstance(raw.get('journey'), list):
+        s['journey'] = [lid for lid in dict.fromkeys(x for x in raw['journey'] if isinstance(x, str)) if lid in s['cleared']]
+    if raw.get('outfit') in outfits.IDS:
+        s['outfit'] = raw['outfit']
+    if type(raw.get('wardrobe')) is int:
+        s['wardrobe'] = max(1, min(len(outfits.IDS), raw['wardrobe']))
     if raw.get('round') in (1, 2):
         s['round'] = raw['round']
     if isinstance(raw.get('won'), int):
@@ -129,7 +150,11 @@ def mitten_count(slot):
 def record_clear(slot, level_id, score, mittens_found):
     """Mark a level cleared, keep its best score and any newly found mittens.
     Returns True if this was the first clear (so something new just opened)."""
-    first = level_id not in slot['cleared']
+    first = level_id not in slot['cleared'] or level_id in slot['skipped']
+    slot['skipped'] = [s for s in slot['skipped'] if s != level_id]
+    slot['falls'].pop(level_id, None)
+    if level_id not in slot['journey']:
+        slot['journey'].append(level_id)
     if first:
         slot['cleared'] = [c for c in campaign.LEVELS if c in slot['cleared'] or c == level_id]
     slot['best'][level_id] = max(slot['best'].get(level_id, 0), score)
@@ -141,6 +166,39 @@ def record_clear(slot, level_id, score, mittens_found):
     if level_id == campaign.SORIA.levels[-1]:
         slot['blessed'] = True
     return first
+
+
+def fell(slot, level_id):
+    """Dag died in a level: one life gone, and one more fall to remember. True once he has fallen
+    there so often that the game should offer a hand."""
+    slot['lives'] -= 1
+    n = slot['falls'][level_id] = slot['falls'].get(level_id, 0) + 1
+    return n % HELP_AFTER == 0 and (not slot['easy'] or can_skip(slot, level_id))
+
+
+def set_easy(slot, easy):
+    slot['easy'] = easy
+    if easy:
+        slot['lives'] = max(slot['lives'], EASY_LIVES)
+
+
+def can_skip(slot, level_id):
+    """Played the relaxed way, any level can be gone past but the last: the King has to be met."""
+    return slot['easy'] and level_id in campaign.LEVELS and level_id != campaign.KING and level_id not in slot['cleared']
+
+
+def skip(slot, level_id):
+    """Go past a level: its roads open, as if it were cleared, but nothing in it is won."""
+    if not can_skip(slot, level_id):
+        return False
+    slot['cleared'] = [c for c in campaign.LEVELS if c in slot['cleared'] or c == level_id]
+    slot['skipped'].append(level_id)
+    slot['falls'].pop(level_id, None)
+    slot['checkpoints'].pop(level_id, None)
+    if level_id in campaign.SECRETS:
+        open_up(slot, campaign.SECRETS[level_id].opens)
+    slot['at'] = level_id
+    return True
 
 
 def open_up(slot, level_id):
@@ -223,6 +281,9 @@ def start_round_two(slot):
     slot['opened'] = []
     slot['tunnels'] = []
     slot['houses'] = []
+    slot['skipped'] = []
+    slot['falls'] = {}
+    slot['journey'] = []
     slot['at'] = campaign.ORDER[0]
 
 
@@ -237,7 +298,7 @@ def carried(slot):
 def game_over(slot):
     """Out of lives: cleared levels stay, but Dag starts again with fresh lives, no power-up and
     no checkpoints."""
-    slot['lives'] = 3
+    slot['lives'] = EASY_LIVES if slot['easy'] else LIVES
     slot['gems'] = 0
     slot['score'] = 0
     slot['size'] = 0

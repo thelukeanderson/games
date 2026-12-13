@@ -8,8 +8,8 @@ so it runs as a native game, keeps your progress and can grow.
 the Fjord Meadows (the Great Moose), the Troll Caves (the Glimmer Mole), the Midnight Sun
 Cliffs (the Sea Eagle), the Northern Lights Forest (the Forest Troll) and Jotunheimen (the
 Mountain King, fought to Grieg's *In the Hall of the Mountain King*). Around them lie the Deep
-Fjord, the Storm Isles, Moon Mountain, the Troll Workshop and Soria Moria. That's 39 levels and
-5 giants, three hidden mittens per level, a world map and three save slots. A waffle heart makes Dag
+Fjord (the Kraken), the Storm Isles (the Draug), Moon Mountain (Hati the Moon Wolf), the Troll
+Workshop (the Iron Troll) and Soria Moria. That's 39 levels and 9 giants, three hidden mittens per level, a world map and three save slots. A waffle heart makes Dag
 big; a frost crystal lets him throw snowballs that bounce along the ground. Lemmings and
 snails can be stomped; hedgehogs can't. Salmon leap out of the fjord gaps (stomp them or keep clear).
 
@@ -74,6 +74,21 @@ once two other giants, any two, are beaten. Walk with the D-pad; press B to see 
 to any realm found so far, or save and quit. Each outer realm has a trick of its own: currents,
 tides and lightning, light moon gravity, and conveyor belts with stamping presses.
 
+**The outer giants.** Each is beaten with its realm's own trick. The Kraken drinks the fjord dry
+and can then be stomped; the Draug has to be hit by the lightning he calls down on Dag; run under
+the Moon Wolf's great leaps until it is out of breath; and lead the Iron Troll under a press.
+
+**Normal or relaxed.** A new game asks which. Relaxed means five lives, no clock, giants a quarter
+slower that take one stomp less, and, after five falls in one level, a road past it (any but the
+Mountain King). On the normal way five falls bring an offer to change. Change it any time in
+Options, from the pause menu.
+
+**The story.** Pictures at the start, after each giant and at the end, where the map shows the
+very way this player took home, and the giants they beat come to the party. B skips.
+
+**What mittens are for.** In Bestefar's cabin, by 1-3 on the map, every mitten found hangs on the
+wall, and 10, 25, 45, 70, 95 and all 117 of them each earn Dag an outfit.
+
 Lost? A green arrow and flag on the map point to a good next level, and the little mountains
 under a realm's name say how hard it is, from one to five.
 
@@ -116,6 +131,8 @@ loop. `python3 main.py --level 4-V` goes straight there.
 controls or against the villages' champions, or just one of them. No save is needed or changed.
 
 ## Playing
+
+To make a program to double-click, or to send to a friend, see `docs/sharing.md`.
 
 ```
 pip install pygame          # once (on a Raspberry Pi: sudo apt install python3-pygame)
@@ -180,6 +197,8 @@ game/
   lessons.py         what Bestefar teaches, and when;  teaching.py: the panel it shows in
   trials.py          best times and ghosts;  trialrun.py: the time trial on screen
   playlog.py         the playtest diary (tools/playtest_report.py reads it)
+  story.py           the story's pictures, and the way home
+  cabin.py           Bestefar's cabin;  outfits.py: what mittens earn
   village.py         the villages and curling on screen;  jumping.py, racing.py: the other two sports
   wintergames.py     the Winter Games;  curling.py, skijump.py, biathlon.py: the sports' rules
   level.py           reads level files;  levelcheck.py: catches impossible levels

@@ -4,7 +4,7 @@ import math
 
 import pygame
 
-from . import campaign, saves, trials
+from . import campaign, outfits, saves, trials
 from .consts import H, W
 from .looks import UI
 from .ui import INK, Scene
@@ -14,7 +14,8 @@ STEP = 7                # the gap between a road's stones
 HINT = (120, 230, 140)         # the colour of advice: where to go next
 REALM_AT = {cell: num for num, cell in campaign.CELLS.items()}
 REALMS = {w.num: w for w in campaign.ALL_WORLDS}
-BOSS_ART = {'1-B': 'moose_walk', '2-B': 'mole_idle', '3-B': 'eagle_fly', '4-B': 'troll_walk', '5-B': 'king_walk'}
+BOSS_ART = {'1-B': 'moose_walk', '2-B': 'mole_idle', '3-B': 'eagle_fly', '4-B': 'troll_walk', '5-B': 'king_walk',
+            '7-B': 'kraken_swim', '8-B': 'draug_fly', '9-B': 'wolf_run', '10-B': 'iron_walk'}
 
 
 def road(a, b):
@@ -235,6 +236,10 @@ class MapScene(Scene):
         elif at in campaign.HOUSES:
             self.sfx('door')
             self.game.replace(StabburScene(self.game, at))
+        elif at == campaign.CABIN:
+            from .cabin import CabinScene
+            self.sfx('door')
+            self.game.replace(CabinScene(self.game))
         elif at in campaign.VILLAGES:
             from .village import VillageScene
             self.sfx('door')
@@ -340,6 +345,11 @@ class MapScene(Scene):
             if stop in campaign.HOUSES:
                 r.sprite(surf, 'stabbur', 0, x, y + 8, alpha=None if open_ and stop not in slot['houses'] else 120)
                 continue
+            if stop == campaign.CABIN:
+                r.sprite(surf, 'cabin', 0, x, y + 8, alpha=None if open_ else 120)
+                if open_ and outfits.news(slot):
+                    r.text(surf, '!', x + 15, y - 24 - (k // 20) % 2 * 1.5, UI.GOLD, 'center', 12)
+                continue
             if stop in campaign.VILLAGES:
                 medal = slot['medals'].get(stop, 0)
                 if medal:       # its winter light shines again
@@ -404,8 +414,10 @@ class MapScene(Scene):
         slot = self.game.slot
         near = campaign.linked(self.at)
         if campaign.KING in near and not campaign.is_open(slot, campaign.KING) and self.at in slot['cleared']:
-            beaten = sum(w.boss in slot['cleared'] for w in campaign.WORLDS)
+            beaten = sum(b in slot['cleared'] for b in campaign.GIANTS)
             return f'THE KING FIGHTS ONLY GIANT-BEATERS: {campaign.BOSSES_NEEDED - beaten} MORE TO BEAT'
+        if outfits.news(slot) and campaign.is_open(slot, campaign.CABIN):
+            return "A NEW OUTFIT IS WAITING IN BESTEFAR'S CABIN"
         village = next((v for v, b in campaign.VILLAGES.items() if b == self.at and v not in slot['medals'] and campaign.is_open(slot, v)), None)
         if village:
             return 'A VILLAGE NEARBY NEEDS HELP'
@@ -437,6 +449,10 @@ class MapScene(Scene):
         r.text(surf, campaign.title(lid) if not self.target else '…', 12, 8, UI.GOLD, size=11)
         if lid in campaign.VILLAGES:
             line = 'THE WINTER LIGHT SHINES AGAIN' if lid in slot['medals'] else 'THE WINTER LIGHT HAS BEEN STOLEN'
+        elif lid == campaign.CABIN:
+            line = 'YOUR MITTENS, AND WHAT THEY HAVE EARNED'
+        elif lid in slot['skipped']:
+            line = 'SKIPPED: IT IS STILL THERE TO BEAT'
         elif lid in campaign.HOUSES:
             line = 'ALREADY VISITED' if lid in slot['houses'] else 'A STOREHOUSE: GO IN AND PICK A BARREL'
         elif lid in slot['cleared']:
@@ -446,7 +462,7 @@ class MapScene(Scene):
         else:
             line = 'BOSS' if campaign.is_boss(lid) else 'NOT CLEARED YET'
         r.text(surf, line, 12, 21, UI.SOFT, size=6.5)
-        if slot['round'] == 2 and lid not in campaign.HOUSES and lid not in campaign.VILLAGES:
+        if slot['round'] == 2 and lid in campaign.LEVELS:
             r.text(surf, 'ROUND 2', 130, 21, UI.GOLD, size=6.5)
         r.text(surf, f'LIVES {slot["lives"]}', 196, 9, (255, 255, 255), size=8)
         r.sprite(surf, 'mitten', 0, 254, 14)
@@ -481,6 +497,8 @@ def flag(r, surf, x, y, k, size=1.0):
 
 
 def stop_colour(slot, stop):
+    if stop in slot['skipped']:
+        return (240, 150, 60)
     if stop in slot['cleared']:
         return (255, 204, 42)
     if stop in campaign.SECRETS:
@@ -566,7 +584,7 @@ class WholeMapScene(Scene):
                 pygame.draw.lines(surf, INK, False, line, max(2, R + 1))
                 pygame.draw.lines(surf, (190, 130, 255) if campaign.TUNNELS.get(a) == b else (244, 239, 226), False, line, max(1, R // 2))
         for stop in campaign.SPOTS:
-            if stop in campaign.HOUSES or not campaign.is_open(slot, stop):
+            if stop in campaign.HOUSES or stop == campaign.CABIN or not campaign.is_open(slot, stop):
                 continue
             x, y = self.spot(*campaign.node_pos(stop))
             rad = 2.6 if campaign.is_boss(stop) else 1.8

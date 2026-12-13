@@ -12,7 +12,7 @@ from .worldmap import MapScene
 
 def can_race(slot, stop):
     """Time trials open on a level once it is cleared. Not on the giants: they set their own pace."""
-    return stop in slot['cleared'] and not campaign.is_boss(stop)
+    return stop in slot['cleared'] and stop not in slot['skipped'] and not campaign.is_boss(stop)
 
 
 class LevelScene(Scene):

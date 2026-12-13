@@ -4,7 +4,7 @@ import unittest
 import pygame
 
 from tests.helpers import T, game
-from game import campaign, level as level_mod, looks, saves, scenes, worldmap
+from game import campaign, level as level_mod, looks, saves, scenes, story, worldmap
 from game.consts import MAX_SCALE
 
 
@@ -52,6 +52,9 @@ class Flow(unittest.TestCase):
         press(g, 'A')                      # PLAY
         self.assertIsInstance(g.scene, scenes.SlotScene)
         press(g, 'A')                      # empty slot 1: new game
+        press(g, 'A')                      # the normal way
+        self.assertIsInstance(g.scene, story.StoryScene)
+        press(g, 'B')                      # skip the story
         self.assertIsInstance(g.scene, scenes.MapScene)
         return g
 
@@ -192,6 +195,13 @@ class Flow(unittest.TestCase):
         play = self.play('5-B')
         play.world.result = 'cleared'
         self.g.step()
+        self.assertIsInstance(self.g.scene, story.StoryScene)
+        for _ in range(60):
+            if isinstance(self.g.scene, scenes.EndingScene):
+                break
+            draws(self.g)
+            press(self.g, 'A')
+            wait(self.g)
         self.assertIsInstance(self.g.scene, scenes.EndingScene)
         draws(self.g)
 
@@ -688,8 +698,8 @@ class Drawing(unittest.TestCase):
     def test_every_boss_draws_in_every_state(self):
         g = game()
         g.slot_i, g.slot = None, saves.new_slot()
-        for w_ in campaign.WORLDS:
-            g.replace(scenes.PlayScene(g, level_mod.load(w_.boss)))
+        for lid in campaign.GIANTS:
+            g.replace(scenes.PlayScene(g, level_mod.load(lid)))
             w = g.scene.world
             w.cam = w.L.arena * T
             b = w.boss

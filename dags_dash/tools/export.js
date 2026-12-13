@@ -27,7 +27,19 @@ sprite('glow_firefly',[-5,-5,5,5],[g=>drawGlow(g,5,'232,255,122')]);
 sprite('glow_crystal',[-30,-30,30,30],[g=>drawGlow(g,30,'94,240,208')]);
 sprite('glow_white',[-8,-8,8,8],[g=>drawGlow(g,8,'255,255,255')]);
 sprite('glow_gold',[-22,-22,22,22],[g=>drawGlow(g,22,'255,214,90')]);
-if(typeof moreSprites==='function')moreSprites(sprite,range);
+// every pose of Dag, in the colours of `pal`
+function heroSprites(add,name,pal,sc,box,crouch){
+  const at=fn=>g=>{g.scale(sc,sc);fn(g)};
+  add(name+'_stand',box,range(8,i=>at(g=>drawHero(g,'stand',0,STAND_K(i),pal))));
+  add(name+'_blink',box,[at(g=>drawHero(g,'stand',0,2,pal))]);
+  add(name+'_walk',box,range(8,i=>at(g=>drawHero(g,'walk',i*TAU/8,STAND_K(i),pal))));
+  add(name+'_jump',box,range(4,i=>at(g=>drawHero(g,'jump',0,STAND_K(i*2),pal))));
+  add(name+'_skid',box,[at(g=>drawHero(g,'skid',0,STAND_K(0),pal))]);
+  add(name+'_swim',box,range(8,i=>at(g=>drawHero(g,'swim',i*TAU/8,STAND_K(i),pal))));
+  if(crouch)add(name+'_crouch',box,[at(g=>drawHero(g,'crouch',0,STAND_K(0),pal))]);
+}
+moreSprites(sprite,range);
+giantSprites(sprite,range);
 
 // --- the art that changes with the look: drawn once per look, after useStyle() ---
 function styleJobs(){
@@ -37,14 +49,7 @@ function styleJobs(){
     ['hero_big',PAL_HERO,1.4,[-14,-28,14,2]],
     ['hero_frost',PAL_FROST,1.4,[-14,-28,14,2]],
     ['hero_card',PAL_HERO,1.8,[-18,-36,18,2]]]){
-    const at=fn=>g=>{g.scale(sc,sc);fn(g)};
-    add(name+'_stand',box,range(8,i=>at(g=>drawHero(g,'stand',0,STAND_K(i),pal))));
-    add(name+'_blink',box,[at(g=>drawHero(g,'stand',0,2,pal))]);
-    add(name+'_walk',box,range(8,i=>at(g=>drawHero(g,'walk',i*TAU/8,STAND_K(i),pal))));
-    add(name+'_jump',box,range(4,i=>at(g=>drawHero(g,'jump',0,STAND_K(i*2),pal))));
-    add(name+'_skid',box,[at(g=>drawHero(g,'skid',0,STAND_K(0),pal))]);
-    add(name+'_swim',box,range(8,i=>at(g=>drawHero(g,'swim',i*TAU/8,STAND_K(i),pal))));
-    if(name==='hero_big'||name==='hero_frost')add(name+'_crouch',box,[at(g=>drawHero(g,'crouch',0,STAND_K(0),pal))]);
+    heroSprites(add,name,pal,sc,box,name==='hero_big'||name==='hero_frost');
   }
   for(const [name,th] of Object.entries(THEMES)){
     add('pennant_'+name,[-23,-4,1,18],range(8,i=>g=>STYLE.pennant(g,i*TAU/8,th.banner)));
