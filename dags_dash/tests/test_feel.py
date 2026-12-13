@@ -58,7 +58,7 @@ class Hold(unittest.TestCase):
     def test_every_blow_the_world_names_has_a_feel(self):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         named = set()
-        for name in ('world.py', 'bosses.py'):
+        for name in ('world.py', 'bosses.py', 'moves.py', 'surprises.py', 'creatures.py'):
             with open(os.path.join(root, 'game', name), encoding='utf-8') as f:
                 for call in re.findall(r'\.feel\((.*)\)', f.read()):
                     named |= set(re.findall(r"'(\w+)'", call))

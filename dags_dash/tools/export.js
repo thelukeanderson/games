@@ -40,6 +40,7 @@ function heroSprites(add,name,pal,sc,box,crouch){
 }
 moreSprites(sprite,range);
 giantSprites(sprite,range);
+moveSprites(sprite,range);
 
 // --- the art that changes with the look: drawn once per look, after useStyle() ---
 function styleJobs(){

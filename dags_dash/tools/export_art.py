@@ -2,7 +2,7 @@
 
     python tools/export_art.py
 
-The art is drawn with canvas vector shapes in tools/art.js, art_more.js and art_giants.js. This
+The art is drawn with canvas vector shapes in tools/art.js, art_more.js, art_giants.js and art_moves.js. This
 script opens tools/export_art.html in headless Chrome or Edge, which draws every sprite,
 tile and background layer and posts them back here; they are written to assets/gfx with
 a manifest.json the game reads. Run it again after changing the art. Nothing to install

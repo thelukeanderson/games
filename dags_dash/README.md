@@ -9,7 +9,7 @@ the Fjord Meadows (the Great Moose), the Troll Caves (the Glimmer Mole), the Mid
 Cliffs (the Sea Eagle), the Northern Lights Forest (the Forest Troll) and Jotunheimen (the
 Mountain King, fought to Grieg's *In the Hall of the Mountain King*). Around them lie the Deep
 Fjord (the Kraken), the Storm Isles (the Draug), Moon Mountain (Hati the Moon Wolf), the Troll
-Workshop (the Iron Troll) and Soria Moria. That's 39 levels and 9 giants, three hidden mittens per level, a world map and three save slots. A waffle heart makes Dag
+Workshop (the Iron Troll) and Soria Moria. That's 39 levels with three hidden mittens each, 4 wild runs and 9 giants, a world map and three save slots. A waffle heart makes Dag
 big; a frost crystal lets him throw snowballs that bounce along the ground. Lemmings and
 snails can be stomped; hedgehogs can't. Salmon leap out of the fjord gaps (stomp them or keep clear).
 
@@ -67,6 +67,26 @@ to **carry it**; let go to throw it (with Up: straight up; with Down: set it dow
 shell breaks bricks and opens boxes. Spare power-ups go in Dag's **lunchbox** (top right):
 pause and choose OPEN LUNCHBOX to use what is in it. Landing on a **troll switch** turns
 bricks into gems and gems into bricks for ten seconds.
+
+**Wall jumps.** Jump at a wall and Dag slides down it slowly; jump again and he springs off the
+other way. Between two walls he can climb as high as they go.
+
+**Three more power-ups.** All are out of the way, and no level needs one to be finished:
+- **The eagle cloak**: hold jump while falling to glide. Warm winds lift him.
+- **The ram's horns**: press Run to charge through enemies and cracked rock.
+- **The trolls' brew**: small as a mouse, Dag fits through mouse holes and can run across water.
+
+**The runs.** Four levels off the main road, with no mittens to look for. On **skis** (5-5) the slopes do
+the work, Down tucks and Run in the air is a spin, as long as he lands it. An **avalanche** (5-6) and
+a **cave-in** (2-5) come after him, and the **mine cart** (10-4) has no brakes at all.
+
+**A surprise in every level.** One thing in each of the 39 happens nowhere else. Go and find them.
+
+**Creatures of the outer realms.** Eels and crabs under the fjord, storm petrels and thunder sheep
+(bounce on them, but not while they crackle) on the isles, moon hares and floating moon calves on the
+mountain, clockwork trolls and steaming kettles in the workshop.
+
+**Music that builds.** Big drums join in when a giant is half beaten or an avalanche is close behind.
 
 **A web of roads.** Clearing a level opens every level next to it, so there are thousands of ways
 home: go round a level you don't like, or head for the realm you want. The Mountain King lets Dag in
@@ -191,7 +211,9 @@ you back to the map with your progress kept.
 main.py              start here
 game/
   world.py           one level being played: physics, enemies, blocks, items (no drawing)
-  bosses.py          the five bosses and what they throw
+  body.py            anything that moves;  moves.py: power-ups, walls, skis, the cart and what chases Dag
+  creatures.py       the outer realms' creatures;  surprises.py: each level's own surprise
+  bosses.py          the giants and what they throw
   render.py          draws a World;  scenes.py: the screens (title, play, pause, ...)
   worldmap.py        the map and the whole map;  ui.py: what every screen and menu shares
   lessons.py         what Bestefar teaches, and when;  teaching.py: the panel it shows in
@@ -235,6 +257,8 @@ python3 main.py --level 1-3        # play it
 
 All the art is drawn with code in `tools/art.js` (from the browser version),
 `tools/art_more.js` (bosses, mittens, platforms) and `tools/art_styles.js` (the three looks).
+The power-ups, runs, creatures and surprises are in `tools/art_moves.js`, and `tools/make_runs.py` writes
+the four runs' level files (running it again overwrites them).
 `python3 tools/export_art.py` draws it in headless Chrome and writes PNG strips and
 `manifest.json` to `assets/gfx`. Art that is the same in every look goes in
 `assets/gfx/sprites`; each look's Dag, flags, huts, tiles and backgrounds go in
@@ -248,6 +272,8 @@ changing them.
 python3 run_tests.py          # everything, headless
 python3 run_tests.py -k boss  # just the matching tests
 ```
+
+What may come next, such as two players at once, is in `future_enhancements.md`.
 
 ## Later: Raspberry Pi
 

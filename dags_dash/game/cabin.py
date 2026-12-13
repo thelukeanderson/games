@@ -10,7 +10,7 @@ from .looks import UI
 from .ui import Scene, triangle
 from .worldmap import MapScene
 
-LEVELS = [lid for lid in campaign.LEVELS if not campaign.is_boss(lid)]
+LEVELS = [lid for lid in campaign.LEVELS if campaign.has_mittens(lid)]
 ACROSS = 13             # levels side by side on the wall, each with its mittens one under another
 X0, Y0, DX, DY = 18, 50, 15, 12
 FLOOR = 184

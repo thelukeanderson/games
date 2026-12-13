@@ -324,7 +324,8 @@ class CardScene(Scene):
 # ---------------------------------------------------------------- playing a level
 # what each blow feels like: frames the picture holds still, then the pad's shake (strength, ms)
 FEEL = {'stomp': (3, 0.3, 60), 'pound': (3, 0.6, 130), 'hurt': (6, 0.8, 200), 'die': (8, 1.0, 350),
-        'boss': (7, 0.8, 180), 'beaten': (16, 1.0, 500), 'thunder': (0, 0.9, 300)}
+        'boss': (7, 0.8, 180), 'beaten': (16, 1.0, 500), 'thunder': (0, 0.9, 300),
+        'knock': (2, 0.25, 50), 'smash': (5, 0.7, 150), 'charge': (0, 0.3, 80), 'wall': (0, 0.15, 40)}
 
 
 class PlayScene(Scene):
@@ -357,6 +358,8 @@ class PlayScene(Scene):
             return 'star'
         if w.switch_t:
             return 'switch'
+        if self.L.chase or self.L.skis or self.L.cart:
+            return 'chase' if self.L.chase else 'ski' if self.L.skis else 'cart'
         cw = campaign.world_of(self.L.id) if self.L.id else None
         if self.L.boss:
             name = 'final' if self.L.boss == 'king' else 'boss_' + self.L.boss
@@ -365,6 +368,16 @@ class PlayScene(Scene):
         else:
             name = cw.theme if cw else self.L.theme
         return name + '_fast' if w.hurry and w.start_time > 100 else name
+
+    def heat(self):
+        """Whether the music's big drums should play: a giant half beaten, an avalanche close
+        behind, or the last stretch on skis or in the cart."""
+        w = self.world
+        if w.boss:
+            return float(w.boss.hp <= w.boss.hp_max / 2)
+        if w.chase:
+            return float(w.chase.danger(w) > 0.35)
+        return float((w.L.skis or w.L.cart) and (abs(w.P.vx) > 4.6 or w.P.x > w.L.flag * 16 * 0.75))
 
     def enter(self):
         self.game.audio.music(self.song())
@@ -463,6 +476,7 @@ class PlayScene(Scene):
                 self.reached_checkpoint()
         if w.state == 'play':
             self.game.audio.music(self.song())
+            self.game.audio.excite(self.heat())
         if w.state == 'won' and self.game.audio.song is not None:
             self.game.audio.music(None)
             self.sfx('clear')

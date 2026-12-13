@@ -9,7 +9,11 @@ import math
 import random
 
 from . import campaign
+from .body import Body, sign
 from .consts import H, ROWS, SOLID, T, W
+from .creatures import ALL as CREATURES, Creatures, FREE, SHEEP_CYCLE, SHEEP_SPARKS, WALKERS
+from .surprises import Surprises
+from .moves import Chase, Moves, MOUSE_H, SKI_BASH
 
 TAU = math.pi * 2
 MAX_LIVES = 99
@@ -43,25 +47,9 @@ BOLT_WARN = 70      # of which the air crackles this long first, where it will s
 BOLT_LAST = 10      # frames the strike itself lasts
 PRESS_EVERY = 150   # frames between a troll press's stamps
 SWITCH_TIME = 600   # frames a troll switch's spell lasts
-RESERVE = (None, 'berry', 'crystal', 'star')    # what the lunchbox can hold, from least to best
-
-
-def sign(v):
-    return (v > 0) - (v < 0)
-
-
-class Body:
-    """Anything with a box: x, y is the top-left corner, in game units."""
-
-    def __init__(self, x, y, w, h, **kw):
-        self.x, self.y, self.w, self.h = x, y, w, h
-        self.vx = self.vy = 0.0
-        self.on = False
-        self.dead = False
-        self.__dict__.update(kw)
-
-    def overlaps(self, o):
-        return self.x < o.x + o.w and self.x + self.w > o.x and self.y < o.y + o.h and self.y + self.h > o.y
+RESERVE = (None, 'berry', 'crystal', 'star', 'cloak', 'horns')      # what the lunchbox can hold
+RANK = (0, 1, 2, 3, 2, 2)       # how good each is: a better one is never thrown out for a worse
+FORM_BOX = {'1': 'cloak', '2': 'horns', '3': 'brew'}    # the boxes that always hold one power-up
 
 
 class Input:
@@ -141,7 +129,7 @@ class Press(Body):
             w.hurt()
 
 
-class World:
+class World(Moves, Creatures, Surprises):
     def __init__(self, level, run=None, from_checkpoint=False, mittens_known=(), mittens_taken=(), hard=False, easy=False):
         self.L = level
         self.rows = self.harden([list(r) for r in level.rows]) if hard else [list(r) for r in level.rows]
@@ -182,10 +170,13 @@ class World:
         if from_checkpoint and self.run['size'] == 0:
             self.run['size'] = 1    # starting again at the checkpoint, Dag has his strength back
         self.P = self.new_player(sx, self.run['size'])
+        self.gate = False
+        self.carry = None       # the shell Dag is carrying
         self.cam = max(0.0, self.P.x - ((W - self.P.w) / 2 - self.LOOK))
         self.boss = None
         self.start_time = self.time            # what the clock started at (less in round 2)
         self.hurry = self.start_time <= HURRY  # short levels never warn
+        self.chase = Chase(level.chase, level.chase_speed, self.P.x, (level.flag - 13) * T) if level.chase else None
         # a level with a bonus room has two maps; the one Dag is in is always self.L and
         # self.rows, and the other waits in self.other until he goes through a hatch or door
         self.area = 'main'
@@ -193,7 +184,6 @@ class World:
         self.trans = None       # going through a hatch or door: down, dark, light or up
         self.trans_t = 0
         self.hatch_y = 0
-        self.carry = None       # the shell Dag is carrying
         self.down_was = False   # Down was held last frame (a ground pound needs a fresh press)
         self.switch_t = 0       # frames left of a troll switch's spell
         self.bolt_x = 0.0       # where lightning is about to strike (while bolt_t is above 0)
@@ -218,7 +208,8 @@ class World:
             self.boss.hp_max -= 2
             self.boss.hp = self.boss.hp_max
         self.riding = None
-        self.gate = False
+        self.mount = self.held = None   # the surprise that has Dag on its back, or in its hand
+        self.surprise = self.place_surprise(level)
         self.coyote = 0
         self.jump_buffer = 0
         self.look = self.LOOK   # how far ahead the camera looks: + right, - left
@@ -228,6 +219,7 @@ class World:
         """Make the things placed on a map (self.L and self.rows must already be that map's).
         Enemies at or before column skip_to are left out (starting from the checkpoint).
         Mittens are numbered from mi; returns the next number."""
+        self.slopes = any('/' in r or '\\' in r for r in self.rows)
         self.enemies = []
         self.platforms = []
         self.mittens = []
@@ -260,6 +252,9 @@ class World:
                 elif kind == 'lemming' and self.hard:
                     e.type = 'snail'            # the second round: shells everywhere
                 self.enemies.append(e)
+            elif kind in CREATURES:
+                if x > skip_to:
+                    self.enemies.append(self.place_creature(kind, x, y))
             elif kind == 'fox':
                 if x <= skip_to:
                     continue
@@ -322,7 +317,7 @@ class World:
 
     # ---------- the bonus room ----------
     AREA = ('L', 'rows', 'enemies', 'platforms', 'mittens', 'springs', 'hazards', 'items', 'multi', 'bumps',
-            'vines', 'cannons', 'switches', 'teachers')
+            'vines', 'cannons', 'switches', 'teachers', 'slopes')
     HATCH_T = 30            # frames to sink into a hatch or rise out of one
     FADE_T = 20             # frames to fade to black, and back
 
@@ -519,9 +514,14 @@ class World:
 
     # ---------- helpers ----------
     def new_player(self, tx, size):
-        h = 21 if size else 14
+        form = self.run.setdefault('form', '')
+        if (size, form) not in ((2, 'cloak'), (2, 'horns'), (0, 'mouse')):
+            form = self.run['form'] = ''
+        h = 21 if size else MOUSE_H if form == 'mouse' else 14
         return Body(tx * T + 2, 13 * T - h, 12, h, face=1, size=size, inv=0, anim=0.0, skid=False, freeze=0,
-                    hidden=False, star=0, crouch=False, climb=False, unclimb=0, pound=0, squash=0.0, tilt=0.0)
+                    hidden=False, star=0, crouch=False, climb=False, unclimb=0, pound=0, squash=0.0, tilt=0.0,
+                    form=form, glide=False, charge=0, charge_rest=0, air_charge=False, wall=0, last_wall=0, wall_lock=0,
+                    tuck=False, spin=0, spun=0)
 
     def sfx(self, name):
         self.events.append(('sfx', name))
@@ -537,18 +537,27 @@ class World:
             return True
         return self.rows[ty][tx] in SOLID
 
+    def mouse_solid(self, tx, ty):
+        """What stops a mouse: everything but a mouse hole."""
+        return self.solid_at(tx, ty) and not (0 <= tx < self.L.len and self.rows[ty][tx] == 'Q')
+
+    def stops(self, e):
+        return self.mouse_solid if getattr(e, 'form', '') == 'mouse' else self.solid_at
+
     def collide_x(self, e):
-        t0, t1 = int(e.y // T), int((e.y + e.h - 1) // T)
+        # on a slope the ground beside his feet is higher, and no wall
+        t0, t1 = int(e.y // T), int((e.y + e.h - (9 if e.slope else 1)) // T)
+        solid = self.stops(e)
         if e.vx > 0:
             c = int((e.x + e.w - 0.01) // T)
             for r in range(t0, t1 + 1):
-                if self.solid_at(c, r):
+                if solid(c, r):
                     e.x = c * T - e.w
                     return 1
         elif e.vx < 0:
             c = int(e.x // T)
             for r in range(t0, t1 + 1):
-                if self.solid_at(c, r):
+                if solid(c, r):
                     e.x = (c + 1) * T
                     return -1
         return 0
@@ -556,18 +565,21 @@ class World:
     def collide_y(self, e):
         """Stops e against tiles above or below; returns the tile (tx, ty) its head hit, if any."""
         left, right = int(e.x // T), int((e.x + e.w - 0.01) // T)
-        e.on = False
+        was_on, e.on = e.on, False
+        if self.slopes and self.settle(e, was_on):
+            return None
+        solid = self.stops(e)
         if e.vy > 0:
             rr = int((e.y + e.h - 0.01) // T)
             for c in range(left, right + 1):
-                if self.solid_at(c, rr):
+                if solid(c, rr):
                     e.y = rr * T - e.h
                     e.vy = 0
                     e.on = True
                     return None
         elif e.vy < 0:
             rr = int(e.y // T)
-            hits = [c for c in range(left, right + 1) if self.solid_at(c, rr)]
+            hits = [c for c in range(left, right + 1) if solid(c, rr)]
             if hits:
                 e.y = (rr + 1) * T
                 e.vy = 0
@@ -617,6 +629,7 @@ class World:
             p.crouch = True         # no room to stand up big here, so he grows crouching
         self.set_height(14 if n == 0 or p.crouch else 21)
         p.size = n
+        p.form = self.run['form'] = ''
         self.run['size'] = n
 
     def headroom(self, p, h):
@@ -659,6 +672,10 @@ class World:
         elif c == 'P':
             rows[ty][tx] = 'U'
             self.items.append(Body(tx * T + 1, ty * T + 1, 14, 14, type='berry' if self.P.size == 0 else 'crystal', rise=16))
+            self.sfx('appear')
+        elif c in FORM_BOX:
+            rows[ty][tx] = 'U'
+            self.items.append(Body(tx * T + 1, ty * T + 1, 14, 14, type=FORM_BOX[c], rise=16))
             self.sfx('appear')
         elif c in 'LH':
             rows[ty][tx] = 'U'
@@ -707,15 +724,27 @@ class World:
         e.vy = -3.5
         e.vx = -1 if e.x < self.P.x else 1
         self.sfx('kick')
+        self.burst(e.x + e.w / 2, e.y + e.h / 2)
+        self.feel('knock')
         if pts:
             self.add_score(pts, e.x, e.y)
 
+    def burst(self, x, y):
+        """A flash of spikes where something was hit."""
+        self.parts.append(Body(x, y, 0, 0, k='hit', t=12, a=self.frame * 0.7))
+
     def hurt(self):
         p = self.P
-        if p.inv > 0 or p.star > 0 or self.state != 'play':
+        if p.inv > 0 or p.star > 0 or self.state != 'play' or self.mount or self.held:
             return
         self.drop_shell()
-        if p.size > 0:
+        if p.form == 'mouse':
+            if self.can_grow():
+                self.set_size(0)        # back to his own size
+            p.inv = 120
+            self.sfx('hurt')
+            self.feel('hurt')
+        elif p.size > 0:
             # one step down: snowball Dag becomes big Dag, big Dag becomes small Dag
             self.set_size(p.size - 1)
             p.inv = 120
@@ -730,12 +759,15 @@ class World:
         self.drop_shell()
         p.pound = 0
         self.run['size'] = 0
+        p.form = self.run['form'] = ''
+        p.glide, p.charge, p.wall, p.spin = False, 0, 0, 0
         p.crouch = False
         p.climb = False
         self.set_height(14)
         p.size = 0
         p.star = 0
         self.warping = False
+        self.mount = self.held = None
         self.trans, self.trans_t = None, 0      # out of time mid-hatch: no fade left behind
         p.vx = 0
         p.vy = 0 if pit else -6.5
@@ -754,6 +786,7 @@ class World:
         self.P.vy = -6.4 if inp.jump else -4
         self.P.squash = -0.12
         self.feel('stomp')
+        self.burst(self.P.x + self.P.w / 2, self.P.y + self.P.h)
         self.left_ground()
         self.award(STOMP_POINTS, self.combo, x, y)
         self.combo += 1
@@ -822,7 +855,9 @@ class World:
             if P.overlaps(strike):
                 self.hurt()
             for e in self.enemies:
-                if self.hittable(e) and e.type != 'jelly' and e.overlaps(strike):
+                if e.type == 'sheep' and e.overlaps(strike):
+                    e.t = SHEEP_CYCLE - SHEEP_SPARKS        # struck, it crackles all the more
+                elif self.hittable(e) and e.type != 'jelly' and e.overlaps(strike):
                     self.flip_kill(e)
 
     # ---------- Dag ----------
@@ -854,7 +889,8 @@ class World:
             self.player_tail(p)
             return
         wet = self.in_water(p)
-        if self.update_pound(p, inp, down_pressed, wet):
+        if not (self.L.skis or self.L.cart) and self.update_pound(p, inp, down_pressed, wet):
+            p.glide, p.charge, p.wall = False, 0, 0
             return
         if wet:
             mx, acc, slip = SWIM_MAX, 0.05, False
@@ -864,10 +900,20 @@ class World:
         else:
             self.update_crouch(p, inp)
         d = (1 if inp.right else 0) - (1 if inp.left else 0)
+        if p.wall_lock > 0:             # just off a wall: the jump carries him
+            p.wall_lock -= 1
+            d = 0 if not p.on else d
         if p.crouch and p.on:
             mx = CRAWL                  # crouched, he slides on, or crawls slowly
         p.skid = False
-        if d:
+        charging = not wet and self.update_charge(p, inp)
+        if charging or p.wall_lock:
+            pass
+        elif self.L.cart:
+            self.update_cart(p, d)
+        elif self.L.skis and not wet:
+            self.update_skis(p, inp, d)
+        elif d:
             if p.vx * d < 0:
                 p.vx += d * ((0.06 if slip else 0.22) if p.on else 0.12)
                 p.skid = p.on
@@ -907,16 +953,20 @@ class World:
             elif self.jump_buffer > 0:
                 self.jump_buffer -= 1
             if self.jump_buffer and (p.on or self.coyote):
-                p.vy = -(5.4 + abs(p.vx) * 0.25)
+                p.vy = -(5.4 + min(abs(p.vx), 3.2) * 0.25)
+                p.slope = 0
                 p.on = False
                 self.coyote = self.jump_buffer = 0
                 self.riding = None
                 p.squash = 0.2
                 self.sfx('jump')
-            g = self.L.gravity
-            p.vy += (0.22 if (inp.jump and p.vy < 0) else 0.6) * g
+            g = self.L.gravity * (0.8 if p.form == 'mouse' else 1)
+            if not (charging and not p.on):
+                p.vy += (0.22 if (inp.jump and p.vy < 0) else 0.6) * g
             p.vy = min(p.vy, 5.5 * math.sqrt(g))
-        if p.size == 2 and inp.run_pressed and len(self.snowballs) < 2 and not p.crouch:
+            self.update_wall(p, inp, d)
+            self.update_glide(p, inp)
+        if p.size == 2 and not p.form and not self.L.skis and inp.run_pressed and len(self.snowballs) < 2 and not p.crouch:
             ball = Body(p.x + p.w if p.face > 0 else p.x - 6, p.y + 5, 6, 6, t=0, bounces=0)
             ball.vx, ball.vy = p.face * 3.4, 1.0
             self.snowballs.append(ball)
@@ -929,7 +979,13 @@ class World:
         p.vx += self.gust() + self.belt(p) + self.pull + (self.L.current if wet else 0)
         p.x += p.vx
         if self.collide_x(p):
-            old_vx = 0
+            if p.charge:
+                old_vx = old_vx if self.ram_wall(p) else p.vx
+            elif self.L.cart:
+                self.cart_crash(p)
+                old_vx = p.vx
+            else:
+                old_vx = 0
         p.vx = old_vx
         # the left edge of the level stops him (as a wall); in a boss arena, so does the screen
         left = self.cam if self.gate else 0
@@ -944,7 +1000,7 @@ class World:
                 p.vx = 0
         self.push_out_of_springs(p)
         bottom_before = p.y + p.h
-        was_on, fall = p.on, p.vy
+        was_on, fall, was_slope = p.on, p.vy, p.slope
         p.y += p.vy
         if p.vy < 0:
             self.find_hidden_box(p, bottom_before - p.h)
@@ -954,6 +1010,12 @@ class World:
         self.land_on_platforms(p, bottom_before)
         self.land_on_springs(p, bottom_before, inp)
         self.land_on_switches(p, bottom_before)
+        self.run_on_water(p)
+        if self.L.skis:
+            if was_slope > 0 and not p.on and fall >= 0 and p.vx > 1.5:
+                p.vy = -p.vx * 0.85         # off the lip of a jump
+                self.sfx('swoop')
+            self.update_spin(p, inp, p.on and not was_on)
         if p.on:
             self.combo = 0
             if not was_on and fall > 2:
@@ -995,6 +1057,8 @@ class World:
                 self.parts.append(Body(p.x + self.rand.random() * p.w, p.y + self.rand.random() * p.h, 0, 0, k='sparkle', t=14))
             if p.star == 0:
                 self.star_chain = 0
+        if (p.charge or abs(p.vx) > 4.3) and self.frame % 2 == 0:
+            self.parts.append(Body(p.x - p.face * 6, p.y + 2 + self.rand.random() * p.h, 0, 0, k='streak', vx=p.vx * 0.5, t=10))
         p.anim += abs(p.vx) * 0.12
         p.squash = 0.0 if abs(p.squash) < 0.02 else p.squash * 0.84
         # swimming, he leans the way he goes: less on the way up, and upright when he only sinks
@@ -1010,7 +1074,7 @@ class World:
         if not self.checkpoint and self.L.checkpoint and p.x > self.L.checkpoint * T:
             self.checkpoint = True
             self.sfx('checkpoint')
-            if p.size == 0:
+            if p.size == 0 and p.form != 'mouse':
                 # passing the checkpoint gives small Dag his strength back
                 self.set_size(1)
                 self.sfx('power')
@@ -1067,12 +1131,13 @@ class World:
         self.feel('pound')
         p.squash = -0.3
         self.shake = max(self.shake, 8)
+        self.parts.append(Body(p.x + p.w / 2, p.y + p.h, 0, 0, k='ring', t=16))
         for d in (-1, 1):
             self.parts.append(Body(p.x + p.w / 2 + d * 5, p.y + p.h - 2, 0, 0, k='dust', vx=d * 1.2, vy=-0.3, t=20))
         if hits:
             mid = int((p.x + p.w / 2) // T)
             c = mid if mid in hits else hits[0]
-            if self.rows[ty][c] in '?MPLNVB':
+            if self.rows[ty][c] in '?MPLNVB123':
                 self.bump_tile(c, ty)
         feet = p.y + p.h
         for e in self.enemies:
@@ -1153,7 +1218,7 @@ class World:
     # ---------- the lunchbox ----------
     def store(self, n, x, y):
         """Keep a power-up Dag doesn't need in his lunchbox; a better one already there stays."""
-        if n > self.run.get('reserve', 0):
+        if RANK[n] > RANK[self.run.get('reserve', 0)]:
             self.run['reserve'] = n
             self.parts.append(Body(x, y, 0, 0, k='txt', vy=-0.6, t=60, text='PACKED'))
 
@@ -1162,7 +1227,7 @@ class World:
         n = self.run.get('reserve', 0)
         if self.state != 'play' or self.trans:
             return False
-        return n == 3 or 0 < n and self.P.size < n
+        return n == 3 or n in (4, 5) and self.worn() != n or 0 < n < 3 and self.P.size < n and self.can_grow()
 
     def use_reserve(self):
         """Eat what is in the lunchbox. Returns whether it was any use."""
@@ -1172,6 +1237,8 @@ class World:
         P = self.P
         if n == 3:
             P.star, self.star_chain = STAR_TIME, 0
+        elif n > 3:
+            self.set_form(RESERVE[n])
         else:
             self.set_size(n)
         self.sfx('power')
@@ -1349,6 +1416,8 @@ class World:
 
     def update_platforms(self):
         for pl in self.platforms:
+            if pl.axis == 'lift':
+                continue                # a surprise moves it
             if pl.axis == 'fall':
                 self.update_falling(pl)
                 continue
@@ -1465,7 +1534,7 @@ class World:
                 if self.state == 'play' and P.overlaps(e):
                     self.touch_enemy(e, inp)
                 continue
-            if e.type in ('fox', 'fish', 'gull'):
+            if e.type in ('fox', 'fish', 'gull') or e.type in FREE:
                 getattr(self, 'update_' + e.type)(e)
                 if not e.dead and e.state != 'hide' and self.state == 'play' and P.overlaps(e):
                     self.touch_enemy(e, inp)
@@ -1477,6 +1546,8 @@ class World:
                 if self.state == 'play' and P.overlaps(e):
                     self.touch_enemy(e, inp)
                 continue
+            if e.type in WALKERS:
+                self.prepare(e)
             e.vy = min(e.vy + 0.4 * self.L.gravity, 5)
             self.carry_along(e)
             e.x += e.vx
@@ -1655,18 +1726,27 @@ class World:
     def touch_enemy(self, e, inp):
         P = self.P
         stomp = P.vy > 0 and (P.y + P.h - e.y) < 10
+        if self.mount or self.held:
+            return
         if P.star > 0:
             # nothing stands up to a Selbu star
             self.flip_kill(e, 0)
             self.award(STOMP_POINTS, self.star_chain, e.x, e.y)
             self.star_chain += 1
             return
+        if (P.charge or (self.L.skis and abs(P.vx) >= SKI_BASH) or (self.L.cart and e.type not in ('hedgehog', 'urchin'))) \
+                and e.type != 'jelly' and self.hittable(e):
+            self.flip_kill(e, 0)
+            self.award(STOMP_POINTS, self.combo, e.x, e.y)
+            self.combo += 1
+            self.feel('stomp')
+            return
         if e.type == 'jelly' or self.in_water(P):
             # nothing can be stomped under water, and a jellyfish stings from any side
             if e.state != 'kicked' or e.grace <= 0:
                 self.hurt()
             return
-        if stomp and P.pound and e.type != 'fox':
+        if stomp and P.pound and e.type not in ('fox', 'sheep', 'calf', 'eel'):
             # a ground pound goes straight through, spikes and all
             self.flip_kill(e, 0)
             self.award(STOMP_POINTS, self.combo, e.x, e.y)
@@ -1681,8 +1761,16 @@ class World:
             else:
                 self.hurt()
             return
-        if e.type in ('hedgehog', 'fox', 'urchin'):
+        if e.type in ('hedgehog', 'fox', 'urchin', 'eel'):
             self.hurt()                 # spiky or snapping: never stomp these
+            return
+        if P.form == 'mouse' and stomp:
+            P.vy = -4.4 if inp.jump else -3     # far too light to hurt anybody
+            self.left_ground()
+            self.sfx('pat')
+            return
+        if e.type in CREATURES:
+            self.touch_creature(e, inp, stomp)
             return
         if e.type in ('fish', 'gull'):
             if stomp:
@@ -1750,6 +1838,21 @@ class World:
                     it.vx = 1.3
                 continue
             wet = self.in_water(it)
+            if getattr(it, 'life', 0):          # thrown or dropped: crystals and cloaks fall too
+                it.life -= it.type == 'gem'
+                if it.life <= 0:
+                    it.dead = True
+                    continue
+                if it.type not in ('berry', 'life', 'star'):
+                    it.vy = min(it.vy + (0.2 if not wet else 0.05), 3.5 if not wet else 1.2)
+                    it.x += it.vx
+                    self.collide_x(it)
+                    it.y += it.vy
+                    self.collide_y(it)
+                    if it.on:
+                        it.vx = 0.0
+                    if it.y > H + 16:
+                        it.dead = True
             if it.type == 'star':
                 # the star bounds along, bouncing off the ground
                 it.vy = min(it.vy + 0.3, 5) if not wet else min(it.vy + 0.08, 1.2)
@@ -1772,7 +1875,12 @@ class World:
                 self.collide_y(it)
                 if it.y > H + 16:
                     it.dead = True
-            if P.overlaps(it):
+            if it.type == 'gem':
+                if P.overlaps(it):
+                    it.dead = True
+                    self.add_gem()
+                continue
+            if P.overlaps(it) and self.can_grow():
                 it.dead = True
                 if it.type == 'life':
                     self.one_up(it.x, it.y)
@@ -1782,6 +1890,14 @@ class World:
                 if it.type == 'star':
                     P.star = STAR_TIME
                     self.star_chain = 0
+                elif it.type in ('cloak', 'horns'):
+                    if P.size:
+                        self.store(self.worn(), it.x, it.y)
+                    self.set_form(it.type)
+                elif it.type == 'brew':
+                    if P.size:
+                        self.store(self.worn(), it.x, it.y)
+                    self.set_form('mouse')
                 elif it.type == 'berry':
                     if P.size == 0:
                         self.set_size(1)
@@ -1789,7 +1905,7 @@ class World:
                         self.store(1, it.x, it.y)
                 else:
                     if P.size:
-                        self.store(P.size, it.x, it.y)      # what he had goes in the lunchbox
+                        self.store(self.worn(), it.x, it.y)     # what he had goes in the lunchbox
                     self.set_size(2)
         self.items = [i for i in self.items if not i.dead]
 
@@ -1893,6 +2009,10 @@ class World:
                     self.parts.append(Body(p.x - 2, p.y, 0, 0, k='txt', vy=-0.6, t=35, text='200'))
             elif p.k == 'txt':
                 p.y += p.vy
+            elif p.k == 'splash':
+                p.x += p.vx
+                p.y += p.vy
+                p.vy += 0.12
             elif p.k == 'dust':
                 p.x += p.vx
                 p.y += p.vy
@@ -2080,8 +2200,16 @@ class World:
             self.update_platforms()
             self.update_vines()
             self.update_switch()
-            self.update_player(inp)
+            self.update_surprise(inp)
+            if self.mount or self.held:
+                self.player_tail(self.P)
+            else:
+                self.update_player(inp)
             self.update_carry(inp)
+            if self.state == 'play' and self.boss:
+                self.ram_boss(self.P)
+            if self.state == 'play' and self.chase:
+                self.chase.update(self)
             if self.state in ('play', 'dying'):
                 self.update_cannons()
                 self.update_enemies(inp)

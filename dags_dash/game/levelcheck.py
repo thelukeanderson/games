@@ -8,6 +8,7 @@ tile is somewhere he can be, joined to the open tiles around it. A falling plank
 standing room where it hangs and a little below; a balance lift anywhere along its rope;
 a vine (from a V box) anywhere up its column, climbing up and down it.
 Where things fall more slowly (a level's gravity), jumps reach higher and further to match.
+Slopes are somewhere to stand. Wall jumps, gliding and charging are never needed, so they don't count.
 A troll switch Dag can reach adds everything he can get to while its spell lasts.
 Ceilings are ignored, so it catches impossible gaps and walls, not every awkward ceiling.
 """
@@ -72,7 +73,7 @@ def standable(L):
     def stand(x, y):
         if not (0 <= x < L.len and 0 <= y < ROWS - 1) or solid(x, y):
             return False
-        return solid(x, y + 1) or (x, y) in extra or wet(L, x, y)
+        return solid(x, y + 1) or rows[y][x] in '/\\' or (x, y) in extra or wet(L, x, y)
     return stand
 
 
@@ -112,6 +113,7 @@ def spread(L, first):
             if rise > high + boost:
                 continue
             reach = 4 if rise >= high - 1 + boost else 5 if rise > 0 else 5 + min(2, -rise // 2)
+            reach += 3 if L.skis else 1 if L.cart else 0       # he is always going fast
             reach = int(reach / L.gravity)        # he hangs in the air for longer
             for x2 in range(x - reach, x + reach + 1):
                 if (x2, y2) not in seen and stand(x2, y2):
@@ -147,7 +149,7 @@ def mitten_reachable(L, mx, my, seen=None):
 
 
 QUIET = 5           # columns either side of Bestefar with nothing to fear in them
-HARMLESS = ('mitten', 'spring', 'switch', 'platform_h', 'platform_v', 'platform_fall', 'platform_pair')
+HARMLESS = ('mitten', 'calf', 'spring', 'switch', 'platform_h', 'platform_v', 'platform_fall', 'platform_pair')
 
 
 def lesson_problems(L, x, name, sol):
@@ -193,12 +195,13 @@ def problems(L):
         n = sum(1 for k, _, _ in L.ents if k == 'mitten')
         if L.room:
             n += sum(1 for k, _, _ in L.room.ents if k == 'mitten')
-        if n != 3:
-            out.append(f'there are {n} mittens, not 3')
+        want = 0 if L.skis or L.cart or L.chase else 3
+        if n != want:
+            out.append(f'there are {n} mittens, not {want}')
     for x, name in L.lessons:
         out += lesson_problems(L, x, name, sol)
     for k, x, y in L.ents:
-        if k in ('lemming', 'snail', 'hedgehog', 'spring', 'fox', 'winglemming', 'switch') and not sol(x, y + 1):
+        if k in ('lemming', 'snail', 'hedgehog', 'spring', 'fox', 'winglemming', 'switch', 'eel', 'crab', 'sheep', 'hare', 'clock', 'kettle') and not sol(x, y + 1):
             out.append(f'the {k} at column {x}, row {y} starts over nothing')
         if k == 'platform_pair' and not 4 <= y <= 11:
             out.append(f'the balance lift at column {x}, row {y} needs to hang between rows 4 and 11')

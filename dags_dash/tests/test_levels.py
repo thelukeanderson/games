@@ -52,7 +52,7 @@ class LevelFiles(unittest.TestCase):
 
     def test_unknown_characters_and_settings_are_reported(self):
         with self.assertRaises(level_mod.LevelError):
-            flat_level(rows={5: '...Q'})
+            flat_level(rows={5: '...%'})
         with self.assertRaises(level_mod.LevelError):
             flat_level(colour='red')
 
