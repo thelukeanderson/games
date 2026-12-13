@@ -1,4 +1,5 @@
 """The ski jump village: the hill, the flight, the points, the puffin and the screens."""
+import math
 import random
 import unittest
 
@@ -116,8 +117,62 @@ class OneJump(unittest.TestCase):
         good, early, none = fly(), fly(land_at=200), fly(land_at=-99)
         self.assertEqual((good.telemark, early.telemark, none.telemark), (1, 0, None))
         self.assertLess(early.metres, good.metres, 'standing up too soon costs length')
-        self.assertEqual(good.style - none.style, 4)
+        self.assertEqual(good.style - none.style, sj.FLAT)
         self.assertFalse(none.fell)
+
+
+class Person:
+    """Someone at the buttons. late: how far before the lip the spring may come. slow: frames before
+    a wobble is answered (None: never balances). land: how badly the landing is timed (None: no
+    telemark)."""
+
+    def __init__(self, rand, late, slow, land):
+        self.rand, self.slow, self.push, self.seen = rand, slow, 0, []
+        self.at = math.inf if late is None else sj.LIP - 6 - abs(rand.gauss(0, late))
+        self.land = None if land is None else max(2, sj.TELEMARK - 2 + rand.gauss(0, land))
+
+    def step(self, j):
+        if j.state == sj.BAR and j.t >= sj.READY or j.state == sj.RUN and j.x >= self.at:
+            j.press()
+        elif j.state == sj.AIR:
+            self.seen.append(j.lean + 10 * j.lean_v)
+            if self.slow and j.air_t % 6 == 0 and len(self.seen) >= self.slow:
+                lean = self.seen[-self.slow]
+                self.push = 0 if abs(lean) < 0.1 else -1 if lean > 0 else 1
+            if self.land is not None and j.air_t > 60 and j.to_go <= self.land:
+                j.press()
+        j.step(self.push)
+
+
+class Balance(unittest.TestCase):
+    def wins(self, *kind, n=60):
+        won = 0
+        for seed in range(n):
+            rand = random.Random(seed)
+            con = sj.Contest(rand)
+            while not con.over:
+                who = sj.Pilot(rand) if con.turn else Person(rand, *kind)
+                while con.jump.state != sj.DONE:
+                    who.step(con.jump)
+                con.record()
+            won += sj.medal(con.totals) > 0
+        return won / n
+
+    def test_only_letting_go_of_the_bar_never_wins(self):
+        self.assertEqual(self.wins(None, None, None), 0)
+
+    def test_springing_alone_hardly_ever_wins(self):
+        self.assertLess(self.wins(12, None, None), 0.2)
+
+    def test_better_jumpers_win_more(self):
+        beginner, average, good = self.wins(26, 24, 12), self.wins(14, 18, 7), self.wins(7, 13, 4)
+        self.assertLess(beginner, average)
+        self.assertLess(average, good)
+        self.assertLess(beginner, 0.5)
+        self.assertGreater(good, 0.85)
+
+    def test_the_landing_matters(self):
+        self.assertGreater(self.wins(14, 18, 7), self.wins(14, 18, None) + 0.1)
 
 
 class Match(unittest.TestCase):

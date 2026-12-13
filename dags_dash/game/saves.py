@@ -5,7 +5,7 @@ import os
 from . import campaign, paths, storage
 
 SLOTS = 3
-VERSION = 3
+VERSION = 4          # 4: the map became a web
 # levels that were replaced by new ones: mittens, best scores and checkpoints saved before that
 # version belong to the old level, so they are dropped (a level cleared stays cleared)
 REPLACED = {'3-3': 2}     # Windy Ridge became Under the Fjord
@@ -18,6 +18,7 @@ def new_slot():
             'score': 0, 'size': 0, 'at': campaign.ORDER[0], 'frames': 0,
             'checkpoints': {},      # level id -> mittens found before reaching its checkpoint
             'opened': [],           # levels a secret shortcut opened early
+            'tunnels': [],          # levels whose troll tunnel Dag has been down: it shows on the map
             'round': 1,             # 2 once the game is beaten once: the harder second round
             'won': 0,               # the rounds finished
             'reserve': 0,           # the lunchbox: 0 empty, 1 waffle heart, 2 frost crystal, 3 star
@@ -58,6 +59,8 @@ def tidy(raw):
         s['frames'] = max(0, raw['frames'])
     if isinstance(raw.get('opened'), list):
         s['opened'] = [lid for lid in campaign.OPENABLE if lid in raw['opened']]
+    if isinstance(raw.get('tunnels'), list):
+        s['tunnels'] = [lid for lid in campaign.TUNNELS if lid in raw['tunnels']]
     if raw.get('reserve') in (0, 1, 2, 3):
         s['reserve'] = int(raw['reserve'])
     if isinstance(raw.get('houses'), list):
@@ -74,6 +77,9 @@ def tidy(raw):
             if lid in known and not campaign.is_boss(lid) and campaign.is_open(s, lid) and isinstance(found, list):
                 s['checkpoints'][lid] = sorted({i for i in found if isinstance(i, int) and 0 <= i < campaign.MITTENS_PER_LEVEL})
     old = raw.get('version') if isinstance(raw.get('version'), int) else 1
+    if old < 4:
+        # saves from before tunnels showed on the map: an end opened early means one was taken
+        s['tunnels'] = [a for a, b in campaign.TUNNELS.items() if a in s['cleared'] and b in s['opened']]
     for lid, v in REPLACED.items():
         if old < v:
             for k in ('mittens', 'best', 'checkpoints'):
@@ -84,13 +90,7 @@ def tidy(raw):
                 if lid in s[k]:
                     s[k][lid] = sorted(new[i] for i in s[k][lid])
     at = raw.get('at')
-    # anywhere up to the furthest open level: after a shortcut the map walks past locked ones
-    far = campaign.furthest_open(s['cleared'], s['opened'], mitten_count(s))
-    if at in campaign.TRAIL:
-        ok = campaign.TRAIL.index(at) <= far
-    else:
-        ok = isinstance(at, str) and (at in campaign.SECRETS or at in campaign.HOUSES or at in campaign.VILLAGES) and campaign.is_open(s, at)
-    s['at'] = at if ok else campaign.ORDER[0]
+    s['at'] = at if isinstance(at, str) and at in campaign.SPOTS and campaign.is_open(s, at) else campaign.ORDER[0]
     return s
 
 
@@ -197,6 +197,7 @@ def record_warp(slot, level_id, score, mittens_found, target):
     shortcut's target opens."""
     record_clear(slot, level_id, score, mittens_found)
     open_up(slot, target)
+    slot['tunnels'] = [lid for lid in campaign.TUNNELS if lid in slot['tunnels'] or lid == level_id]
     slot['at'] = target
 
 
@@ -212,6 +213,7 @@ def start_round_two(slot):
     slot['cleared'] = []
     slot['checkpoints'] = {}
     slot['opened'] = []
+    slot['tunnels'] = []
     slot['houses'] = []
     slot['at'] = campaign.ORDER[0]
 

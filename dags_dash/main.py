@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dag's Dash: a little Norwegian man, five worlds, one long run home.
+"""Dag's Dash: a little Norwegian man, ten realms, a hundred ways home.
 
     python3 main.py                 play (in a window)
     python3 main.py --fullscreen    play full screen (F toggles it while playing)
@@ -20,7 +20,7 @@ def main(argv=None):
     ap.add_argument('--fullscreen', action='store_true', default=None)
     ap.add_argument('--windowed', dest='fullscreen', action='store_false')
     ap.add_argument('--scale', type=int, choices=range(1, 7))
-    ap.add_argument('--level', help='start a level directly, e.g. 1-1 or 2-B (or a village: 1-V curling, 3-V ski jumping)')
+    ap.add_argument('--level', help='start a level directly, e.g. 1-1 or 2-B (or a village: 1-V curling, 3-V ski jumping, 4-V biathlon)')
     args = ap.parse_args(argv)
 
     from game import campaign, saves, scenes, settings

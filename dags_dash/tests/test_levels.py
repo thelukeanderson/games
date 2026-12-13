@@ -33,10 +33,10 @@ class Campaign(unittest.TestCase):
         self.assertTrue(campaign.unlocked([], '1-1'))
         self.assertFalse(campaign.unlocked([], '1-2'))
         self.assertTrue(campaign.unlocked(['1-1'], '1-2'))
-        self.assertFalse(campaign.unlocked(['1-1', '1-2', '1-3', '1-4'], '2-1'), 'the boss guards the next world')
+        self.assertFalse(campaign.unlocked(['1-1', '1-2', '1-3', '1-4'], '2-1'), 'the boss guards the way to the caves')
         self.assertTrue(campaign.unlocked(['1-B'], '2-1'))
-        self.assertEqual(campaign.next_level('1-4'), '1-B')
-        self.assertIsNone(campaign.next_level('5-B'))
+        self.assertFalse(campaign.unlocked(['1-1'], '1-4'))
+        self.assertTrue(campaign.unlocked(['1-1', '1-3'], '1-4'), 'either of two ways will do')
 
     def test_every_world_has_a_norwegian_name(self):
         for w in campaign.WORLDS:

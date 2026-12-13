@@ -168,6 +168,17 @@ class Controls:
         i.a_pressed = self.was_pressed('A')
         return i
 
+    def rumble(self, strength, ms):
+        """Shake the pad, if it can (cheap ones can't, and pygame before 2.0.2 doesn't know how).
+        strength is 0 to 1. Only while the pad is what's being played on."""
+        if self.last_device != 'pad':
+            return
+        for j in self.joysticks.values():
+            try:
+                j.rumble(strength * 0.6, strength, ms)
+            except (AttributeError, pygame.error):
+                pass
+
     def pad_name(self):
         for j in self.joysticks.values():
             return j.get_name()

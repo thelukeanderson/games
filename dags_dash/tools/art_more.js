@@ -562,7 +562,80 @@ function drawBestefar(g,k){
   g.beginPath();g.moveTo(-5.2,-25+b);g.bezierCurveTo(-5,-31+b,5,-31+b,5.2,-25+b);g.closePath();fs(g,'#c8202e',OUT,0.5);rrect(g,-5.6,-26+b,11.2,2.2,1);fs(g,'#f4efe2',OUT,0.45);ell(g,0,-30.4+b,1.6,1.6);fs(g,'#fff',OUT,0.4);
 }
 
+// Ragna, who keeps the shooting range: a red parka, two grey plaits and a fur hat; feet at (0,0)
+function drawRagna(g,k){
+  const b=Math.sin(k)*0.4;
+  for(const x of [-2.4,2.4]){rrect(g,x-1.8,-8,3.6,8,1);fs(g,'#3a3430',OUT,0.5)}
+  rrect(g,-5.8,-19+b,11.6,13.4,3.4);fs(g,grad(g,0,-19,0,-6,['#d2463a','#942a26']),OUT,0.6);
+  g.fillStyle='#f4efe2';g.fillRect(-0.5,-18+b,1,11.6);rrect(g,-5.8,-8+b,11.6,2.2,1);fs(g,'#e8dcc8',OUT,0.4);
+  for(const d of [-1,1]){rrect(g,d*5.9-1.5,-17.6+b,3,8.8,1.4);fs(g,'#a83430',OUT,0.5);ell(g,d*5.9,-8.2+b,1.5,1.5);fs(g,'#2f6fd0',OUT,0.4)}
+  ell(g,0,-23+b,5,5);fs(g,'#f4c8a0',OUT,0.5);
+  for(const d of [-1,1]){for(let i=0;i<4;i++){ell(g,d*(5-i*0.2),-21+i*2.2+b,1.3,1.4);fs(g,i===3?'#c8202e':'#c8c8d0',OUT,0.35)}}
+  for(const x of [-1.8,1.8]){ell(g,x,-23.2+b,0.55,0.75);g.fillStyle=OUT;g.fill()}ell(g,0,-21.6+b,1,0.8);fs(g,'#ee9a7c',OUT,0.35);
+  g.beginPath();g.arc(0,-20.6+b,1.8,0.3,Math.PI-0.3);g.strokeStyle=OUT;g.lineWidth=0.4;g.stroke();
+  rrect(g,-6.4,-28.6+b,12.8,4.4,2.2);fs(g,'#8a6a4a',OUT,0.5);rrect(g,-5,-31.6+b,10,4,2);fs(g,'#6a4a30',OUT,0.5);
+}
+// Harald, the mountain hare in his winter coat and a blue bib; feet at (0,0), facing right
+function drawHare(g,t,air){
+  const sw=air?0.8:Math.sin(t);
+  for(const [x,a,c] of [[-1.5,-sw*0.55,'#c8ccd8'],[1.5,sw*0.55,'#f4f6fa']]){g.save();g.translate(x,-9);g.rotate(a);rrect(g,-1.7,0,3.4,8.6,1.6);fs(g,c,OUT,0.5);rrect(g,-1.8,7,6,2.2,1.1);fs(g,c,OUT,0.45);g.restore()}
+  ell(g,-5.6,-10,2.4,2.2);fs(g,'#ffffff',OUT,0.45);
+  ell(g,0,-13.6,5.2,6.4);fs(g,grad(g,-4,-18,4,-8,['#ffffff','#dfe4ee']),OUT,0.55);
+  rrect(g,-4.4,-17.4,9,7.4,2);fs(g,'#2f6fd0',OUT,0.5);g.fillStyle='#fff';g.font='bold 5px sans-serif';g.textAlign='center';g.fillText('1',0.2,-11.8);
+  for(const [x,a] of [[1.2,-0.34],[3,-0.1]]){g.save();g.translate(x,-25);g.rotate(a-sw*0.08);ell(g,0,-6,1.7,6.4);fs(g,'#f4f6fa',OUT,0.5);ell(g,0,-5,0.8,4.4);g.fillStyle='#f0b4b4';g.fill();ell(g,0,-11.2,1.1,1.5);g.fillStyle='#2a2430';g.fill();g.restore()}
+  ell(g,2.6,-22,5,4.6);fs(g,'#ffffff',OUT,0.55);ell(g,4.6,-23,0.8,1.1);g.fillStyle=OUT;g.fill();ell(g,7.4,-21.4,0.9,0.7);fs(g,'#e88a8a',OUT,0.3);
+  g.strokeStyle='#8a90a0';g.lineWidth=0.3;g.beginPath();g.moveTo(6.4,-20.4);g.lineTo(9.6,-19.6);g.moveTo(6.4,-20);g.lineTo(9.2,-18.4);g.stroke();
+}
+const hareRacer=(g,t,pose)=>drawHare(g,t,false);
+const heroRacer=pal=>(g,t,pose)=>{g.save();g.scale(1.3,1.3);drawHero(g,pose==='stride'?'walk':pose==='tuck'?'crouch':'stand',t,1,pal);g.restore()};
+function drawRifle(g){g.save();rrect(g,-6,-1.4,10,2.6,1);fs(g,'#7a4a26',OUT,0.4);g.fillStyle='#2a2a34';g.fillRect(2,-1.2,12,1.3);g.fillRect(12.4,-2.2,0.8,1.2);g.fillRect(1,-2.4,3,1);g.restore()}
+// a skier in the biathlon, seen from the side; the skis' middle at (0,0)
+function drawRacer(g,who,pose,t,col){
+  const sw=Math.sin(t),ski=(x,c)=>{g.save();g.translate(x,0);drawSki(g,0,0,c);g.restore()};
+  if(pose==='aim'){ski(-1,shade(col,-0.3));ski(2,col);who(g,0,'stand');g.save();g.translate(6,-16.6);drawRifle(g);g.restore();return}
+  ski(pose==='tuck'?-1:-sw*5,shade(col,-0.3));
+  // poles, swinging against the skis
+  const pole=(x,a,c)=>{g.save();g.translate(x,-13);g.rotate(a);g.strokeStyle=c;g.lineWidth=0.9;g.beginPath();g.moveTo(0,0);g.lineTo(0,13.5);g.stroke();ell(g,0,12,1.8,0.6);g.fillStyle=c;g.fill();g.restore()};
+  pole(-2,pose==='tuck'?1.35:0.25+sw*0.6,'#7a8090');
+  ski(pose==='tuck'?2:sw*5,col);
+  g.save();g.translate(0,-1);if(pose==='tuck'){g.translate(2,0);g.rotate(0.12)}else g.rotate(0.1);who(g,t,pose);
+  g.save();g.translate(-5,-13);g.rotate(-1.1);g.scale(0.8,0.8);drawRifle(g);g.restore();g.restore();
+  pole(4,pose==='tuck'?1.35:0.25-sw*0.6,'#c0c6d4');
+}
+// a biathlon target: a black disc in a white plate, or the white flap that covers a hit
+function drawTarget(g,hit){
+  rrect(g,-10,-10,20,20,2.5);fs(g,grad(g,0,-10,0,10,['#ffffff','#d4dce8']),OUT,0.6);
+  ell(g,0,0,7,7);fs(g,hit?'#f8fafc':'#14141c',OUT,0.5);
+  if(hit){g.strokeStyle='#b8c4d4';g.lineWidth=0.5;g.beginPath();g.moveTo(-7,0);g.lineTo(7,0);g.stroke()}
+  else{g.strokeStyle='#4a4a5a';g.lineWidth=0.4;ell(g,0,0,3,3);g.stroke()}}
+// a troll press: a block of riveted iron with a grim face and stone teeth; its bottom middle at (0,0)
+function drawPress(g){
+  g.fillStyle='#4a4038';g.fillRect(-2.5,-24,5,6);g.strokeStyle=OUT;g.lineWidth=0.4;g.strokeRect(-2.5,-24,5,6);
+  rrect(g,-15,-19,30,14,2);fs(g,grad(g,0,-19,0,-5,['#a0968a','#6a6058','#463e38']),OUT,0.6);
+  for(const x of [-13,-6.5,6.5,13]){ell(g,x,-17,0.8,0.8);fs(g,'#d8c8a8',OUT,0.25)}
+  for(const d of [-1,1]){poly(g,[[d*9,-14.4],[d*3,-12.6],[d*3.4,-10.2],[d*8.6,-10.4]]);fs(g,'#ffb03a',OUT,0.4);ell(g,d*5.4,-11.8,0.8,0.9);g.fillStyle=OUT;g.fill()}
+  g.fillStyle='rgba(255,160,60,.18)';g.fillRect(-14,-9.4,28,3);
+  for(let i=0;i<6;i++){poly(g,[[-15+i*5,-6],[-10+i*5,-6],[-12.5+i*5,0]]);fs(g,grad(g,0,-6,0,0,['#d8d0c0','#8e8474']),OUT,0.4)}}
+// a conveyor belt, running right; its bottom middle at (0,0)
+function drawBelt(g,t){
+  g.fillStyle='#2a2420';g.fillRect(-8,-16,16,16);
+  g.fillStyle='#5a4e44';g.fillRect(-8,-11,16,11);g.fillStyle='rgba(0,0,0,.3)';g.fillRect(-8,-11,16,1);
+  g.save();g.beginPath();g.rect(-8,-16,16,5);g.clip();g.fillStyle=grad(g,0,-16,0,-11,['#6e625a','#3a322c']);g.fillRect(-8,-16,16,5);
+  for(let i=-2;i<3;i++){const x=i*8+t*8;poly(g,[[x-2,-15.6],[x+1,-13.4],[x-2,-11.2],[x-0.2,-11.2],[x+2.8,-13.4],[x-0.2,-15.6]]);g.fillStyle='#ffc24a';g.fill()}
+  g.restore();g.fillStyle='rgba(255,255,255,.35)';g.fillRect(-8,-16,16,0.7);
+  for(const x of [-4,4]){ell(g,x,-5.4,3.2,3.2);fs(g,'#8a7c6c',OUT,0.4);g.save();g.translate(x,-5.4);g.rotate(t*Math.PI/2);g.fillStyle='#3a322c';g.fillRect(-2.6,-0.4,5.2,0.8);g.fillRect(-0.4,-2.6,0.8,5.2);g.restore()}}
+
 function moreSprites(sprite,range){
+  sprite('press',[-16,-25,16,1],[g=>drawPress(g)]);
+  sprite('belt',[-8,-16,8,0],range(4,i=>g=>drawBelt(g,i/4)));
+  sprite('ragna',[-9,-34,9,1],range(4,i=>g=>drawRagna(g,i*TAU/4)));
+  sprite('hare',[-12,-39,12,1],[g=>drawHare(g,0,false)]);
+  sprite('target',[-11,-11,11,11],[g=>drawTarget(g,false),g=>drawTarget(g,true)]);
+  for(const [name,who,col] of [['dag',heroRacer(PAL_HERO),'#d8323c'],['friend',heroRacer(PAL_FROST),'#3a6ad8'],['hare',hareRacer,'#3a6ad8']]){
+    sprite('race_'+name+'_stride',[-32,-42,32,6],range(8,i=>g=>drawRacer(g,who,'stride',i*TAU/8,col)));
+    sprite('race_'+name+'_tuck',[-32,-42,32,6],[g=>drawRacer(g,who,'tuck',0,col)]);
+    sprite('race_'+name+'_aim',[-32,-42,32,6],[g=>drawRacer(g,who,'aim',0,col)]);
+  }
   sprite('bestefar',[-9,-34,9,1],range(4,i=>g=>drawBestefar(g,i*TAU/4)));
   sprite('puffin',[-10,-28,13,1],[g=>drawPuffin(g,0)]);
   for(const [name,who,col] of [['dag',heroSkier(PAL_HERO),'#d8323c'],['friend',heroSkier(PAL_FROST),'#3a6ad8'],['puffin',puffinSkier,'#3a6ad8']]){

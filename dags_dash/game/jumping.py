@@ -15,8 +15,8 @@ class JumpScene(EventScene):
     FAST = 4            # how much quicker the puffin's jump goes while A is held
     TELL = 110          # frames its result stays up, at most
 
-    def __init__(self, game, village, friend=False, rand=None):
-        super().__init__(game, village, friend)
+    def __init__(self, game, village, friend=False, rand=None, games=None):
+        super().__init__(game, village, friend, games)
         self.contest = sj.Contest(rand)
         self.ended = False
         self.ready()
@@ -178,7 +178,7 @@ class JumpScene(EventScene):
             r.text(surf, f'{self.who(win)} WINS BY {abs(t[0] - t[1]):.1f}!', W / 2, y - 1, UI.GOLD, 'center', 12)
             if self.medal:
                 r.sprite(surf, f'medal_{self.medal}', 0, 22, y + 14)
-            r.text(surf, self.medal_line() if self.medal else 'A BACK TO THE VILLAGE', W / 2, y + 18, UI.SOFT, 'center', 7.5)
+            r.text(surf, self.medal_line() if self.medal else self.on_line, W / 2, y + 18, UI.SOFT, 'center', 7.5)
             return
         if j.state in (sj.SLIDE, sj.DONE):
             r.text(surf, f'{j.metres:g} METRES!', W / 2, y - 1, UI.GOLD, 'center', 12)

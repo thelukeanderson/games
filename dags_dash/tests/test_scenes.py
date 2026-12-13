@@ -4,7 +4,7 @@ import unittest
 import pygame
 
 from tests.helpers import T, game
-from game import campaign, level as level_mod, looks, saves, scenes
+from game import campaign, level as level_mod, looks, saves, scenes, worldmap
 from game.consts import MAX_SCALE
 
 
@@ -86,14 +86,18 @@ class Flow(unittest.TestCase):
     def test_dag_walks_to_an_open_level_and_back(self):
         g = self.start_new()
         g.slot['cleared'] = ['1-1']
-        press(g, 'RIGHT', frames=80)
+        press(g, 'DOWN', frames=5)
+        wait(g, 60)
         self.assertEqual(g.scene.at, '1-2')
-        press(g, 'LEFT', frames=80)
+        press(g, 'LEFT', frames=5)
+        wait(g, 60)
         self.assertEqual(g.scene.at, '1-1')
 
-    def test_b_on_the_map_saves_and_returns_to_the_title(self):
+    def test_b_twice_on_the_map_saves_and_returns_to_the_title(self):
         g = self.start_new()
         g.slot['lives'] = 7
+        press(g, 'B')
+        self.assertIsInstance(g.scene, worldmap.WholeMapScene)
         press(g, 'B')
         self.assertIsInstance(g.scene, scenes.TitleScene)
         self.assertEqual(saves.load(0)['lives'], 7)
@@ -177,7 +181,10 @@ class Flow(unittest.TestCase):
         self.assertEqual(s['cleared'], ['1-1'])
         self.assertEqual(s['mittens'], {'1-1': [0, 2]})
         self.assertEqual(s['best'], {'1-1': 4321})
-        self.assertEqual(g.scene.target, '1-2', 'Dag walks on to the level that just opened')
+        self.assertEqual(g.scene.popped, ['1-2', '1-3'], 'both ways on have opened')
+        self.assertIsNone(g.scene.target, 'and the choice is the player\'s')
+        wait(g, 2)
+        draws(g)
 
     def test_beating_the_last_boss_shows_the_ending(self):
         self.g.slot_i, self.g.slot = 0, saves.new_slot()
@@ -565,7 +572,7 @@ class Options(unittest.TestCase):
     def setUp(self):
         self.g = game()
         self.g.push(scenes.TitleScene(self.g))
-        press(self.g, 'DOWN')
+        highlight(self.g, 'OPTIONS')
         press(self.g, 'A')
 
     def test_options_change_the_volume_and_are_saved(self):
@@ -710,9 +717,7 @@ class Drawing(unittest.TestCase):
         g.slot['mittens'] = {lid: [0, 1, 2] for lid in campaign.LEVELS}
         g.replace(scenes.MapScene(g))
         for lid in campaign.LEVELS:
-            g.scene.at = lid
-            g.scene.x, g.scene.y = scenes.node_pos(lid)
-            g.scene.cam = g.scene.cam_for(g.scene.x)
+            g.scene.place(lid)
             draws(g)
 
 

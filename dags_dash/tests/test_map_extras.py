@@ -83,14 +83,14 @@ class SecretExits(unittest.TestCase):
 class Map(unittest.TestCase):
     def test_branches_appear_only_once_they_are_open(self):
         s = slot(cleared=['1-1', '1-2', '1-3'])
-        self.assertNotIn('UP', campaign.neighbours(s, '1-3'))
+        self.assertNotIn('1-S', campaign.neighbours(s, '1-3').values())
         self.assertEqual(campaign.neighbours(s, '1-2')['DOWN'], '1-H')
         s['opened'] = ['1-S']
-        self.assertEqual(campaign.neighbours(s, '1-3')['UP'], '1-S')
+        self.assertEqual(campaign.neighbours(s, '1-3')['RIGHT'], '1-S')
         self.assertNotIn('RIGHT', campaign.neighbours(s, '1-S'))
         saves.record_clear(s, '1-S', 0, [])
         self.assertEqual(campaign.neighbours(s, '1-S')['RIGHT'], '1-B')
-        self.assertEqual(campaign.neighbours(s, '1-B')['UP'], '1-S')
+        self.assertIn('1-S', campaign.neighbours(s, '1-B').values())
 
     def test_every_way_can_be_walked_back(self):
         s = slot(cleared=list(campaign.LEVELS), opened=list(campaign.OPENABLE), mittens=with_mittens(60))
@@ -100,7 +100,7 @@ class Map(unittest.TestCase):
 
     def test_the_mitten_gates(self):
         self.assertFalse(campaign.is_open(slot(mittens=with_mittens(19)), '6-1'))
-        s = slot(mittens=with_mittens(20))
+        s = slot(mittens=with_mittens(20), cleared=['1-1'])
         self.assertTrue(campaign.is_open(s, '6-1'))
         s['mittens'] = with_mittens(60)
         self.assertFalse(campaign.is_open(s, '6-2'), 'the gates open in order')

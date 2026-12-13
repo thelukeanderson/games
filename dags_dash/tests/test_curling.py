@@ -22,8 +22,10 @@ def lay(m, *stones):
     m.stones = [Stone(side, TEE + dx, y) for side, dx, y in stones]
 
 
-def one(power=TEE_POWER, spin=0, angle=0.0, sweep=False):
+def one(power=TEE_POWER, spin=0, angle=0.0, sweep=False, frost=()):
+    """One push, over clean ice unless told otherwise."""
     m = Curling(random.Random(1))
+    m.frost = set(frost)
     m.push(angle, power, spin)
     s = m.live
     slide(m, sweep)
@@ -51,6 +53,7 @@ class Ice(unittest.TestCase):
         m = Curling()
         lay(m, (0, 0, 0))
         hit = m.stones[0]
+        m.frost = set()
         m.push(0, 0.6)
         mine = m.live
         slide(m)
@@ -68,6 +71,117 @@ class Ice(unittest.TestCase):
         m.push(0, 0.3)
         m.push(0, 0.3)
         self.assertEqual(len(m.stones), 1)
+
+
+class Broom(unittest.TestCase):
+    BAND = {(i, j) for i in range(25, 40) for j in range(-2, 2)}       # frost right across the middle
+
+    def test_frost_slows_a_stone_and_sweeping_it_away_helps(self):
+        clean, frosted = one()[1], one(frost=self.BAND)[1]
+        self.assertLess(frosted.x, clean.x - 40)
+        m, swept = one(frost=self.BAND, sweep=True)
+        self.assertGreater(swept.x, frosted.x + 40)
+        self.assertLess(len(m.frost), len(self.BAND))
+
+    def test_swept_ice_stays_clean_for_the_next_stone_until_the_end_is_over(self):
+        m, _ = one(frost=self.BAND, sweep=True)
+        left = set(m.frost)
+        m.push(0, TEE_POWER)
+        slide(m)
+        self.assertEqual(m.frost, left, 'an unswept stone clears nothing')
+        m.state = 'scored'
+        m.next_end()
+        self.assertNotEqual(m.frost, left)
+
+    def test_every_end_has_frost_down_the_middle_but_never_in_the_house(self):
+        for seed in range(50):
+            m = Curling(random.Random(seed))
+            self.assertTrue(any(m.frosty(x, 0) for x in range(curling.START, curling.HOG)))
+            self.assertLess(max(i for i, _ in m.frost) * curling.CELL, TEE - curling.HOUSE)
+
+    def test_puff_runs_out_comes_back_and_is_full_for_each_stone(self):
+        m = Curling(random.Random(1))
+        m.push(0, TEE_POWER)
+        strokes = 0
+        while m.puff >= curling.STROKE:
+            m.sweep_t = 0
+            m.sweep()
+            strokes += 1
+        m.sweep_t = 0
+        m.sweep()
+        self.assertEqual(m.sweep_t, 0, 'no puff, no stroke')
+        self.assertTrue(8 <= strokes <= 14, strokes)
+        puff = m.puff
+        m.step()
+        self.assertGreater(m.puff, puff)
+        slide(m)
+        m.push(0, TEE_POWER)
+        self.assertEqual(m.puff, 1)
+
+    def test_hammering_the_button_costs_no_more_than_keeping_time(self):
+        m = Curling(random.Random(1))
+        m.push(0, TEE_POWER)
+        m.sweep()
+        puff = m.puff
+        m.sweep()
+        self.assertEqual((m.puff, m.events.count('sweep')), (puff, 1))
+
+    def test_sweeping_to_one_side_leans_the_stone_that_way(self):
+        ys = []
+        for lean in (-1, 0, 1):
+            m = Curling(random.Random(1))
+            m.frost = set()
+            m.push(0, 0.2)
+            s = m.live
+            for _ in range(60):
+                m.sweep(lean)
+                m.step()
+            slide(m)
+            ys.append(s.y)
+        self.assertLess(ys[0], -8)
+        self.assertEqual(ys[1], 0)
+        self.assertGreater(ys[2], 8)
+
+    def test_the_marker_shows_where_it_really_stops(self):
+        m = Curling(random.Random(4))
+        m.push(0.02, TEE_POWER, 1)
+        s = m.live
+        for _ in range(40):
+            m.step()
+        want = m.stop_of(s)
+        slide(m)
+        self.assertAlmostEqual(s.x, want[0])
+        self.assertAlmostEqual(s.y, want[1])
+
+    def test_the_aiming_line_ends_where_a_push_over_clean_ice_stops(self):
+        m, s = one(0.25, -1, 0.03)
+        self.assertEqual(Curling(random.Random(9)).path(0.03, 0.25, -1)[-1], (s.x, s.y))
+
+    def test_the_broom_decides_the_match(self):
+        # straight pushes at the green mark: seldom enough alone, more often than not with good sweeping
+        def wins(good):
+            n = 0
+            for seed in range(40):
+                m, k = Curling(random.Random(seed)), 0
+                while m.state != 'done':
+                    m.next_end()
+                    if m.state == 'ready':
+                        m.push(*(m.troll_push() if m.turn else (0, TEE_POWER)))
+                    if m.turn:
+                        m.troll_sweep()
+                    elif good and m.sweepable:
+                        k += 1
+                        if k % 8 == 0:
+                            x, y = m.stop_of(m.live)
+                            if x < TEE - 8:         # short: sweep, leaning it back to the middle
+                                m.sweep(-1 if y > 6 else 1 if y < -6 else 0)
+                    m.step()
+                n += m.score[0] > m.score[1]
+            return n
+        without, with_broom = wins(False), wins(True)
+        self.assertLess(without, 18)
+        self.assertGreater(with_broom, without + 8)
+        self.assertLess(with_broom, 36)
 
 
 class Score(unittest.TestCase):
@@ -131,8 +245,35 @@ class Troll(unittest.TestCase):
         m = Curling(random.Random(3))
         m.AIM_OFF, m.PUSH_OFF = 1, 2000
         for _ in range(200):
-            a, p = m.troll_push()
-            self.assertTrue(abs(a) <= curling.MAX_ANGLE and 0 <= p <= 1)
+            a, p, spin = m.troll_push()
+            self.assertTrue(abs(a) <= curling.MAX_ANGLE and 0 <= p <= 1 and spin in (-1, 0, 1))
+
+    def test_he_curls_round_a_guard(self):
+        m = Curling(random.Random(1))
+        m.AIM_OFF = m.PUSH_OFF = 0
+        for y, spin in ((4, 1), (-4, -1)):
+            m.stones, m.state, m.thrown, m.frost = [], 'ready', 0, set()
+            lay(m, (0, -100, y))
+            guard = m.stones[0]
+            m.rand.uniform = lambda a, b: 0
+            a, p, sp = m.troll_push()
+            self.assertEqual(sp, spin)
+            m.push(a, p, sp)
+            s = m.live
+            slide(m)
+            self.assertEqual((guard.x, guard.y), (TEE - 100, y), 'the guard was not touched')
+            self.assertLess(s.far, curling.HOUSE)
+
+    def test_he_sweeps_a_short_stone_but_not_a_long_one(self):
+        for power, sweeps in ((TEE_POWER - 0.1, True), (TEE_POWER + 0.1, False)):
+            m = Curling(random.Random(1))
+            m.frost = set()
+            m.want = TEE
+            m.push(0, power)
+            while m.state == 'moving':
+                m.troll_sweep()
+                m.step()
+            self.assertEqual('sweep' in m.events, sweeps, power)
 
 
 class Saves(unittest.TestCase):
@@ -166,7 +307,7 @@ class Saves(unittest.TestCase):
         self.assertNotIn('DOWN', campaign.neighbours(s, '1-B'))
         s['cleared'] = list(campaign.ORDER[:5])
         self.assertEqual(campaign.neighbours(s, '1-B')['DOWN'], '1-V')
-        self.assertEqual(campaign.neighbours(s, '1-V'), {'UP': '1-B'})
+        self.assertEqual(campaign.neighbours(s, '1-V'), {'UP': '1-B', 'DOWN': '2-1'})
 
 
 class Screens(unittest.TestCase):
@@ -222,8 +363,19 @@ class Screens(unittest.TestCase):
         self.assertEqual((s.mode, s.match.state), ('aim', 'ready'))
         while s.match.state != 'moving':
             wait(self.g, 1)
+        s.match.troll_sweep = lambda: None      # he sweeps his own; keep him still here
+        s.match.sweep_t = 0
         press(self.g, 'B')
         self.assertEqual(s.match.sweep_t, 0)
+
+    def test_up_and_down_lean_the_stone_while_sweeping(self):
+        s = self.match(friend=True)
+        s.match.push(0, TEE_POWER)
+        self.g.controls.sources['keys'].add('DOWN')
+        press(self.g, 'B')
+        self.g.controls.sources['keys'].discard('DOWN')
+        self.assertEqual(s.match.lean, 1)
+        self.assertIsNotNone(s.ghost)
 
     def end_with(self, s, score):
         s.match.score = list(score)

@@ -27,6 +27,7 @@ STEADY = 0.955
 READY = 20              # frames on the bar before he can go
 TELEMARK = 10           # a telemark this many frames before touching down has full style ...
 TOO_SOON = 34           # ... and this many, none
+FLAT = 9                # the style points a landing on both feet costs
 WARN = 26               # when the screen says to land: time to react and still do it well
 ROUNDS = 2
 BAR, RUN, AIR, SLIDE, DONE = 'bar', 'run', 'air', 'slide', 'done'
@@ -179,7 +180,7 @@ class Jump:
         self.metres = round(max(0.0, self.x - LIP) / METRE * 2) / 2     # to the half metre
         self.fell = abs(self.lean) > 0.75
         style = 20 - 8 * self.wobble / max(1, self.air_t)
-        style -= 4 * (1 - (self.telemark or 0.0))
+        style -= FLAT * (1 - (self.telemark or 0.0))
         if self.fell:
             style -= 10
         self.style = max(0.0, round(style * 2) / 2)

@@ -1,15 +1,22 @@
-"""The campaign: five worlds, each four levels and a boss, played in order, and what hides
-beside them.
+"""The campaign: ten realms joined in a web, and the rules for what opens what.
 
-A level opens once the one before it is cleared; a world's boss guards the next world. Beside
-that main road (ORDER) there are:
-- hidden levels (SECRETS), found through a second flag in some level's cellar or sky garden.
-  Clearing one opens a level further along the road, so it is a shortcut too;
-- a storehouse (a stabbur, HOUSES) in each world, with a little game for a power-up;
-- a village (VILLAGES) between worlds, whose stolen winter light is won back at a winter sport;
-- a sixth world, Soria Moria, whose gates open for mittens rather than for a boss.
+Every level, boss, storehouse and village is a stop on the map, and LINKS joins them. Clearing
+a level opens every level linked to it, so there are many ways from 1-1 to the Mountain King:
+through the giants' five worlds, or round by the four outer realms. A few links are special:
+- hidden levels (SECRETS) are found through a second flag in some level's cellar or sky garden,
+  and lead on to a level further along;
+- troll tunnels (TUNNELS) show on the map once Dag has gone down one;
+- a storehouse (a stabbur, HOUSES) in each world has a little game for a power-up;
+- a village (VILLAGES) beyond a boss has a winter sport, and a road on out of it;
+- the gates of Soria Moria (GATES) open for mittens as well;
+- the Mountain King (BOSSES_NEEDED) only fights someone who has beaten other giants.
 """
+import math
 from collections import namedtuple
+from functools import lru_cache
+from itertools import permutations
+
+from .consts import H, W
 
 World = namedtuple('World', 'num name norsk theme levels boss boss_name')
 Secret = namedtuple('Secret', 'parent opens')      # the level it is found from, the level it opens
@@ -24,21 +31,78 @@ WORLDS = [
 ]
 # the secret world: the golden castle of the fairy tale, east of the sun and west of the moon
 SORIA = World(6, 'Soria Moria', 'The Golden Castle', 'gold', ['6-1', '6-2', '6-3'], None, None)
-ALL_WORLDS = WORLDS + [SORIA]
-ORDER = [lid for w in WORLDS for lid in w.levels + [w.boss]]
-TRAIL = ORDER + SORIA.levels            # everything along the map's main road
+# the outer realms: no giant, but a force of nature (or of trolls) in each
+REALMS = [
+    World(7, 'The Deep Fjord', 'Fjorddypet', 'deep', ['7-1', '7-2', '7-3'], None, None),
+    World(8, 'The Storm Isles', 'Stormøyene', 'storm', ['8-1', '8-2', '8-3'], None, None),
+    World(9, 'Moon Mountain', 'Månefjellet', 'moon', ['9-1', '9-2', '9-3'], None, None),
+    World(10, 'The Troll Workshop', 'Trollverkstedet', 'work', ['10-1', '10-2', '10-3'], None, None),
+]
+ALL_WORLDS = WORLDS + [SORIA] + REALMS
+ORDER = [lid for w in WORLDS for lid in w.levels + [w.boss]]        # the five giants' worlds
 SECRETS = {
     '1-S': Secret('1-3', '1-B'),
     '2-S': Secret('2-2', '2-B'),
     '3-S': Secret('3-1', '3-4'),
     '4-S': Secret('4-1', '4-4'),
 }
-LEVELS = TRAIL + list(SECRETS)          # every level there is
+LEVELS = ORDER + SORIA.levels + [lid for w in REALMS for lid in w.levels] + list(SECRETS)     # every level there is
 HOUSES = {f'{w.num}-H': w.levels[1] for w in WORLDS}    # each storehouse, and the level it stands by
-VILLAGES = {'1-V': '1-B', '3-V': '3-B'}         # each village, and the boss it lies beyond
-VILLAGE_NAMES = {'1-V': 'CURLING VILLAGE', '3-V': 'SKI JUMP VILLAGE'}
+VILLAGES = {'1-V': '1-B', '3-V': '3-B', '4-V': '4-B'}   # each village, and the boss it lies beyond
+VILLAGE_NAMES = {'1-V': 'CURLING VILLAGE', '3-V': 'SKI JUMP VILLAGE', '4-V': 'BIATHLON VILLAGE'}
+TUNNELS = {'1-2': '3-1', '2-1': '4-1'}                  # where each level's troll tunnel comes out
 GATES = {'6-1': 20, '6-2': 35, '6-3': 50}               # mittens needed to open each gate
+KING = ORDER[-1]
+BOSSES_NEEDED = 2                                       # other giants to beat before the King will fight
 MITTENS_PER_LEVEL = 3
+
+# the web. Each line is a walk along linked stops; secrets, tunnels and houses are added below
+ROADS = """
+1-1 1-2 1-4 1-B 3-1
+1-1 1-3 1-4
+1-1 6-1 6-2 6-3 8-2
+1-4 7-1 7-2 7-3 2-3
+7-1 7-3
+1-B 1-V 2-1
+2-1 2-2 2-4 2-B 10-1
+2-1 2-3 2-4
+2-B 3-3
+3-1 3-2 3-3 3-4 3-B 4-1
+3-2 3-4
+3-B 3-V 10-1
+3-3 8-1 8-2 8-3 9-1
+8-1 8-3
+4-1 4-2 4-3 4-4 4-B 5-1
+4-2 4-4
+4-B 4-V
+4-3 9-1 9-2 9-3 5-2
+9-1 9-3
+4-3 10-2
+10-1 10-2 10-3 5-3
+10-1 10-3
+5-1 5-2 5-4 5-B
+5-1 5-3 5-4
+"""
+
+# where each realm lies on the map, in screens across and down, and each stop within it
+CELLS = {6: (0, 0), 8: (1, 0), 9: (2, 0), 1: (0, 1), 3: (1, 1), 4: (2, 1), 5: (3, 1), 7: (0, 2), 2: (1, 2), 10: (2, 2)}
+MAP_COLS, MAP_ROWS = 4, 3
+SPOTS = {
+    '1-1': (44, 150), '1-2': (116, 172), '1-3': (116, 112), '1-4': (196, 150), '1-B': (272, 130), '1-S': (200, 84),
+    '1-H': (96, 212), '1-V': (272, 196),
+    '2-1': (44, 140), '2-2': (120, 120), '2-3': (112, 190), '2-4': (200, 150), '2-B': (270, 130), '2-S': (196, 206),
+    '2-H': (120, 82),
+    '3-1': (44, 140), '3-2': (112, 160), '3-3': (176, 190), '3-4': (206, 130), '3-B': (276, 140), '3-S': (112, 84),
+    '3-H': (84, 210), '3-V': (276, 202),
+    '4-1': (44, 140), '4-2': (108, 160), '4-3': (168, 192), '4-4': (204, 126), '4-B': (280, 140), '4-S': (112, 84),
+    '4-H': (70, 208), '4-V': (280, 202),
+    '5-1': (44, 140), '5-2': (120, 96), '5-3': (120, 186), '5-4': (200, 140), '5-B': (276, 136), '5-H': (126, 140),
+    '6-1': (56, 176), '6-2': (140, 124), '6-3': (250, 110),
+    '7-1': (190, 106), '7-2': (80, 150), '7-3': (240, 190),
+    '8-1': (150, 190), '8-2': (70, 122), '8-3': (230, 126),
+    '9-1': (80, 170), '9-2': (170, 104), '9-3': (260, 166),
+    '10-1': (50, 130), '10-2': (168, 96), '10-3': (240, 180),
+}
 
 
 def world_of(level_id):
@@ -49,38 +113,68 @@ def is_boss(level_id):
     return level_id.endswith('-B')
 
 
+def node_pos(stop):
+    """Where a stop is on the whole map, in game units."""
+    cx, cy = CELLS[world_of(stop).num]
+    x, y = SPOTS[stop]
+    return cx * W + x, cy * H + y
+
+
+def _links():
+    out = []
+
+    def join(a, b):
+        if (a, b) not in out and (b, a) not in out:
+            out.append((a, b))
+    for line in ROADS.split('\n'):
+        walk = line.split()
+        for a, b in zip(walk, walk[1:]):
+            join(a, b)
+    for lid, s in SECRETS.items():
+        join(s.parent, lid)
+        join(lid, s.opens)
+    for h, lid in HOUSES.items():
+        join(lid, h)
+    for a, b in TUNNELS.items():
+        join(a, b)
+    return out
+
+
+LINKS = _links()
+
+
+def linked(stop):
+    """Every stop joined to this one, found yet or not."""
+    return [b if a == stop else a for a, b in LINKS if stop in (a, b)]
+
+
 TOTAL_MITTENS = MITTENS_PER_LEVEL * sum(not is_boss(lid) for lid in LEVELS)
 
 
 def unlocked(cleared, level_id, opened=(), mittens=0):
-    """Is a level open: the one before it cleared, or opened by a secret (a shortcut or a
-    secret exit), or, in Soria Moria, enough mittens found?"""
+    """Is a level open? It is if a level linked to it is cleared, if it lies beyond a village whose
+    boss is beaten, or if a secret opened it. Hidden levels only open by being found, Soria Moria's
+    gates want mittens too, and the King wants two other giants beaten."""
+    if level_id == ORDER[0] or level_id in cleared:
+        return True
+    if level_id == KING and sum(w.boss in cleared for w in WORLDS if w.boss != KING) < BOSSES_NEEDED:
+        return False
+    if mittens < GATES.get(level_id, 0):
+        return False
+    if level_id in opened:
+        return True
     if level_id in SECRETS:
-        return level_id in opened
-    if level_id in GATES:
-        before = SORIA.levels.index(level_id) - 1
-        return mittens >= GATES[level_id] and (before < 0 or SORIA.levels[before] in cleared)
-    i = ORDER.index(level_id)
-    return i == 0 or ORDER[i - 1] in cleared or level_id in opened
+        return False
+    for n in linked(level_id):
+        if TUNNELS.get(n) == level_id or TUNNELS.get(level_id) == n:
+            continue                    # a tunnel opens its own way when Dag goes down it
+        if n in cleared or VILLAGES.get(n) in cleared:
+            return True
+    return False
 
 
-def furthest_open(cleared, opened=(), mittens=0):
-    """The index in TRAIL of the furthest level along the main road that is open."""
-    return max(i for i, lid in enumerate(TRAIL) if unlocked(cleared, lid, opened, mittens))
-
-
-FIRSTS = [w.levels[0] for w in WORLDS]      # where a shortcut may lead
-# everything a secret can open, in a fixed order
-OPENABLE = [lid for lid in LEVELS if lid in FIRSTS or lid in SECRETS or lid in {s.opens for s in SECRETS.values()}]
-
-
-def next_level(level_id):
-    """The level that clearing this one leads to, or None at the end of a road."""
-    if level_id in SECRETS:
-        return SECRETS[level_id].opens
-    road = SORIA.levels if level_id in GATES else ORDER
-    i = road.index(level_id)
-    return road[i + 1] if i + 1 < len(road) else None
+FIRSTS = [w.levels[0] for w in WORLDS]      # where a troll tunnel may lead
+OPENABLE = list(LEVELS)                     # everything a secret can open, in a fixed order
 
 
 def mitten_count(slot):
@@ -96,32 +190,46 @@ def is_open(slot, stop):
     return unlocked(slot['cleared'], stop, slot['opened'], mitten_count(slot))
 
 
+def known(slot, a, b):
+    """Does this link show on the map yet? Tunnels and the way to hidden levels do not, until found."""
+    for x, y in ((a, b), (b, a)):
+        if TUNNELS.get(x) == y and x not in slot['tunnels']:
+            return False
+        if x in SECRETS and (not is_open(slot, x) or SECRETS[x].opens == y and x not in slot['cleared']):
+            return False
+    return True
+
+
+DIRS = {'RIGHT': (1, 0), 'LEFT': (-1, 0), 'UP': (0, -1), 'DOWN': (0, 1)}
+
+
+@lru_cache(maxsize=None)
+def compass(stop, near):
+    """Which way each of these linked stops (a tuple) lies, as {direction: stop}: every link gets a
+    direction of its own, as near as can be to where it really is."""
+    x, y = node_pos(stop)
+
+    def turn(d, to):
+        tx, ty = node_pos(to)
+        n = math.hypot(tx - x, ty - y)
+        return math.acos(max(-1.0, min(1.0, (DIRS[d][0] * (tx - x) + DIRS[d][1] * (ty - y)) / n))) ** 2
+    best = min(permutations(DIRS, len(near)), key=lambda ds: sum(turn(d, to) for d, to in zip(ds, near)))
+    return dict(zip(best, near))
+
+
 def neighbours(slot, stop):
     """Where each direction leads from a stop on the map: {'LEFT': stop, ...}."""
-    out = {}
-    if stop in HOUSES:
-        return {'UP': HOUSES[stop]}
-    if stop in VILLAGES:
-        return {'UP': VILLAGES[stop]}
-    if stop in SECRETS:
-        s = SECRETS[stop]
-        out = {'LEFT': s.parent, 'DOWN': s.parent}
-        if stop in slot['cleared']:
-            out['RIGHT'] = s.opens
-        return out
-    i = TRAIL.index(stop)
-    if i > 0:
-        out['LEFT'] = TRAIL[i - 1]
-    # Dag can walk as far as the furthest open level, past any locked ones a shortcut skipped
-    if i < furthest_open(slot['cleared'], slot['opened'], mitten_count(slot)):
-        out['RIGHT'] = TRAIL[i + 1]
-    for lid, s in SECRETS.items():
-        if s.parent == stop and is_open(slot, lid) or s.opens == stop and lid in slot['cleared']:
-            out['UP'] = lid
-    for h, parent in {**HOUSES, **VILLAGES}.items():
-        if parent == stop and is_open(slot, h):
-            out['DOWN'] = h
-    return out
+    # roads still hidden get no direction; ones that are only locked keep theirs, so the ways from
+    # a stop don't change as its neighbours open
+    near = tuple(to for to in linked(stop) if known(slot, stop, to))
+    return {d: to for d, to in compass(stop, near).items() if is_open(slot, to)}
+
+
+def newly_open(slot, level_id):
+    """The levels that clearing this one, and nothing else, has opened."""
+    before = dict(slot, cleared=[c for c in slot['cleared'] if c != level_id],
+                  opened=[o for o in slot['opened'] if level_id not in SECRETS or o != SECRETS[level_id].opens])
+    return [lid for lid in LEVELS if is_open(slot, lid) and not is_open(before, lid)]
 
 
 def title(level_id):

@@ -17,6 +17,8 @@ per tile, read left to right. Tiles:
     Z  a troll tunnel: press Down on it to take the secret shortcut in the `warp` setting
     E  the mouth of a hollow-log pipe, two side by side (EE); J its trunk below (JJ). A map has
        none or two pipes: Down on one takes Dag through to the other
+    < >  a conveyor belt, carrying whatever stands on it left or right (a troll switch turns
+       every belt round while its spell lasts)
     [ ] { }  the top-left, top-right, left and right halves of a two-wide pillar
 
 Things placed on the map (the tile under them is empty):
@@ -49,7 +51,14 @@ water), and `shore = <column>` is where the water ends, so a level can finish on
     r R  will-o'-the-wisps circling a stone (r clockwise, R anticlockwise); leaves a stone (S)
     _  falling platform: drops soon after Dag lands on it, and comes back later
     t  troll switch: land on it and for ten seconds bricks (B) are gems and gems (C) are bricks
+    p  a troll press (two tiles wide): hangs from what is above it and stamps down every so often
     b  balance lift: two b's on a row, 3 to 12 columns apart, hang on one rope
+
+The outer realms bend the rules, each with a setting of its own:
+    current = <push>   water that carries Dag along (below 0 to the left)
+    tide = <rows>      the water rises this many rows above `water`, and sinks again, over and over
+    storm = yes        lightning strikes where Dag stands under open sky, after a warning
+    gravity = <share>  how hard things fall: 1 as usual, 0.5 for great floating leaps
 
 A sky garden: a `[sky]` map instead of a `[room]`, reached by climbing the vine from a V
 box off the top of the screen. It needs a `D` gate out, `sky_exit` (the column Dag drops
@@ -69,13 +78,14 @@ from .consts import ROWS
 ENTITIES = {'l': 'lemming', 's': 'snail', 'h': 'hedgehog', '*': 'mitten', '=': 'platform_h', '|': 'platform_v',
             'y': 'icicle', 'X': 'boss', 'j': 'spring', 'f': 'salmon', 'm': 'jelly', 'v': 'fox',
             'w': 'winglemming', 'g': 'gull', 'r': 'wisps', 'R': 'wisps_ccw', '_': 'platform_fall',
-            'b': 'platform_pair', 't': 'switch'}
+            'b': 'platform_pair', 't': 'switch', 'p': 'press'}
 LEAVES = {'r': 'S', 'R': 'S'}       # entities that leave a tile behind them (the wisps' stone)
-TILES = set('GBPMUSI?CLNHKD[]{}OVAZEJ ')
+TILES = set('GBPMUSI?CLNHKD[]{}OVAZEJ<> ')
 PAIR_GAP = (3, 12)  # how far apart the two planks of a balance lift may be, in columns
-THEMES = ('meadow', 'cave', 'dusk', 'night', 'snow', 'gold')
+THEMES = ('meadow', 'cave', 'dusk', 'night', 'snow', 'gold', 'deep', 'storm', 'moon', 'work')
 INT_KEYS = ('time', 'start', 'checkpoint', 'flag', 'hut', 'arena', 'exit', 'room_start', 'water', 'shore',
             'room_water', 'room_shore', 'sky_start', 'sky_exit', 'secret_flag', 'secret_hut')
+FLOAT_KEYS = {'wind': (-2, 2), 'current': (-0.9, 0.9), 'tide': (0, 8), 'gravity': (0.35, 1)}     # and how far each may go
 ROOM_MIN = 20       # a bonus room is at least a screen wide
 
 
@@ -97,6 +107,10 @@ class Level:
         self.arena = 0
         self.dark = False
         self.wind = 0.0
+        self.current = 0.0  # how the water pushes Dag sideways
+        self.tide = 0.0     # how many rows the water rises above `water`, and back
+        self.gravity = 1.0  # how hard things fall
+        self.storm = False  # lightning
         self.rows = []      # tile characters, entities removed
         self.ents = []      # (type, x, y) in tiles, left to right
         self.len = 0
@@ -141,13 +155,15 @@ def parse(text, level_id=''):
         if '=' not in ln:
             raise LevelError(f'{level_id}: cannot read setting {ln!r}')
         k, v = (s.strip() for s in ln.split('=', 1))
-        if k in INT_KEYS or k == 'wind':
+        if k in INT_KEYS or k in FLOAT_KEYS:
             try:
                 setattr(L, k, int(v) if k in INT_KEYS else float(v))
             except ValueError:
                 raise LevelError(f'{level_id}: {k} should be a number, not {v!r}') from None
-        elif k == 'dark':
-            L.dark = v.lower() in ('yes', 'true', '1')
+            if k in FLOAT_KEYS and not FLOAT_KEYS[k][0] <= getattr(L, k) <= FLOAT_KEYS[k][1]:
+                raise LevelError(f'{level_id}: {k} should be from {FLOAT_KEYS[k][0]} to {FLOAT_KEYS[k][1]}')
+        elif k in ('dark', 'storm'):
+            setattr(L, k, v.lower() in ('yes', 'true', '1'))
         elif k in ('name', 'theme', 'boss', 'room_theme', 'sky_theme', 'warp', 'secret'):
             setattr(L, k, v)
         else:
@@ -167,6 +183,8 @@ def parse(text, level_id=''):
         raise LevelError(f'{level_id}: [room] must come after [map]')
     if s is not None and s < m:
         raise LevelError(f'{level_id}: [sky] must come after [map]')
+    if (L.current or L.tide) and L.water is None:
+        raise LevelError(f'{level_id}: a current or a tide needs water')
     second = r if r is not None else s
     read_grid(L, lines[m + 1:second], level_id, 'map')
     if not L.boss and not 0 < L.flag < L.len:
@@ -207,11 +225,11 @@ def read_warp(L, level_id):
         if L.warp:
             raise LevelError(f'{level_id}: warp is set but there is no Z tunnel')
         return
-    firsts = [w.levels[0] for w in campaign.WORLDS]
+    firsts = campaign.FIRSTS
     if L.warp not in firsts:
         raise LevelError(f'{level_id}: a Z tunnel needs warp = the first level of a world (one of {", ".join(firsts)})')
-    if level_id in campaign.ORDER and campaign.ORDER.index(L.warp) <= campaign.ORDER.index(level_id):
-        raise LevelError(f'{level_id}: a shortcut must lead further on, not to {L.warp}')
+    if level_id and campaign.TUNNELS.get(level_id) != L.warp:
+        raise LevelError(f'{level_id}: the map (campaign.TUNNELS) has no tunnel from here to {L.warp}')
 
 
 def pairs_of(ents):

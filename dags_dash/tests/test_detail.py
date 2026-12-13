@@ -4,6 +4,7 @@ import unittest
 import pygame
 
 from tests.helpers import T, flat_level, game, inp, stand, world
+from tests.test_scenes import highlight
 from game import level as level_mod, scenes, settings, storage
 from game.assets import Assets
 from game.consts import H, MAX_SCALE, W
@@ -25,7 +26,7 @@ class DetailOption(unittest.TestCase):
     def setUp(self):
         self.g = g = game()
         g.push(scenes.TitleScene(g))
-        press(g, 'DOWN')
+        highlight(g, 'OPTIONS')
         press(g, 'A')
         self.assertIsInstance(g.scene, scenes.OptionsScene)
         for _ in range(4):
