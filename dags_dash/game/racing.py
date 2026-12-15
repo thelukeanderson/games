@@ -21,7 +21,7 @@ class RaceScene(EventScene):
         self.rand = rand
         self.first = None       # the first friend's race, once it is over
         self.ended = False
-        self.start(bi.Race(rand, alone=friend))
+        self.start(bi.Race(rand, alone=friend, skill=self.skill))
 
     def start(self, race):
         self.race = race
@@ -47,11 +47,12 @@ class RaceScene(EventScene):
             if self.shown > 40 and c.confirm():
                 self.leave() if self.ended else self.next_friend()
             return
-        if c.was_pressed('START') or c.back():
+        aiming = race.me.state == bi.AIM
+        if c.was_pressed('START') or c.was_pressed('BACK') or c.was_pressed('B') and not aiming:
             self.stop()
             return
         shots = sum(map(len, race.me.hits))
-        race.step(c.was_pressed('A'), c.held('DOWN'))
+        race.step(c.was_pressed('A'), c.held('DOWN'), c.held('B'))
         if sum(map(len, race.me.hits)) > shots:
             self.result, self.result_t = race.me.hits[-1][-1], 40
             c.rumble(0.5, 60)
@@ -185,7 +186,7 @@ class RaceScene(EventScene):
         hits = me.hits[-1]
         now = min(len(hits), bi.SHOTS - 1)
         for i in range(bi.SHOTS):
-            x = cx + (i - 2) * 46
+            x = cx + (i - 2) * 46 + me.drift
             if i < len(hits):
                 r.sprite(surf, 'target', int(hits[i]), x, cy)
                 if not hits[i]:
@@ -196,7 +197,7 @@ class RaceScene(EventScene):
         pygame.draw.rect(surf, (28, 16, 48), box, width=2 * R, border_radius=6 * R)
         if me.state == bi.AIM:
             dx, dy = me.sight
-            x, y = cx + (now - 2) * 46 + dx, cy + dy
+            x, y = cx + (now - 2) * 46 + me.drift + dx, cy + dy
             surf.set_clip(box)
             ready = not me.reload
             col = (40, 150, 70) if ready and math.hypot(dx, dy) <= bi.TARGET else (200, 32, 46) if ready else (120, 120, 140)
@@ -242,8 +243,12 @@ class RaceScene(EventScene):
             r.text(surf, f'{self.who(self.turn)}, GET READY!' if n > 3 else str(n), mid, y + 1, UI.GOLD, 'center', 13 if n <= 3 else 10)
             r.text(surf, 'A: ONE STROKE PER GLIDE    DOWN: TUCK', mid, y + 20, UI.SOFT, 'center', 7)
         elif me.state == bi.AIM:
-            r.text(surf, 'PRESS A ON THE BLACK', mid, y + 1, UI.GOLD, 'center', 11)
-            r.text(surf, 'WAIT, AND YOUR HEART SLOWS AND THE SIGHT STEADIES', mid, y + 20, UI.SOFT, 'center', 6)
+            moving = len(me.hits) == bi.LEGS - 1
+            r.text(surf, 'PRESS A ON THE BLACK' if not moving else 'THEY MOVE! A ON THE BLACK', mid, y + 1, UI.GOLD, 'center', 11)
+            line = ('GASP!' if me.gasp else 'HOLDING YOUR BREATH...' if me.holding else 'HOLD B TO HOLD YOUR BREATH: NOT TOO LONG')
+            r.text(surf, line, mid, y + 20, (255, 160, 140) if me.gasp else UI.SOFT, 'center', 6.5)
+            pygame.draw.rect(surf, (28, 16, 48), (r.px(mid + 70) - R, r.px(y + 2) - R, r.px(6) + 2 * R, r.px(14) + 2 * R))
+            pygame.draw.rect(surf, (120, 200, 255), (r.px(mid + 70), r.px(y + 2 + 14 * (1 - me.breath)), r.px(6), max(1, r.px(14 * me.breath))))
         elif me.state == bi.LOOP:
             n = me.loops
             line = 'ALL FIVE! STRAIGHT ON' if not n else f'PENALTY LOOP: {n} LAP{"S" if n > 1 else ""}'
@@ -257,5 +262,5 @@ class RaceScene(EventScene):
             left = (me.leg + 1) * bi.LEG - me.x
             line = ('DOWNHILL: HOLD DOWN TO TUCK' if down and not me.tucked else 'TUCKED: GET YOUR BREATH BACK' if me.tucked else
                     'THE RANGE IS NEAR: LET YOUR PULSE SINK' if me.leg < 2 and left < 330 and me.pulse > 0.5 else
-                    'OUT OF BREATH!' if me.pulse > bi.WINDED else 'STROKE!' if full else 'GLIDE...')
+                    'OUT OF BREATH!' if me.pulse > bi.WINDED else 'IN HIS WAKE: DRAFTING!' if me.draft else 'STROKE!' if full else 'GLIDE...')
             r.text(surf, line, mid, y + 19, UI.GOLD if full or down else UI.SOFT, 'center', 7.5)

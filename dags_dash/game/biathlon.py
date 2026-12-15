@@ -33,6 +33,13 @@ SWAY = (4.0, 46.0)      # how far the sight sways, at rest and at full pulse
 TARGET = 6.0            # a target's radius, in the sight's units
 RELOAD = 26             # frames between shots
 PENALTY = 165           # frames one lap of the penalty loop takes
+HOLD = 100              # frames a breath can be held on the range ...
+STILL = 0.35            # ... how much of the sway is left while it is ...
+GASP = 50               # ... and frames of gasping when it runs out, the sway worse
+GASP_SWAY = 1.6
+MOVE = 8.0              # how far the targets on the last range slide to either side
+DRAFT = 0.0025          # less drag right behind another skier ...
+DRAFT_GAP = (6, 44)     # ... this far behind
 
 WAIT, SKI, AIM, LOOP, DONE = 'wait', 'ski', 'aim', 'loop', 'done'
 
@@ -67,6 +74,10 @@ class Racer:
         self.loops = 0          # laps of the penalty loop still to ski
         self.loop_t = 0
         self.time = None        # the finishing time
+        self.breath = 1.0       # how much longer a breath can be held, 0 to 1
+        self.holding = False
+        self.gasp = 0
+        self.draft = False      # right behind someone: the air is easier
         self.events = []
 
     @property
@@ -79,11 +90,21 @@ class Racer:
         return min(1.0, self.since / RIPE) ** 2
 
     @property
+    def sway(self):
+        """How far the sight wanders: the pulse, steadied by a held breath, worse in a gasp."""
+        a = SWAY[0] + (SWAY[1] - SWAY[0]) * self.pulse
+        return a * (STILL if self.holding else GASP_SWAY if self.gasp else 1.0)
+
+    @property
+    def drift(self):
+        """How far the targets have slid to the side: on the last range they move."""
+        return MOVE * math.sin(self.t * 0.035) if len(self.hits) == LEGS - 1 and self.state == AIM else 0.0
+
+    @property
     def sight(self):
         """Where the sight is, measured from the middle of the target being aimed at."""
-        a = SWAY[0] + (SWAY[1] - SWAY[0]) * self.pulse
-        p = self.phase
-        return (a * (0.75 * math.sin(p * 0.061) + 0.25 * math.sin(p * 0.143 + 1)),
+        a, p = self.sway, self.phase
+        return (a * (0.75 * math.sin(p * 0.061) + 0.25 * math.sin(p * 0.143 + 1)) - self.drift,
                 a * (0.7 * math.sin(p * 0.083 + 2) + 0.3 * math.sin(p * 0.031)))
 
     @property
@@ -110,15 +131,17 @@ class Racer:
                 self.state, self.loop_t = LOOP, 0
                 self.v = 0.0
 
-    def step(self, tuck=False):
+    def step(self, tuck=False, hold=False):
         if self.state in (WAIT, DONE):
             return
         self.t += 1
         self.tucked = tuck and self.state == SKI
+        self.breathe(hold and self.state == AIM)
         if self.state == SKI:
             self.ski()
         elif self.state == AIM:
-            self.phase += 0.9 + 1.7 * self.pulse        # a racing heart jerks the sight about
+            # a racing heart jerks the sight about; a held breath slows it
+            self.phase += (0.9 + 1.7 * self.pulse) * (0.5 if self.holding else 1.0)
             self.reload = max(0, self.reload - 1)
             self.rest(RANGE_REST)
         elif self.state == LOOP:
@@ -128,6 +151,21 @@ class Racer:
                 self.state = SKI
                 self.since = RIPE
 
+    def breathe(self, hold):
+        """Hold the breath to steady the sight, but not for long: then a gasp, and it is worse."""
+        self.gasp = max(0, self.gasp - 1)
+        if hold and self.breath > 0 and not self.gasp:
+            if not self.holding:
+                self.events.append('hiss')
+            self.holding = True
+            self.breath = max(0.0, self.breath - 1 / HOLD)
+            if not self.breath:
+                self.holding, self.gasp = False, GASP
+                self.events.append('pat')
+        else:
+            self.holding = False
+            self.breath = min(1.0, self.breath + 1 / (HOLD * 1.5))
+
     def rest(self, rate):
         """The pulse sinks, quickly at first and then more and more slowly."""
         self.pulse = max(0.0, self.pulse - rate * (0.4 + 1.6 * self.pulse))
@@ -135,7 +173,8 @@ class Racer:
     def ski(self):
         self.since += 1
         self.v += slope(self.x) * HILL
-        self.v = max(0.12, self.v * (TUCK_DRAG if self.tucked else DRAG))
+        drag = (TUCK_DRAG if self.tucked else DRAG) + (DRAFT if self.draft else 0.0)
+        self.v = max(0.12, self.v * drag)
         self.x += self.v
         self.rest(TUCK_REST if self.tucked else REST)
         end = (self.leg + 1) * LEG
@@ -157,8 +196,11 @@ class Hare:
     STROKE = 30         # frames between strokes
     NERVES = 7.5        # how wide of the middle he is content to fire
 
-    def __init__(self, rand=None):
+    def __init__(self, rand=None, skill=1.0):
         self.rand = rand or random.Random()
+        # below 1 a calmer, quicker hare than the one in the village, above 1 a slower one
+        self.NERVES = self.NERVES * skill
+        self.STROKE = max(RIPE, round(RIPE + (self.STROKE - RIPE) * skill))
         self.next = self.STROKE
         self.good = self.NERVES
 
@@ -199,10 +241,10 @@ class Ghost:
 class Race:
     """Dag (or the player on the snow) against the hare, a friend's ghost, or only the clock."""
 
-    def __init__(self, rand=None, ghost=None, alone=False):
+    def __init__(self, rand=None, ghost=None, alone=False, skill=1.0):
         self.rand = rand or random.Random()
         self.me = Racer(self.rand)
-        self.driver = None if alone else ghost or Hare(self.rand)
+        self.driver = None if alone else ghost or Hare(self.rand, skill)
         self.other = None if alone else Racer(self.rand)
         self.wait = COUNTDOWN
         self.trace = []
@@ -212,7 +254,7 @@ class Race:
     def over(self):
         return self.me.state == DONE
 
-    def step(self, press=False, tuck=False):
+    def step(self, press=False, tuck=False, hold=False):
         if self.wait:
             self.wait -= 1
             if self.wait in (120, 80, 40):
@@ -228,7 +270,10 @@ class Race:
             return
         if press:
             self.me.press()
-        self.me.step(tuck)
+        if isinstance(self.driver, Hare):       # (a ghost has no wake to ski in)
+            for a, b in ((self.me, self.other), (self.other, self.me)):
+                a.draft = a.state == b.state == SKI and DRAFT_GAP[0] < b.x - a.x < DRAFT_GAP[1]
+        self.me.step(tuck, hold)
         self.note()
         if self.other and self.other.state != DONE:
             self.driver.step(self.other)

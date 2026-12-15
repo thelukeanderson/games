@@ -141,9 +141,11 @@ class World(Moves, Creatures, Surprises):
         self.hard = hard        # the second round: faster enemies, fewer power-ups, less time
         self.easy = easy        # the relaxed way to play: no clock, and gentler giants
         self.drain = 0.0        # rows of water the Kraken has drunk
+        self.risen = 0.0        # rows a flood has risen
         self.pull = 0.0         # how it drags Dag towards its mouth
         self.pace = HARD_PACE if hard else 1.0
         self.time = max(10, round(level.time * 0.75 / 10) * 10) if hard and level.time > 10 else level.time
+        from_checkpoint = from_checkpoint and bool(level.checkpoint)     # (a tower has none)
         self.checkpoint = from_checkpoint
         self.fireworks = 0      # bursts still to go off over the hut
         self.warping = False    # going down a troll tunnel
@@ -152,6 +154,7 @@ class World(Moves, Creatures, Surprises):
         self.star_chain = 0     # enemies knocked out by this Selbu star, for the points
         self.bumps = {}
         self.multi = {}
+        self.cracks = {}        # thin ice that has been stood on: (column, row) -> frames
         self.items = []
         self.snowballs = []
         self.parts = []
@@ -172,7 +175,9 @@ class World(Moves, Creatures, Surprises):
         self.P = self.new_player(sx, self.run['size'])
         self.gate = False
         self.carry = None       # the shell Dag is carrying
-        self.cam = max(0.0, self.P.x - ((W - self.P.w) / 2 - self.LOOK))
+        self.way = -1 if level.backwards else 1     # which way the flag is
+        self.cam = max(0.0, self.P.x - ((W - self.P.w) / 2 - self.LOOK * self.way))
+        self.cam = min(self.cam, max(0.0, level.len * T - W))
         self.boss = None
         self.start_time = self.time            # what the clock started at (less in round 2)
         self.hurry = self.start_time <= HURRY  # short levels never warn
@@ -196,10 +201,14 @@ class World(Moves, Creatures, Surprises):
             self.rows = [list(r) for r in level.room.rows]
             if hard:
                 self.rows = self.harden(self.rows)
-            self.items, self.hazards, self.multi, self.bumps = [], [], {}, {}
+            self.items, self.hazards, self.multi, self.bumps, self.cracks = [], [], {}, {}, {}
             mi = self.populate(level.room, -1, mittens_taken, mi)
             self.other = self.save_area()
             self.load_area(main)
+        self.storey = 0         # in a tower, the floor Dag is on (0 the bottom)
+        self.storeys = []       # a tower's floors, each kept as it was left
+        if level.storeys:
+            mi = self.build_tower(level, mittens_taken, hard)
         self.mitten_count = mi      # in the whole level, main map and room together
         if self.boss and hard:
             self.boss.hp_max += 2
@@ -212,7 +221,7 @@ class World(Moves, Creatures, Surprises):
         self.surprise = self.place_surprise(level)
         self.coyote = 0
         self.jump_buffer = 0
-        self.look = self.LOOK   # how far ahead the camera looks: + right, - left
+        self.look = self.LOOK * self.way    # how far ahead the camera looks: + right, - left
         self.cp_raise = 1.0 if from_checkpoint else 0.0     # how far up the checkpoint pennant is
 
     def populate(self, level, skip_to, mittens_taken, mi):
@@ -246,7 +255,7 @@ class World(Moves, Creatures, Surprises):
             elif kind in ('lemming', 'snail', 'hedgehog', 'winglemming'):
                 if x <= skip_to:
                     continue
-                e = Body(x * T + 1, (y + 1) * T - 14, 14, 14, type=kind, vx=-0.5 * self.pace, **walker)
+                e = Body(x * T + 1, (y + 1) * T - 14, 14, 14, type=kind, vx=-0.5 * self.pace * self.way, **walker)
                 if kind == 'winglemming':
                     e.type, e.wings = 'lemming', True
                 elif kind == 'lemming' and self.hard:
@@ -316,10 +325,44 @@ class World(Moves, Creatures, Surprises):
         return e.active and not e.dead and e.state not in ('flip', 'wait', 'hide', 'carried')
 
     # ---------- the bonus room ----------
-    AREA = ('L', 'rows', 'enemies', 'platforms', 'mittens', 'springs', 'hazards', 'items', 'multi', 'bumps',
+    AREA = ('L', 'rows', 'enemies', 'platforms', 'mittens', 'springs', 'hazards', 'items', 'multi', 'bumps', 'cracks',
             'vines', 'cannons', 'switches', 'teachers', 'slopes')
     HATCH_T = 30            # frames to sink into a hatch or rise out of one
     FADE_T = 20             # frames to fade to black, and back
+
+    def build_tower(self, level, mittens_taken, hard):
+        """Make every floor of a tower, then stand Dag on the bottom one."""
+        mi = 0
+        for F in level.storeys:
+            self.L = F
+            self.rows = self.harden([list(r) for r in F.rows]) if hard else [list(r) for r in F.rows]
+            self.items, self.hazards, self.multi, self.bumps, self.cracks = [], [], {}, {}, {}
+            mi = self.populate(F, -1, mittens_taken, mi)
+            self.storeys.append(self.save_area())
+        self.load_area(self.storeys[0])
+        return mi
+
+    def where(self):
+        """Which map Dag is on, as a number: a tower's floor, or 1 in a bonus room or sky garden."""
+        return self.storey if self.storeys else int(self.area != 'main')
+
+    def change_storey(self, d):
+        """Up (d = 1) off the top of a tower's floor, or down (-1) off the bottom of one."""
+        P = self.P
+        self.storeys[self.storey] = self.save_area()
+        shell = self.carry
+        if shell:
+            self.enemies.remove(shell)
+        self.storey += d
+        self.load_area(self.storeys[self.storey])
+        self.area = 'main' if self.storey == 0 else 'storey'
+        P.y += H * d
+        if shell:
+            shell.y += H * d
+            self.enemies.append(shell)
+        self.snowballs, self.parts, self.riding = [], [], None
+        self.end_switch()
+        self.sfx('swoop')
 
     def save_area(self):
         return {k: getattr(self, k) for k in self.AREA}
@@ -689,6 +732,9 @@ class World(Moves, Creatures, Surprises):
             rows[ty][tx] = 'U'
             self.vines.append(Body(tx * T + 4, ty * T, 8, 0, top=ty * T, bottom=ty * T, grow=True))
             self.sfx('vine')
+        elif c == '%':
+            self.dig(tx, ty)
+            return
         elif c == 'B':
             if self.P.size > 0 or strong:
                 rows[ty][tx] = ' '
@@ -713,6 +759,45 @@ class World(Moves, Creatures, Surprises):
         if ty > 0 and rows[ty - 1][tx] == 'C':
             rows[ty - 1][tx] = ' '
             self.coin_pop(tx, ty - 1)
+
+    def dig(self, tx, ty):
+        """Burst a snowdrift: anyone can, whatever his size."""
+        self.rows[ty][tx] = ' '
+        self.sfx('crunch')
+        for dx, vx in ((3, -1.4), (8, 0.0), (13, 1.4)):
+            self.parts.append(Body(tx * T + dx, ty * T + 8, 0, 0, k='puff', vx=vx, vy=-1.5, t=10))
+        if ty > 0 and self.rows[ty - 1][tx] == 'C':
+            self.rows[ty - 1][tx] = ' '
+            self.coin_pop(tx, ty - 1)
+
+    def open_stash(self, tx, ty):
+        """A stamp on a stash: the crack splits and a power-up climbs out of the ground."""
+        self.rows[ty][tx] = 'G'
+        self.items.append(Body(tx * T + 1, ty * T + 1, 14, 14, type='berry' if self.P.size == 0 else 'crystal', rise=16))
+        self.sfx('appear')
+        self.burst(tx * T + 8, ty * T)
+
+    ICE_HOLDS = 45          # frames thin ice bears weight before it gives way
+
+    def update_thin_ice(self):
+        """Thin ice under Dag cracks while he stands on it, and then breaks."""
+        P = self.P
+        if not P.on or self.riding:
+            return
+        ty = int((P.y + P.h + 1) // T)
+        if not 0 <= ty < ROWS:
+            return
+        for tx in {int(P.x // T), int((P.x + P.w - 0.01) // T)}:
+            if 0 <= tx < self.L.len and self.rows[ty][tx] == '~':
+                t = self.cracks[(tx, ty)] = self.cracks.get((tx, ty), 0) + 1
+                if t in (1, self.ICE_HOLDS // 2):
+                    self.sfx('crack')
+                if t >= self.ICE_HOLDS:
+                    self.rows[ty][tx] = ' '
+                    del self.cracks[(tx, ty)]
+                    self.sfx('break')
+                    for dx, dy, vx, vy in ((0, 0, -1, -2), (8, 0, 1, -2), (4, 6, 0, -1)):
+                        self.parts.append(Body(tx * T + dx, ty * T + dy, 0, 0, k='debris', vx=vx, vy=vy, t=60))
 
     def coin_pop(self, tx, ty):
         self.parts.append(Body(tx * T + 4, ty * T - 8, 0, 0, k='gem', vy=-5, t=28))
@@ -798,7 +883,7 @@ class World(Moves, Creatures, Surprises):
         L = self.L
         if L.water is None:
             return None
-        return (L.water + self.drain - L.tide * (1 - math.cos(self.frame * TAU / TIDE_TIME)) / 2) * T
+        return (L.water + self.drain - self.risen - L.tide * (1 - math.cos(self.frame * TAU / TIDE_TIME)) / 2) * T
 
     @property
     def slow(self):
@@ -868,6 +953,17 @@ class World(Moves, Creatures, Surprises):
         left, right = int(e.x // T), int((e.x + e.w - 0.01) // T)
         row = self.rows[ty]
         return (0 <= left < self.L.len and row[left] == 'I') or (0 <= right < self.L.len and row[right] == 'I')
+
+    def plough(self, p, vx):
+        """Running into a snowdrift digs through it. True if what stopped him was only drift."""
+        c = int((p.x + p.w + 1) // T) if vx > 0 else int((p.x - 1) // T)
+        rows = range(int(p.y // T), int((p.y + p.h - 1) // T) + 1)
+        walls = [r for r in rows if self.solid_at(c, r)]
+        if not walls or any(not 0 <= c < self.L.len or self.rows[r][c] != '%' for r in walls):
+            return False
+        for r in walls:
+            self.dig(c, r)
+        return True
 
     def gust(self):
         """The wind's push this frame: it blows in gusts, calm, then stronger, then calm."""
@@ -979,7 +1075,9 @@ class World(Moves, Creatures, Surprises):
         p.vx += self.gust() + self.belt(p) + self.pull + (self.L.current if wet else 0)
         p.x += p.vx
         if self.collide_x(p):
-            if p.charge:
+            if abs(old_vx) > 2.2 and self.plough(p, old_vx):
+                old_vx *= 0.75          # through the snow, a little slower
+            elif p.charge:
                 old_vx = old_vx if self.ram_wall(p) else p.vx
             elif self.L.cart:
                 self.cart_crash(p)
@@ -1068,10 +1166,15 @@ class World(Moves, Creatures, Surprises):
         p.tilt += (lean - p.tilt) * 0.1
         if not lean and abs(p.tilt) < 1:
             p.tilt = 0.0
+        if self.storeys:
+            if p.y > H + 2 and self.storey:
+                self.change_storey(-1)
+            elif p.y + p.h < -2 and self.storey < len(self.storeys) - 1:
+                self.change_storey(1)
         if p.y > H + 8:
             self.kill(True)
             return
-        if not self.checkpoint and self.L.checkpoint and p.x > self.L.checkpoint * T:
+        if not self.checkpoint and self.L.checkpoint and (p.x < self.L.checkpoint * T if self.L.backwards else p.x > self.L.checkpoint * T):
             self.checkpoint = True
             self.sfx('checkpoint')
             if p.size == 0 and p.form != 'mouse':
@@ -1080,7 +1183,7 @@ class World(Moves, Creatures, Surprises):
                 self.sfx('power')
                 self.parts.append(Body(p.x + p.w / 2, p.y + 4, 0, 0, k='sparkle', t=24))
             self.events.append(('checkpoint',))
-        if self.L.flag and p.x + p.w >= self.L.flag * T + 7 and self.state == 'play':
+        if self.L.flag and self.state == 'play' and (p.x <= self.L.flag * T + 9 if self.L.backwards else p.x + p.w >= self.L.flag * T + 7):
             self.start_flag()
 
     # ---------- the ground pound ----------
@@ -1110,9 +1213,9 @@ class World(Moves, Creatures, Surprises):
         p.y += p.vy
         ty = int((p.y + p.h - 0.01) // T)
         hits = [c for c in range(int(p.x // T), int((p.x + p.w - 0.01) // T) + 1) if self.solid_at(c, ty)]
-        if hits and p.size > 0 and all(self.rows[ty][c] == 'B' for c in hits):
+        if hits and all(self.rows[ty][c] == '%' or self.rows[ty][c] == 'B' and p.size > 0 for c in hits):
             for c in hits:
-                self.bump_tile(c, ty)   # through the bricks, and on down
+                self.bump_tile(c, ty)   # through the bricks and drifts, and on down
             hits = []
         if hits:
             self.collide_y(p)
@@ -1139,6 +1242,9 @@ class World(Moves, Creatures, Surprises):
             c = mid if mid in hits else hits[0]
             if self.rows[ty][c] in '?MPLNVB123':
                 self.bump_tile(c, ty)
+            for c in hits:
+                if self.rows[ty][c] == 'W':
+                    self.open_stash(c, ty)
         feet = p.y + p.h
         for e in self.enemies:
             if e.type in ('hedgehog', 'urchin') and self.hittable(e) and e.on and abs(e.y + e.h - feet) < 6 \
@@ -1504,7 +1610,7 @@ class World(Moves, Creatures, Surprises):
         P = self.P
         for e in self.enemies:
             if not e.active:
-                if e.x < self.cam + W + 24:
+                if self.cam - 24 < e.x + e.w and e.x < self.cam + W + 24:
                     e.active = True
                 else:
                     continue
@@ -1640,7 +1746,7 @@ class World(Moves, Creatures, Surprises):
             if e.y < -40:
                 e.dead = True
             return
-        if self.L.flag and P.x > (self.L.flag - 12) * T:
+        if self.L.flag and (P.x - (self.L.flag - 12 * self.way) * T) * self.way > 0:
             e.state = 'leave'
             return
         target = P.x + P.w / 2 - e.w / 2 + math.sin(self.frame * TAU / 200) * 56
@@ -2053,11 +2159,44 @@ class World(Moves, Creatures, Surprises):
     CAM_SLACK = 12      # how far Dag can move either way before the camera follows
     CAM_EDGE = 40       # never closer than this to either edge
 
+    FLOOD_RATE = 0.012      # rows a frame a flood rises
+
+    def update_flood(self):
+        """Once Dag is past a flooding level's column, the water comes up from below."""
+        f = self.L.flood
+        if not f or self.area != 'main':
+            return
+        if not self.risen:
+            if (self.P.x - f[0] * T) * self.way < 0:
+                return
+            self.sfx('rumble')
+            self.events.append(('banner', 'THE WATER IS RISING!'))
+        self.risen = min(self.L.water - f[1], self.risen + self.FLOOD_RATE)
+
+    def squeeze(self):
+        """A level that scrolls by itself: the screen's edges hold Dag in, and a wall that
+        pushes him off the left one squashes him."""
+        P = self.P
+        if P.x + P.w > self.cam + W:
+            P.x = self.cam + W - P.w
+        if P.x < self.cam:
+            P.x = self.cam
+            P.vx = max(P.vx, 0.0)
+            t0, t1 = int(P.y // T), int((P.y + P.h - 1) // T)
+            c = int((P.x + P.w - 0.01) // T)
+            if any(self.solid_at(c, r) for r in range(t0, t1 + 1)):
+                self.kill(False)
+
     def update_camera(self):
         """Show a little more of the level ahead of Dag. When he turns, the look-ahead swings
         round slowly, and only while he keeps running the new way, so a quick turn barely
         moves the view."""
         P = self.P
+        if self.L.scroll and self.area == 'main':
+            if self.state == 'play':
+                self.cam = min(self.cam + self.L.scroll * self.pace, self.max_cam())
+                self.squeeze()
+            return
         x = P.x
         if abs(P.vx) > 1:
             want = self.LOOK if P.vx > 0 else -self.LOOK
@@ -2092,8 +2231,8 @@ class World(Moves, Creatures, Surprises):
             P.crouch = False
             self.set_height(21)
         P.vx = P.vy = 0
-        P.x = self.L.flag * T + 8 - P.w
-        P.face = 1
+        P.x = self.L.flag * T + (8 if self.L.backwards else 8 - P.w)
+        P.face = -1 if self.L.backwards else 1
         if self.easy:
             self.time = 0       # no clock, so nothing left on it to count
         d = self.time % 10
@@ -2120,16 +2259,16 @@ class World(Moves, Creatures, Surprises):
             self.flag_t -= 1
             if self.flag_t <= 0:
                 self.flag_phase = 2
-                P.face = 1
+                P.face = -1 if self.L.backwards else 1
         elif self.flag_phase == 2:
-            P.vx = 1.2
+            P.vx = 1.2 * P.face
             P.vy = min(P.vy + 0.6, 5)
             P.x += P.vx
             self.collide_x(P)
             P.y += P.vy
             self.collide_y(P)
             P.anim += 0.15
-            if P.x + P.w / 2 > self.L.hut * T + 32:
+            if (P.x + P.w / 2 - self.L.hut * T - 32) * P.face > 0:
                 P.hidden = True
                 self.flag_phase = 3
         elif self.flag_phase == 3:
@@ -2202,6 +2341,8 @@ class World(Moves, Creatures, Surprises):
                 self.player_tail(self.P)
             else:
                 self.update_player(inp)
+                self.update_thin_ice()
+            self.update_flood()
             self.update_carry(inp)
             if self.state == 'play' and self.boss:
                 self.ram_boss(self.P)

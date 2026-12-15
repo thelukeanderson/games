@@ -428,8 +428,8 @@ class Sports(Base):
             s = self.village()
             self.words()
             items = [s.menu.label(i) for i in range(len(s.menu.items))]
-            at = {'PLAY': 0, 'HOW': 2, 'BACK': 3}[label]
-            self.assertEqual(len(items), 4, items)
+            at = next(i for i, it in enumerate(items) if it.startswith(label))
+            self.assertEqual(items, ['PLAY STEINAR', 'PLAY A FRIEND', "STEINAR'S PUZZLES", 'HOW TO PLAY', 'BACK TO THE MAP'])
             s.menu.sel = at
             press(g, 'A')
             if kind:

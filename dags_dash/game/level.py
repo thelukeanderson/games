@@ -25,6 +25,11 @@ per tile, read left to right. Tiles:
     ^  a warm wind: lifts Dag while he glides with the eagle cloak
     1 2 3  boxes that always hold the eagle cloak, the ram's horns and the trolls' brew
     [ ] { }  the top-left, top-right, left and right halves of a two-wide pillar
+    ~  thin ice: it cracks while anyone stands on it, and soon gives way
+    %  a snowdrift: Dag digs through it by running into it, jumping into it from below or
+       stamping on it, and a kicked shell bursts it too
+    W  a stash: looks like ground with a hairline crack; stamp on it and a power-up pops out
+    F  a fake wall: looks like stone, but Dag walks straight through it (and then sees through it)
 
 Bestefar, who teaches a move: `lesson = <column> <name>` stands him there (see lessons.py). Give one
 line for each; nothing dangerous may be near him.
@@ -87,6 +92,18 @@ the room or sky garden, at `secret_flag`, and a hut at `secret_hut`. Its pole st
 on row 12, like the main one. The room still needs its ordinary door or gate.
 
 A secret shortcut: a Z tunnel and `warp = <level>`, the first level of a later world.
+
+A tower: `floors = <n>` (2 to 8) stacks n screens of fifteen rows, written top floor first, so the
+map has 15 x n rows. Dag starts on the bottom floor; climbing off the top of a floor takes him
+to the one above, and falling off the bottom of one drops him into the one below (only off the
+bottom floor is it a fall to his doom). The flag is on the top floor. A tower has no
+checkpoint, room, sky garden, water, boss, skis, cart or chase. `backwards = yes` turns a level
+round: Dag starts at the right and runs left, to a flag with its hut on the left of it.
+
+`scroll = <speed>` (0.3 to 2) moves the screen on by itself, that many units a frame, until the
+end of the map: Dag cannot fall behind it, and a wall that pushes him off the left edge squashes
+him. `flood = <column> <row>`: once Dag passes the column, water rises from below the screen
+until it is up to that row (from 2 to 13); a flooding level has no other water.
 """
 import os
 
@@ -99,12 +116,12 @@ ENTITIES = {'l': 'lemming', 's': 'snail', 'h': 'hedgehog', '*': 'mitten', '=': '
             'b': 'platform_pair', 't': 'switch', 'p': 'press',
             'e': 'eel', 'c': 'crab', 'd': 'petrel', 'u': 'sheep', 'x': 'hare', 'o': 'calf', 'k': 'clock', 'q': 'kettle'}
 LEAVES = {'r': 'S', 'R': 'S'}       # entities that leave a tile behind them (the wisps' stone)
-TILES = set('GBPMUSI?CLNHKD[]{}OVAZEJ<>QT123^/\\ ')
+TILES = set('GBPMUSI?CLNHKD[]{}OVAZEJ<>QT123^/\\~%WF ')
 PAIR_GAP = (3, 12)  # how far apart the two planks of a balance lift may be, in columns
 THEMES = ('meadow', 'cave', 'dusk', 'night', 'snow', 'gold', 'deep', 'storm', 'moon', 'work')
 INT_KEYS = ('time', 'start', 'checkpoint', 'flag', 'hut', 'arena', 'exit', 'room_start', 'water', 'shore',
-            'room_water', 'room_shore', 'sky_start', 'sky_exit', 'secret_flag', 'secret_hut')
-FLOAT_KEYS = {'wind': (-2, 2), 'current': (-0.9, 0.9), 'tide': (0, 8), 'gravity': (0.35, 1), 'chase_speed': (0.5, 4.5)}     # and how far each may go
+            'room_water', 'room_shore', 'sky_start', 'sky_exit', 'secret_flag', 'secret_hut', 'floors')
+FLOAT_KEYS = {'scroll': (0.3, 2), 'wind': (-2, 2), 'current': (-0.9, 0.9), 'tide': (0, 8), 'gravity': (0.35, 1), 'chase_speed': (0.5, 4.5)}     # and how far each may go
 ROOM_MIN = 20       # a bonus room is at least a screen wide
 
 
@@ -136,6 +153,11 @@ class Level:
         self.chase_speed = 2.0
         self.surprise = None    # (column, name): see surprises.py
         self.lessons = []   # (column, name): where Bestefar stands, and what he teaches
+        self.floors = 1     # a tower's floors, each a screen tall
+        self.storeys = []   # a tower's floors as Levels of their own, the bottom one first
+        self.backwards = False  # run right to left, to a flag on the left
+        self.scroll = 0.0   # the screen moves on by itself this fast
+        self.flood = None   # (column, row): past the column, water rises to the row
         self.rows = []      # tile characters, entities removed
         self.ents = []      # (type, x, y) in tiles, left to right
         self.len = 0
@@ -198,8 +220,13 @@ def parse(text, level_id=''):
             if not col.isdigit() or name.strip() not in SURPRISES:
                 raise LevelError(f'{level_id}: surprise should be a column and the name of one, not {v!r}')
             L.surprise = (int(col), name.strip())
-        elif k in ('dark', 'storm', 'skis', 'cart'):
+        elif k in ('dark', 'storm', 'skis', 'cart', 'backwards'):
             setattr(L, k, v.lower() in ('yes', 'true', '1'))
+        elif k == 'flood':
+            col, _, row = v.partition(' ')
+            if not (col.isdigit() and row.strip().isdigit() and 2 <= int(row) <= 13):
+                raise LevelError(f'{level_id}: flood should be a column and a row from 2 to 13, not {v!r}')
+            L.flood = (int(col), int(row))
         elif k == 'chase':
             from .moves import Chase
             if v not in Chase.KINDS:
@@ -209,6 +236,14 @@ def parse(text, level_id=''):
             setattr(L, k, v)
         else:
             raise LevelError(f'{level_id}: unknown setting {k!r}')
+    if L.flood:
+        if L.water is not None or L.boss:
+            raise LevelError(f'{level_id}: a flooding level has no other water and no boss')
+        L.water = ROWS          # just under the screen, until the flood comes
+    if L.scroll and (L.boss or L.backwards or L.skis or L.cart or L.chase or L.floors > 1):
+        raise LevelError(f'{level_id}: a level that scrolls by itself has no boss, chase, skis, cart, floors or backwards')
+    if L.backwards and (L.skis or L.cart or L.chase or L.boss):
+        raise LevelError(f'{level_id}: a backwards level has no skis, cart, chase or boss')
     for k in ('theme', 'room_theme', 'sky_theme'):
         if getattr(L, k) not in THEMES:
             raise LevelError(f'{level_id}: unknown {k} {getattr(L, k)!r}')
@@ -227,7 +262,11 @@ def parse(text, level_id=''):
     if (L.current or L.tide) and L.water is None:
         raise LevelError(f'{level_id}: a current or a tide needs water')
     second = r if r is not None else s
-    read_grid(L, lines[m + 1:second], level_id, 'map')
+    if not 1 <= L.floors <= 8:
+        raise LevelError(f'{level_id}: floors should be from 1 to 8')
+    read_grid(L, lines[m + 1:second], level_id, 'map', ROWS * L.floors)
+    if L.floors > 1:
+        stack(L, level_id, r if r is not None else s)
     if any(not 0 < x < L.len for x, _ in L.lessons):
         raise LevelError(f'{level_id}: a lesson is outside the map')
     if not L.boss and not 0 < L.flag < L.len:
@@ -292,10 +331,30 @@ def pairs_of(ents):
     return out
 
 
-def read_grid(L, lines, level_id, what):
+def stack(L, level_id, extra):
+    """A tower: its floors as Levels of their own, the bottom one first. Only the top one has
+    the flag; only the bottom one has the lessons and the surprise."""
+    import copy
+    if extra is not None or L.boss or L.skis or L.cart or L.chase or L.water is not None or L.checkpoint or L.backwards:
+        raise LevelError(f'{level_id}: a tower has no room, sky, boss, skis, cart, chase, water, checkpoint or backwards')
+    n = L.floors
+    for i in range(n):
+        top = (n - 1 - i) * ROWS
+        F = copy.copy(L)
+        F.rows = L.rows[top:top + ROWS]
+        F.ents = [(k, x, y - top) for k, x, y in L.ents if top <= y < top + ROWS]
+        F.floors, F.storeys = 1, []
+        if i < n - 1:
+            F.flag = F.hut = 0
+        if i:
+            F.lessons, F.surprise = [], None
+        L.storeys.append(F)
+
+
+def read_grid(L, lines, level_id, what, want=ROWS):
     grid = [ln.rstrip('\n') for ln in lines if ln.strip()]
-    if len(grid) != ROWS:
-        raise LevelError(f'{level_id}: the {what} has {len(grid)} rows, not {ROWS}')
+    if len(grid) != want:
+        raise LevelError(f'{level_id}: the {what} has {len(grid)} rows, not {want}')
     L.len = len(grid[0])
     if any(len(r) != L.len for r in grid):
         raise LevelError(f'{level_id}: {what} rows are not all the same length')

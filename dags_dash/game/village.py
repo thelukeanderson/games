@@ -50,6 +50,7 @@ class SkiJump:
     HELP = ["A lets go of the bar. Press A again as close to the edge as you dare: the later the spring, the higher you fly.",
             "In the air, LEFT leans back and RIGHT leans forward. Small taps! Keep the mark in the green: good balance carries you further.",
             "Press A just before you touch the snow for a telemark landing. Too early costs length, and no telemark costs style.",
+            "Press B in the air to wave to the crowd: the five judges love it, but it rocks you. Mind the wind flags by the hill!",
             "Two jumps each: metres plus up to 20 for style. Win for bronze, by 15 for silver, by 40 for gold."]
 
 
@@ -65,6 +66,8 @@ class Biathlon:
     HELP = ["Press A for a stroke, then let the skis glide. A stroke when the bar is full is worth three in a hurry.",
             "Every stroke makes your heart beat faster. Hold DOWN to tuck: downhill it is quick, and you get your breath back.",
             "On the range the sight sways with your pulse. Press A when it is over the black. Waiting steadies it, but the clock runs.",
+            "Hold B on the range to hold your breath: the sight goes still, until you have to gasp. On the last range the targets move!",
+            "Ski right behind Harald and his wake makes it easier: drafting. Then go past him when it counts.",
             "Five shots, twice. Every miss is a lap of the penalty loop. So ease off before the range, or wait when you get there!",
             "First over the line wins. Win for bronze, by four seconds for silver, by ten for gold."]
 
@@ -90,7 +93,8 @@ class VillageScene(Scene):
         super().__init__(game)
         self.village = village
         self.spot = SPOTS[village]
-        self.menu = Menu(self, ['PLAY ' + self.spot.RIVAL, 'PLAY A FRIEND', 'HOW TO PLAY', 'BACK TO THE MAP'])
+        extra = ["STEINAR'S PUZZLES"] if self.spot is Curl else []
+        self.menu = Menu(self, ['PLAY ' + self.spot.RIVAL, 'PLAY A FRIEND'] + extra + ['HOW TO PLAY', 'BACK TO THE MAP'])
         self.pages = list(say or (self.spot.DONE if self.lit else self.spot.ASK))
 
     def play(self, friend=False):
@@ -117,11 +121,15 @@ class VillageScene(Scene):
             self.sfx('menu_back')
             self.leave()
         elif self.menu.update():
+            choice = self.menu.label(self.menu.sel)
             if self.menu.sel == 0:
                 self.play()
             elif self.menu.sel == 1:
                 self.play(friend=True)
-            elif self.menu.sel == 2:
+            elif choice == "STEINAR'S PUZZLES":
+                from .puzzlescene import PuzzleListScene
+                self.game.replace(PuzzleListScene(self.game))
+            elif choice == 'HOW TO PLAY':
                 self.pages = list(self.spot.HELP)
             else:
                 self.leave()
@@ -205,6 +213,7 @@ class EventScene(Scene):
         super().__init__(game)
         self.village = village
         self.games = games          # the Winter Games cup this counts for: then no save is touched
+        self.skill = games.skill if games else 1.0      # the rival's: below 1 sharper than in the village
         self.winner = None          # 0 or 1 once it is over (None: a dead heat)
         self.friend = friend
         self.stopped = False        # the "give up?" question is up
@@ -233,8 +242,7 @@ class EventScene(Scene):
 
     def give_up(self):
         if self.games:
-            from .wintergames import GamesScene
-            self.game.replace(GamesScene(self.game))
+            self.game.replace(self.games.home(self.game))
         else:
             self.game.replace(VillageScene(self.game, self.village))
 
@@ -293,7 +301,7 @@ class CurlingScene(EventScene):
 
     def __init__(self, game, village, friend=False, rand=None, games=None):
         super().__init__(game, village, friend, games)
-        self.match = curling.Curling(rand)
+        self.match = curling.Curling(rand, self.skill)
         self.cam = 0.0
         self.ready()
 
@@ -479,7 +487,10 @@ class CurlingScene(EventScene):
             r.sprite(surf, 'troll_walk', frame_of(step, r.A.sprite('troll_walk').n), px + 10, py)
 
     def draw_top(self, surf, r, m):
-        R = r.R
+        self.draw_scores(surf, r, m)
+        self.draw_map(surf, r, m)
+
+    def draw_scores(self, surf, r, m):
         for side, x, align in ((0, 10, 'left'), (1, W - 10, 'right')):
             r.text(surf, self.who(side), x, 4, COLOURS[side], align, 8)
             r.text(surf, str(m.score[side]), x, 14, (255, 255, 255), align, 13)
@@ -487,7 +498,10 @@ class CurlingScene(EventScene):
                 d = 26 + i * 9
                 r.dot(surf, x + (d if side == 0 else -d), 22, 3, COLOURS[side] + (255,))
         r.text(surf, f'ROUND {m.end} OF {curling.ENDS}' if m.end <= curling.ENDS else 'EXTRA ROUND', W / 2, 8, UI.GOLD, 'center', 9)
-        # the whole sheet, small, so the house is always in sight
+
+    def draw_map(self, surf, r, m):
+        """The whole sheet, small, so the house is always in sight."""
+        R = r.R
         k = self.MAP_K
         x0, y0 = W / 2 - curling.LENGTH * k / 2, self.MAP_Y
         box = pygame.Rect(r.px(x0), r.px(y0 - curling.HALF * k), r.px(curling.LENGTH * k), r.px(2 * curling.HALF * k))

@@ -50,23 +50,27 @@ class Recorder:
             return
         P = world.P
         pose, i, flip = look
-        self.moments.append(Moment(round(P.x + P.w / 2), round(P.y + P.h), pose, i, flip, P.size, world.area != 'main'))
+        self.moments.append(Moment(round(P.x + P.w / 2), round(P.y + P.h), pose, i, flip, P.size, world.where()))
 
     def ghost(self, time):
         return Ghost(list(self.moments), time, self.split)
 
 
 def pack(moments):
-    return ' '.join(f'{m.x},{m.y},{POSES.index(m.pose)},{m.i},{m.size * 4 + m.room * 2 + m.flip}' for m in moments)
+    # room: 0 the main map, 1 the cellar or sky garden, or a tower's floor (from 1 up); a floor
+    # above the first is written as twelve times its number, so older ghosts still read the same
+    return ' '.join(f'{m.x},{m.y},{POSES.index(m.pose)},{m.i},{m.size * 4 + m.flip + (m.room * 2 if m.room < 2 else m.room * 12)}'
+                    for m in moments)
 
 
 def unpack(text):
     out = []
     for part in text.split():
         x, y, pose, i, bits = map(int, part.split(','))
-        if not (0 <= pose < len(POSES) and 0 <= bits < 12):
+        if not (0 <= pose < len(POSES) and 0 <= bits < 12 * 9):
             raise ValueError('not a ghost')
-        out.append(Moment(x, y, POSES[pose], i, bool(bits & 1), bits >> 2, bool(bits & 2)))
+        floor, bits = divmod(bits, 12)
+        out.append(Moment(x, y, POSES[pose], i, bool(bits & 1), bits >> 2, floor or (bits >> 1) & 1))
     return out
 
 

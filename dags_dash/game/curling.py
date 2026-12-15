@@ -55,8 +55,10 @@ class Stone:
 
 
 class Curling:
-    def __init__(self, rand=None):
+    def __init__(self, rand=None, skill=1.0):
         self.rand = rand or random.Random()
+        # how sure the troll's hand is: below 1 better than in his village, above 1 worse
+        self.AIM_OFF, self.PUSH_OFF = self.AIM_OFF * skill, self.PUSH_OFF * skill
         self.score = [0, 0]
         self.look = 0
         self.want = None        # how far the troll wants his stone to go
