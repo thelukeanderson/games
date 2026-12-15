@@ -19,12 +19,22 @@ class JumpScene(EventScene):
         super().__init__(game, village, friend, games)
         self.contest = sj.Contest(rand)
         self.ended = False
+        slot = None if games or friend else game.slot
+        self.slot = slot            # where a hill record is kept: Dag's own jumps in the village only
         self.ready()
+
+    @property
+    def record(self):
+        """The longest jump on this hill: (metres, by whom)."""
+        mine = self.slot['hill'] if self.slot else 0.0
+        return (mine, 'DAG') if mine > sj.RECORD[0] else sj.RECORD
 
     def ready(self):
         self.shown = 0          # frames the result has been up
-        self.pilot = sj.Pilot(self.contest.rand) if self.rivals_turn else None
+        self.pilot = sj.Pilot(self.contest.rand, self.skill) if self.rivals_turn else None
         self.cam = [-110.0, -110.0]
+        self.landed = False         # the record has been looked at for this jump
+        self.new_record = False
 
     @property
     def jump(self):
@@ -66,11 +76,24 @@ class JumpScene(EventScene):
         else:
             if c.was_pressed('A'):
                 j.press()
+            if c.was_pressed('B'):
+                j.wave()
             j.step(c.held('RIGHT') - c.held('LEFT'))
             self.update_camera()
+            if j.state in (sj.SLIDE, sj.DONE) and not self.landed:
+                self.landed = True
+                self.check_record(j)
         for name in j.events:
             self.sfx(name)
         j.events.clear()
+
+    def check_record(self, j):
+        if self.slot is None or self.contest.turn != 0 or j.fell or j.metres <= self.record[0]:
+            return
+        self.slot['hill'] = j.metres
+        self.new_record = True
+        self.game.save_slot()
+        self.sfx('oneup')
 
     def update_camera(self):
         j = self.jump
@@ -109,6 +132,7 @@ class JumpScene(EventScene):
                     pygame.draw.line(surf, (222, 54, 60) if k else (96, 138, 200), (r.px(x - cx), r.px(y)),
                                      (r.px(x - cx), r.px(y + (14 if k else 8))), (2 if k else 1) * R)
                     r.text(surf, str(m), x - cx, y + 15, (222, 54, 60) if k else (96, 138, 200), 'center', 9 if k else 7)
+            self.draw_flags(surf, r, cx, cy, left, right)
         if left < lip:          # the in-run, on its trestles
             xs = [x for x in range(max(left, -60), min(right, lip), 5)] + [min(right, lip)]
             for x in range(-40, sj.LIP, 44):
@@ -127,6 +151,24 @@ class JumpScene(EventScene):
             x, y = lip - cx, sj.ground(lip) - cy
             pygame.draw.line(surf, (60, 60, 80), (r.px(x), r.px(y)), (r.px(x), r.px(y - 20)), R)
             pygame.draw.polygon(surf, (222, 54, 60), [(r.px(x), r.px(y - 20)), (r.px(x - 10), r.px(y - 16)), (r.px(x), r.px(y - 12))])
+
+    def draw_flags(self, surf, r, cx, cy, left, right):
+        """Wind flags beside the landing hill: they stream back up the hill in a headwind, down it in a tailwind."""
+        wind, k = self.contest.wind, self.game.frame
+        for m in (55, 75, 95, 115):
+            x = sj.LIP + m * sj.METRE
+            if not left - 20 < x < right + 20:
+                continue
+            gx, gy = x - cx, sj.ground(x) - cy - 6
+            pygame.draw.line(surf, (70, 70, 90), (r.px(gx), r.px(gy)), (r.px(gx), r.px(gy - 22)), max(1, r.R))
+            d = -1 if wind > 0 else 1
+            long = 4 + 9 * abs(wind)
+            flap = math.sin(k * (0.2 + 0.25 * abs(wind)) + m) * (1 + 2 * abs(wind))
+            tip = (gx + d * long, gy - 19 + flap)
+            col = (255, 140, 40) if abs(wind) > 0.05 else (200, 200, 210)
+            if abs(wind) <= 0.05:
+                tip = (gx + 1.5, gy - 12)           # no wind: it hangs down the pole
+            pygame.draw.polygon(surf, col, [(r.px(gx), r.px(gy - 22)), (r.px(tip[0]), r.px(tip[1])), (r.px(gx), r.px(gy - 16))])
 
     def draw_jumper(self, surf, r, j, cx, cy):
         name = 'dag' if self.contest.turn == 0 else 'friend' if self.friend else 'puffin'
@@ -161,6 +203,9 @@ class JumpScene(EventScene):
             r.text(surf, f'{con.totals[side]:.1f}', x, 15, (255, 255, 255), align, 12)
         n = min(con.round, len(con.points[1])) if self.ended else con.round
         r.text(surf, f'JUMP {n} OF {sj.ROUNDS}' if n <= sj.ROUNDS else 'EXTRA JUMP', W / 2, 6, UI.GOLD, 'center', 9)
+        if not self.ended and self.jump.state == sj.BAR:
+            metres, who = self.record
+            r.text(surf, f'HILL RECORD {metres:g} M  ({who})', W / 2, 40, (255, 255, 255), 'center', 7)
         if not self.ended:
             w = round(con.wind * 5)
             r.text(surf, 'NO WIND' if not w else f'{"HEADWIND" if w > 0 else "TAILWIND"} {abs(w)} M/S', W / 2, 20,
@@ -181,6 +226,9 @@ class JumpScene(EventScene):
             r.text(surf, self.medal_line() if self.medal else self.on_line, W / 2, y + 18, UI.SOFT, 'center', 7.5)
             return
         if j.state in (sj.SLIDE, sj.DONE):
+            self.draw_cards(surf, r, j)
+            if self.new_record and self.game.frame % 40 < 30:
+                r.text(surf, 'NEW HILL RECORD!', W / 2, 46, UI.GOLD, 'center', 14)
             r.text(surf, f'{j.metres:g} METRES!', W / 2, y - 1, UI.GOLD, 'center', 12)
             note = 'FELL' if j.fell else 'TELEMARK!' if (j.telemark or 0) > 0.8 else ''
             r.text(surf, f'STYLE {j.style:g}    POINTS {j.points:g}' + ('    ' + note if note else ''), W / 2, y + 18, UI.SOFT, 'center', 8)
@@ -206,6 +254,20 @@ class JumpScene(EventScene):
         else:
             self.draw_balance(surf, r, j, y)
 
+    def draw_cards(self, surf, r, j):
+        """The five judges hold up their marks; the highest and lowest are set aside."""
+        if not j.cards:
+            return
+        out = {j.cards.index(min(j.cards)), len(j.cards) - 1 - j.cards[::-1].index(max(j.cards))}
+        for i, (name, mark) in enumerate(zip(sj.JUDGES, j.cards)):
+            x, y = W / 2 + (i - 2) * 42, 166
+            pygame.draw.rect(surf, UI.PANEL if i not in out else (84, 80, 104),
+                             (r.px(x - 15), r.px(y), r.px(30), r.px(16)), border_radius=r.px(2))
+            pygame.draw.rect(surf, (255, 255, 255) if i not in out else (130, 126, 150),
+                             (r.px(x - 15), r.px(y), r.px(30), r.px(16)), width=max(1, r.R // 2), border_radius=r.px(2))
+            r.text(surf, f'{mark:g}', x, y + 2, (255, 255, 255) if i not in out else (150, 146, 170), 'center', 10)
+            r.text(surf, name, x, y + 18, (255, 255, 255), 'center', 6)
+
     def draw_balance(self, surf, r, j, y):
         R = r.R
         x, w = 90, 140
@@ -218,4 +280,5 @@ class JumpScene(EventScene):
         r.text(surf, 'BACK', x - 6, y + 1, UI.SOFT, 'right', 8)
         r.text(surf, 'FORWARD', x + w + 6, y + 1, UI.SOFT, size=8)
         low = j.to_go <= sj.WARN and j.telemark is None
-        r.text(surf, 'A TO LAND!' if low else 'LEFT / RIGHT: KEEP IT IN THE GREEN', W / 2, y + 19, UI.GOLD if low else UI.SOFT, 'center', 7.5)
+        hint = 'LEFT / RIGHT: KEEP IT IN THE GREEN' + ('    B: WAVE!' if j.waves < sj.WAVES and not self.pilot else '')
+        r.text(surf, 'A TO LAND!' if low else hint, W / 2, y + 19, UI.GOLD if low else UI.SOFT, 'center', 7.5)

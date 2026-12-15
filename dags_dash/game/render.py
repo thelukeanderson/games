@@ -452,12 +452,13 @@ class Renderer:
         k = w.frame
         theme = w.L.theme
         self.ox = self.oy = 0
-        self.background(surf, theme, cam, k, w.gust() if w.L.wind else 0, sky_only=w.L.sky)
+        high = w.L.sky or (len(w.storeys) > 2 and w.storey >= 2)      # a sky garden, or high up a tower
+        self.background(surf, theme, cam, k, w.gust() if w.L.wind else 0, sky_only=high)
         if w.shake:
             amp = min(3, w.shake / 6)
             self.ox = round(math.sin(k * 2.1) * amp * R)
             self.oy = round(math.cos(k * 2.7) * amp * R)
-        if self.tier and not w.L.sky:
+        if self.tier and not high:
             self.ambient(surf, theme, cam, k, w.gust() if w.L.wind else 0)
         self.items(surf, w, cam, behind=True, k=k)
         self.tiles(surf, w, cam, k)
@@ -482,7 +483,7 @@ class Renderer:
         self.surprise(surf, w, cam, k)
         self.enemies(surf, w, cam, k)
         self.hazards(surf, w, cam, k)
-        if ghost and ghost.room == (w.area != 'main'):
+        if ghost and ghost.room == w.where():
             self.sprite(surf, f'{HEROES[ghost.size]}_{ghost.pose}', ghost.i, ghost.x - cam, ghost.y, ghost.flip, alpha=95)
         if w.boss:
             self.boss(surf, w, cam, k)
@@ -582,7 +583,7 @@ class Renderer:
                 if c == 'G':
                     v = (tx * 7 + ty * 13) % 3
                     above = rows[ty - 1][tx] if ty > 0 else ' '
-                    img = tiles['G' if above in ('G', 'I', '/', '\\') else 'Gtop'][v]
+                    img = tiles['G' if above in ('G', 'I', '/', '\\', 'W') else 'Gtop'][v]
                 elif c in '?PL':
                     img = tiles['Q'][qf]
                 elif c in 'MN':
@@ -617,6 +618,10 @@ class Renderer:
                     continue
                 elif c == 'D':
                     img = tiles['Dt' if ty == 0 or rows[ty - 1][tx] != 'D' else 'D'][0]
+                elif c in '~%WF':
+                    img = self.ground_trick(w, c, tx, ty, tiles, k)
+                    if img is None:
+                        continue
                 else:
                     img = tiles[c][0]
                 b = w.bumps.get((tx, ty))
@@ -886,6 +891,62 @@ class Renderer:
         img, ax, ay = got
         surf.blit(img, (round(x * self.R - ax) + self.ox, round(y * self.R - ay) + self.oy))
 
+    def ground_trick(self, w, c, tx, ty, tiles, k):
+        """The tiles that are not what they seem: thin ice (cracking as it is stood on), a
+        snowdrift, a stash (ground with a hairline crack) and a fake wall (stone, seen through
+        once Dag is close)."""
+        if c == '~':
+            crack = w.cracks.get((tx, ty), 0)
+            return self.made_tile('ice', min(3, crack * 4 // w.ICE_HOLDS + (crack > 0)))
+        if c == '%':
+            return self.made_tile('drift', (tx * 5 + ty * 3) % 2)
+        if c == 'W':
+            above = w.rows[ty - 1][tx] if ty > 0 else ' '
+            ground = tiles['G' if above in ('G', 'I', '/', '\\', 'W') else 'Gtop'][(tx * 7 + ty * 13) % 3]
+            return self.made_tile('stash', w.L.theme, ground, k % 150 < 12)
+        P = w.P
+        near = abs(P.x + P.w / 2 - tx * T - 8) < 2.5 * T and abs(P.y + P.h / 2 - ty * T - 8) < 2.5 * T
+        return self.made_tile('fake', w.L.theme, tiles['S'][0], near)
+
+    def made_tile(self, kind, *how):
+        """A tile drawn here rather than from the art, kept once made."""
+        key = ('made', kind) + tuple(id(h) if isinstance(h, pygame.Surface) else h for h in how)
+        got = self._rot.get(key)
+        if got is not None:
+            return got
+        R, n = self.R, T * self.R
+        got = pygame.Surface((n, n), pygame.SRCALPHA)
+        if kind == 'ice':
+            stage = how[0]
+            got.fill((176, 226, 250, 170))
+            pygame.draw.rect(got, (236, 250, 255, 235), (0, 0, n, 3 * R))
+            pygame.draw.rect(got, (120, 180, 220, 200), (0, 0, n, n), max(1, R // 2))
+            for j in range(3):
+                pygame.draw.line(got, (255, 255, 255, 150), ((3 + j * 5) * R, 5 * R), ((1 + j * 5) * R, 12 * R), max(1, R // 2))
+            lines = [((8, 3), (5, 9), (7, 15)), ((5, 9), (1, 12)), ((8, 3), (12, 8), (15, 10)), ((12, 8), (11, 15))]
+            for line in lines[:stage + (stage > 0)]:
+                pygame.draw.lines(got, (60, 90, 130, 255), False, [(x * R, y * R) for x, y in line], max(1, R * 2 // 3))
+        elif kind == 'drift':
+            base, shade = (246, 250, 255), (196, 214, 238)
+            pygame.draw.rect(got, shade, (0, 5 * R, n, n - 5 * R))
+            for x, y, r in ((4, 6, 5), (11, 5, 5), (8, 9, 6), (2 + how[0] * 9, 12, 4)):
+                pygame.draw.circle(got, base, (x * R, y * R), r * R)
+            for x, y in ((5, 4), (12, 3)):
+                pygame.draw.circle(got, (255, 255, 255), (x * R, y * R), max(1, R))
+        elif kind == 'stash':
+            got.blit(how[1], (0, 0))
+            pts = [(6, 3), (8, 6), (7, 9), (10, 12)]
+            pygame.draw.lines(got, (30, 20, 14, 150), False, [(x * R, y * R) for x, y in pts], max(1, R // 2))
+            if how[2]:          # now and then the crack glints
+                pygame.draw.circle(got, (255, 246, 200, 230), (8 * R, 6 * R), max(1, R))
+        else:
+            got.blit(how[1], (0, 0))
+            if how[2]:          # seen through, with a ghost of its edge
+                got.fill((255, 255, 255, 105), special_flags=pygame.BLEND_RGBA_MULT)
+                pygame.draw.rect(got, (255, 255, 255, 70), (0, 0, n, n), max(1, R // 2))
+        self._rot[key] = got
+        return got
+
     def slope_tile(self, theme, c):
         """The theme's own ground, cut off along the slope, with its top edge laid along the cut."""
         key = ('slope', theme, c)
@@ -1134,7 +1195,7 @@ class Renderer:
         icon, ax, ay = self.life_icon
         surf.blit(icon, (self.px(136) - ax, self.px(29) - ay))
         self.text(surf, '×' + str(run['lives']), 144, 12, size=11)
-        self.text(surf, 'WORLD', 176, 7, lab, size=6.5)
+        self.text(surf, f'FLOOR {w.storey + 1}/{len(w.storeys)}' if w.storeys else 'WORLD', 176, 7, lab, size=6.5)
         self.text(surf, w.L.name, 176, 15, size=10)
         for i in range(3):
             found = i in w.mittens_found

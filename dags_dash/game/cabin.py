@@ -46,6 +46,11 @@ class CabinScene(Scene):
                 self.game.save_slot()
             else:
                 self.sfx('bump')
+        elif c.was_pressed('UP'):
+            from .arcade import ArcadeScene
+            self.sfx('menu_ok')
+            self.game.save_slot()
+            self.game.replace(ArcadeScene(self.game))
         elif c.back():
             self.sfx('menu_back')
             self.game.save_slot()
@@ -67,9 +72,29 @@ class CabinScene(Scene):
         n = campaign.mitten_count(slot)
         r.text(surf, f'{n} OF {campaign.TOTAL_MITTENS} MITTENS HOME AGAIN', X0 - 4, 30, (255, 255, 255), size=7.5)
         self.wall(surf, slot)
-        r.sprite(surf, 'bestefar', int(k * 0.05), 222, FLOOR + 6)
+        self.arcade(surf, k)
+        r.sprite(surf, 'bestefar', int(k * 0.05), 194, FLOOR + 6)
         self.wardrobe(surf, slot)
-        r.text(surf, 'LEFT / RIGHT LOOK    A WEAR    B BACK TO THE MAP', W / 2, 227, UI.SOFT, 'center', 7)
+        r.text(surf, 'LEFT / RIGHT LOOK    A WEAR    UP ARCADE    B MAP', W / 2, 227, UI.SOFT, 'center', 7)
+
+    def arcade(self, surf, k):
+        """Bestefar's arcade cabinet, in the corner: Up plays it."""
+        r = self.r
+        x, top = 206, 104
+        pygame.draw.rect(surf, (70, 30, 90), (r.px(x), r.px(top), r.px(28), r.px(FLOOR - top)), border_radius=r.px(2))
+        pygame.draw.rect(surf, (200, 60, 80), (r.px(x - 1), r.px(top - 8), r.px(30), r.px(9)), border_radius=r.px(2))
+        r.text(surf, 'ARCADE', x + 14, top - 7, (255, 236, 140), 'center', 5)
+        screen = pygame.Rect(r.px(x + 4), r.px(top + 5), r.px(20), r.px(16))
+        pygame.draw.rect(surf, (10, 14, 36), screen)
+        for i in range(3):          # a game playing to itself on the screen
+            y = top + 8 + i * 4 + math.sin(k * 0.05 + i) * 1.5
+            pygame.draw.line(surf, ((90, 255, 170), (120, 200, 255), (220, 140, 255))[i], (r.px(x + 6), r.px(y)), (r.px(x + 22), r.px(y)), max(1, r.R))
+        pygame.draw.rect(surf, (40, 16, 56), (r.px(x + 2), r.px(top + 25), r.px(24), r.px(8)))
+        r.dot(surf, x + 9, top + 29, 1.6, (230, 60, 60, 255))
+        r.dot(surf, x + 19, top + 29, 1.6, (60, 160, 240, 255))
+        if k % 60 < 42:
+            y = top - 12 + math.sin(k * 0.1)
+            pygame.draw.polygon(surf, UI.GOLD, [(r.px(x + 10), r.px(y)), (r.px(x + 18), r.px(y)), (r.px(x + 14), r.px(y - 5))])
 
     def wall(self, surf, slot):
         r = self.r

@@ -86,11 +86,31 @@ class Slots(unittest.TestCase):
 
     def test_an_old_save_forgets_its_times_for_levels_that_grew_longer(self):
         old = saves.new_slot()
-        old.update(version=4, cleared=['1-1', '1-4'], times={'1-1': 1500, '1-4': 1600})
-        self.assertEqual(saves.tidy(old)['times'], {'1-1': 1500})
+        old.update(version=4, cleared=['1-1', '1-4'], times={'5-5': 1500, '1-4': 1600})
+        self.assertEqual(saves.tidy(old)['times'], {'5-5': 1500})
         self.assertEqual(saves.tidy(old)['cleared'], ['1-1', '1-4'])
         old['version'] = saves.VERSION
         self.assertEqual(len(saves.tidy(old)['times']), 2)
+
+    def test_a_save_from_before_the_new_ground_forgets_times_and_moved_checkpoints(self):
+        old = saves.new_slot()
+        old.update(version=5, cleared=list(campaign.ORDER[:40]), times={'5-5': 1500, '2-3': 1600},
+                   checkpoints={'5-4': [0], '1-1': [1], '6-2': [2]}, mittens={'6-2': [0, 1], '5-4': [2]})
+        s = saves.tidy(old)
+        self.assertEqual(s['times'], {'5-5': 1500})
+        self.assertEqual(s['checkpoints'], {'1-1': [1]})
+        self.assertEqual(s['mittens']['6-2'], [1, 2], 'the bridge runs the other way: its mittens are counted from the other end')
+        self.assertEqual(s['mittens']['5-4'], [2], 'mittens found stay found')
+        old['version'] = saves.VERSION
+        self.assertEqual(saves.tidy(old)['times'], {'5-5': 1500, '2-3': 1600})
+
+    def test_the_bridge_mittens_are_renumbered_to_where_they_now_stand(self):
+        from game import level as level_mod
+        new = [x for k, x, y in level_mod.load('6-2').ents if k == 'mitten']
+        n = level_mod.load('6-2').len
+        old_order = sorted(new, key=lambda x: n - 1 - x)       # where each stood before the bridge turned round
+        _, table = saves.RENUMBERED['6-2']
+        self.assertEqual([new.index(x) for x in old_order], [table[i] for i in range(3)])
 
     def test_a_worn_power_up_is_kept_and_an_impossible_one_is_not(self):
         for size, form, want in ((2, 'cloak', 'cloak'), (2, 'horns', 'horns'), (0, 'mouse', 'mouse'), (1, 'cloak', ''), (2, 'mouse', ''), (2, 'hat', '')):

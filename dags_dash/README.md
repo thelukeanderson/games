@@ -109,6 +109,17 @@ very way this player took home, and the giants they beat come to the party. B sk
 **What mittens are for.** In Bestefar's cabin, by 1-3 on the map, every mitten found hangs on the
 wall, and 10, 25, 45, 70, 95 and all 117 of them each earn Dag an outfit.
 
+**Bestefar's Arcade.** Press Up in the cabin to play the old cabinet in the corner: six games
+(Northern Lights, Sled Run, Brown Cheese Tower, Snowball Fort, Ice Fishing and Reindeer Round-up),
+each with its table of the five best scores and their three letters. A game costs 10 gems, and
+today's challenge is free once a day: the same game and the same layout for everyone that day.
+
+**Ground with a mind of its own.** Some levels go further than left to right: 5-4 is a tower, six
+screens straight up; 6-2 runs right to left; the hollows in 2-3 flood once Dag is in; 10-1's
+belts roll the screen on by themselves. Thin ice cracks and gives way, drifts of snow can be
+ploughed through at a run, a grassy patch may be a stash to ground-pound open, and a wall that
+shimmers when Dag is close is no wall at all.
+
 Lost? A green arrow and flag on the map point to a good next level, and the little mountains
 under a realm's name say how hard it is, from one to five.
 
@@ -135,20 +146,27 @@ meter and A again lets go; tap B to sweep while your stone slides. Frost slows a
 so sweep it away, but mind your puff; hold Up or Down as you sweep to lean the stone, and watch
 the ring that shows where it will stop. Win by one, two or three
 for a bronze, silver or gold medal, or take turns with a friend on the same controls.
+Steinar also has twenty **puzzles**: trick shots laid out on the ice, from knocking out his stone
+to stopping on the button behind two guards, each worth up to three stars.
 `python3 main.py --level 1-V` goes straight there.
 
 **The ski jump village.** Below the Sea Eagle, the puffin Lunde has the next winter light. A lets
 go of the bar, A again at the very edge springs, Left and Right keep the balance in the air, and
-A just before the snow makes a telemark landing. Two jumps each; metres and style make the
-points. `python3 main.py --level 3-V` goes straight there.
+A just before the snow makes a telemark landing. B in the air waves to the crowd: five animal
+judges love it, but it rocks the balance. Wind flags by the hill show the wind, and the hill
+keeps its record. Two jumps each; metres and style make the points.
+`python3 main.py --level 3-V` goes straight there.
 
 **The biathlon village.** Below the Forest Troll, race Harald the hare. A is a stroke: let the skis
 glide until the bar is full before the next. Down tucks, for speed downhill and to get your breath
 back. On the range the sight sways with your pulse, A fires, and every miss is a lap of the penalty
-loop. `python3 main.py --level 4-V` goes straight there.
+loop; hold B to hold your breath, until you must gasp. The last range's targets move, and skiing
+right behind Harald saves strength. `python3 main.py --level 4-V` goes straight there.
 
 **The Winter Games.** On the title screen: all three sports for the cup, with a friend on the same
 controls or against the villages' champions, or just one of them. No save is needed or changed.
+**The Championship** there is three cups for each sport against sharper and sharper rivals, and
+once all nine are won, the final against the Champions of the North.
 
 ## Playing
 
@@ -221,6 +239,8 @@ game/
   playlog.py         the playtest diary (tools/playtest_report.py reads it)
   story.py           the story's pictures, and the way home
   cabin.py           Bestefar's cabin;  outfits.py: what mittens earn
+  arcade.py          Bestefar's Arcade on screen;  arcadegames.py: the six games' rules
+  puzzles.py         Steinar's curling puzzles;  puzzlescene.py: on screen
   village.py         the villages and curling on screen;  jumping.py, racing.py: the other two sports
   wintergames.py     the Winter Games;  curling.py, skijump.py, biathlon.py: the sports' rules
   level.py           reads level files;  levelcheck.py: catches impossible levels

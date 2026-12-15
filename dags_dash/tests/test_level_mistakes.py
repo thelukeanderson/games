@@ -55,7 +55,7 @@ class Reading(unittest.TestCase):
     def test_maps(self):
         self.refuses(HEAD + '[map]\n' + grid()[61:], '14 rows')
         self.refuses(HEAD + '[map]\n' + grid() + '.', 'same length')
-        self.refuses(HEAD + '[map]\n' + grid(r5='....%'), "'%'", 'column 4')
+        self.refuses(HEAD + '[map]\n' + grid(r5='....@'), "'@'", 'column 4')
         self.refuses(HEAD + '[map]\n' + grid(r5='....b'), 'pairs')
         self.refuses(HEAD + '[map]\n' + grid(r5='....b.b'), 'pairs')
         self.refuses(HEAD + '[map]\n' + grid(r5='....E'), 'side by side')

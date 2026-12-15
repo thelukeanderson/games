@@ -347,3 +347,109 @@ class Screens(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Judges(unittest.TestCase):
+    def test_the_middle_three_marks_are_the_style_whatever_the_judges_think(self):
+        for seed in range(300):
+            rand = random.Random(seed)
+            style = rand.randrange(0, 41) / 2
+            cards = sj.judge(style, rand)
+            self.assertEqual(len(cards), len(sj.JUDGES))
+            self.assertAlmostEqual(sum(sorted(cards)[1:4]) / 3, style, msg=(seed, cards))
+            self.assertTrue(all(0 <= c <= 20 and c * 2 == int(c * 2) for c in cards), cards)
+
+    def test_every_landing_has_its_cards(self):
+        j = fly()
+        self.assertEqual(len(j.cards), 5)
+        self.assertAlmostEqual(sum(sorted(j.cards)[1:4]) / 3, j.style)
+
+
+class Waving(unittest.TestCase):
+    def test_a_wave_or_two_in_the_air_is_worth_style_and_rocks_him(self):
+        class Waver(Steady):
+            def step(self, jump):
+                if jump.state == sj.AIR and jump.air_t in (40, 80, 120):
+                    lean_v = jump.lean_v
+                    jump.wave()
+                    if jump.waves <= sj.WAVES and jump.air_t != 120:
+                        self.kicked = abs(jump.lean_v - lean_v)
+                super().step(jump)
+        plain, waved = fly(seed=4), fly(seed=4, pilot=Waver)
+        self.assertEqual(waved.waves, sj.WAVES, 'no more than two')
+        self.assertFalse(waved.fell)
+        self.assertGreater(waved.style, plain.style)
+
+    def test_no_wave_before_he_is_well_away_or_once_landing(self):
+        j = sj.Jump(0, random.Random(1))
+        j.wave()
+        self.assertEqual(j.waves, 0)
+        j.state, j.air_t = sj.AIR, 10
+        j.wave()
+        self.assertEqual(j.waves, 0)
+        j.air_t, j.telemark = 50, 0.5
+        j.wave()
+        self.assertEqual(j.waves, 0)
+
+    def test_a_fall_gets_nothing_for_waving(self):
+        j = sj.Jump(0, random.Random(1))
+        j.waves, j.lean, j.air_t, j.x = 2, 0.9, 100, sj.LIP + 400
+        j.land()
+        self.assertTrue(j.fell)
+        j2 = sj.Jump(0, random.Random(1))
+        j2.waves, j2.lean, j2.air_t, j2.x = 0, 0.9, 100, sj.LIP + 400
+        j2.land()
+        self.assertEqual(j.style, j2.style)
+
+
+class HillRecord(unittest.TestCase):
+    setUp, scene = Screens.setUp, Screens.scene
+
+    def land(self, s, metres, fell=False):
+        s.jump.state, s.jump.metres, s.jump.fell = sj.SLIDE, metres, fell
+        s.landed = False
+        s.pilot = None
+        self.g.controls.pressed.clear()
+        self.g.step()
+
+    def test_the_old_record_stands_until_dag_beats_it(self):
+        s = self.scene()
+        self.assertEqual(s.record, sj.RECORD)
+        s.contest.points = [[], [100.0]]           # Dag's turn
+        self.land(s, sj.RECORD[0])
+        self.assertFalse(s.new_record, 'equal is not better')
+        self.land(s, 101.5, fell=True)
+        self.assertFalse(s.new_record, 'not if he falls')
+        self.land(s, 101.5)
+        self.assertTrue(s.new_record)
+        self.assertEqual(self.g.slot['hill'], 101.5)
+        self.assertEqual(s.record, (101.5, 'DAG'))
+        s.draw(self.g.screen)
+
+    def test_the_puffins_jumps_and_friends_and_the_winter_games_set_no_record(self):
+        s = self.scene()
+        self.land(s, 130.0)             # the puffin's turn
+        self.assertEqual(self.g.slot['hill'], 0.0)
+        s = self.scene(friend=True)
+        s.contest.points = [[], [100.0]]
+        self.land(s, 130.0)
+        self.assertEqual(self.g.slot['hill'], 0.0)
+
+    def test_b_in_the_air_waves(self):
+        s = self.scene(friend=True)
+        s.jump.state, s.jump.air_t, s.jump.x, s.jump.y = sj.AIR, 40, sj.LIP + 10, sj.ground(sj.LIP + 10) - 60
+        s.jump.vx = 2.0
+        press(self.g, 'B')
+        self.assertEqual(s.jump.waves, 1)
+        self.assertFalse(s.stopped)
+        s.draw(self.g.screen)
+
+    def test_the_flags_and_cards_draw_in_any_wind(self):
+        s = self.scene()
+        for wind in (-1.0, 0.0, 0.6):
+            s.contest.wind = wind
+            s.cam = [sj.LIP + 300.0, 0.0]
+            s.draw(self.g.screen)
+        s.jump.cards = [10.0, 11.0, 12.0, 11.0, 10.5]
+        s.jump.state = sj.DONE
+        s.draw(self.g.screen)

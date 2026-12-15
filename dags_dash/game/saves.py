@@ -2,14 +2,14 @@
 scores, and the lives, gems, score and power-up Dag carries into the next level."""
 import os
 
-from . import campaign, lessons, outfits, paths, storage, trials
+from . import campaign, lessons, outfits, paths, puzzles, storage, trials
 from .world import RANK
 from .world import RANK
 
 SLOTS = 3
 LIVES, EASY_LIVES = 3, 5         # what a journey starts with, and starts again with after a game over
 HELP_AFTER = 5                   # deaths in one level before the game offers a hand
-VERSION = 5          # 4: the map became a web; 5: many levels grew
+VERSION = 6          # 4: the map became a web; 5: many levels grew; 6: many levels got new ground
 # levels that got a new stretch in version 5: a best time from before was for a shorter race
 LONGER = ('1-3', '1-4', '2-2', '2-4', '3-2', '3-4', '4-1', '4-2', '5-1', '5-2', '5-4', '6-1', '6-3', '8-1', '8-2', '9-1',
           '9-3', '10-1', '10-2', '10-3', '1-S')
@@ -17,7 +17,14 @@ LONGER = ('1-3', '1-4', '2-2', '2-4', '3-2', '3-4', '4-1', '4-2', '5-1', '5-2', 
 # version belong to the old level, so they are dropped (a level cleared stays cleared)
 REPLACED = {'3-3': 2}     # Windy Ridge became Under the Fjord
 # levels whose mittens were renumbered (one moved up into a sky garden): old number -> new
-RENUMBERED = {'1-3': (3, {0: 0, 1: 2, 2: 1}), '4-1': (3, {0: 2, 1: 0, 2: 1})}
+RENUMBERED = {'1-3': (3, {0: 0, 1: 2, 2: 1}), '4-1': (3, {0: 2, 1: 0, 2: 1}),
+              '6-2': (6, {0: 2, 1: 1, 2: 0})}       # the bridge was turned round: it runs right to left
+# levels that got new ground in version 6 (hills, ice, drifts, huts, power-ups moved): a best time
+# from before was for another race, and a checkpoint may be gone or stand somewhere else
+RESHAPED = ('1-1', '1-2', '1-3', '1-4', '1-S', '2-1', '2-2', '2-3', '2-4', '2-S', '3-1', '3-2', '3-3', '3-4', '3-S',
+            '4-1', '4-2', '4-3', '4-4', '4-S', '5-1', '5-2', '5-3', '5-4', '6-1', '6-2', '6-3', '7-1', '8-1', '8-2',
+            '9-1', '9-2', '9-3', '10-1', '10-2', '10-3')
+MOVED_CHECKPOINT = ('1-4', '5-4', '6-2')     # a tower has none; the others' checkpoints moved
 
 
 def new_slot(easy=False):
@@ -41,6 +48,8 @@ def new_slot(easy=False):
             'wardrobe': 1,          # how many outfits he had when he last looked
             'lessons': [],          # what Bestefar has taught him so far
             'medals': {},           # village -> best medal won there: 1 bronze, 2 silver, 3 gold
+            'puzzles': {},          # Steinar's curling puzzles: number (as text) -> best stars, 1 to 3
+            'hill': 0.0,            # the longest ski jump, in metres
             'blessed': False}       # Soria Moria reached: Dag starts every level big
 
 
@@ -86,6 +95,10 @@ def tidy(raw):
         s['houses'] = [h for h in campaign.HOUSES if h in raw['houses']]
     if isinstance(raw.get('medals'), dict):
         s['medals'] = {v: int(m) for v, m in raw['medals'].items() if v in campaign.VILLAGES and m in (1, 2, 3)}
+    if isinstance(raw.get('puzzles'), dict):
+        s['puzzles'] = {k: v for k, v in raw['puzzles'].items() if k.isdigit() and int(k) < len(puzzles.PUZZLES) and type(v) is int and v in (1, 2, 3)}
+    if isinstance(raw.get('hill'), (int, float)) and not isinstance(raw.get('hill'), bool) and 0 <= raw['hill'] < 400:
+        s['hill'] = float(raw['hill'])
     if isinstance(raw.get('times'), dict):
         s['times'] = {k: v for k, v in raw['times'].items()
                       if k in known and not campaign.is_boss(k) and type(v) is int and v > 0}
@@ -118,6 +131,10 @@ def tidy(raw):
         s['tunnels'] = [a for a, b in campaign.TUNNELS.items() if a in s['cleared'] and b in s['opened']]
     if old < 5:
         s['times'] = {k: v for k, v in s['times'].items() if k not in LONGER}
+    if old < 6:
+        s['times'] = {k: v for k, v in s['times'].items() if k not in RESHAPED}
+        for lid in MOVED_CHECKPOINT:
+            s['checkpoints'].pop(lid, None)
     for lid, v in REPLACED.items():
         if old < v:
             for k in ('mittens', 'best', 'checkpoints'):

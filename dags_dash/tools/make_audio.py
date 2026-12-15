@@ -109,6 +109,7 @@ SFX = {
     'swoop': [(300, 1200, 0.35, 'sawtooth', 0.12, 0)],
     'roar': [(140, 70, 0.5, 'sawtooth', 0.35, 0), (148, 72, 0.5, 'square', 0.15, 0)],
     'crack': [(2000, 400, 0.06, 'square', 0.15, 0), (300, 100, 0.12, 'triangle', 0.4, 0.03)],
+    'crunch': [(1100 - i * 160, 500, 0.04, 'sawtooth', 0.09, i * 0.035) for i in range(4)] + [(160, 90, 0.1, 'triangle', 0.5, 0)],     # a snowdrift giving way
     'unlock': seq([72, 76, 79, 84], 0.09),
     'clear': seq([72, 74, 76, 77, 79, 0, 84, 0, 79, 84], 0.11, vol=0.22),
     # the second batch of classics

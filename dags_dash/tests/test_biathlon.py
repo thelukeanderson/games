@@ -355,3 +355,123 @@ class Village(unittest.TestCase):
                 g.replace(village.event_for(g, v, friend))
                 wait(g, 3)
                 draws(g)
+
+
+class Breath(unittest.TestCase):
+    def aiming(self, visit=0):
+        r = skier(bi.LEG * (visit + 1) - 1.0)
+        r.hits = [[True] * bi.SHOTS for _ in range(visit)]
+        r.v = 5.0
+        r.step()
+        self.assertEqual(r.state, bi.AIM)
+        r.pulse = 0.6
+        return r
+
+    def test_holding_it_steadies_the_sight_until_he_has_to_gasp(self):
+        r = self.aiming()
+        loose = r.sway
+        r.step(hold=True)
+        self.assertTrue(r.holding)
+        self.assertLess(r.sway, loose * 0.5)
+        for _ in range(bi.HOLD):
+            r.step(hold=True)
+        self.assertFalse(r.holding)
+        self.assertTrue(r.gasp)
+        r.pulse = 0.6           # (it sank meanwhile)
+        self.assertGreater(r.sway, loose * 1.2)
+        r.step(hold=True)
+        self.assertFalse(r.holding, 'no holding it again in the middle of a gasp')
+        for _ in range(bi.GASP + bi.HOLD * 2):
+            r.step()
+        self.assertEqual(r.breath, 1.0, 'it comes back')
+
+    def test_held_only_on_the_range(self):
+        r = skier()
+        r.step(hold=True)
+        self.assertFalse(r.holding)
+        self.assertEqual(r.breath, 1.0)
+
+    def test_the_targets_move_only_on_the_last_range(self):
+        r = self.aiming(0)
+        drifts = set()
+        for _ in range(100):
+            r.step()
+            drifts.add(r.drift)
+        self.assertEqual(drifts, {0.0})
+        r = self.aiming(1)
+        for _ in range(100):
+            r.step()
+            drifts.add(round(r.drift, 3))
+        self.assertGreater(max(drifts) - min(drifts), bi.MOVE)
+        self.assertLessEqual(max(abs(d) for d in drifts), bi.MOVE)
+
+    def test_the_sight_is_measured_from_the_moving_target(self):
+        r = self.aiming(1)
+        r.pulse, r.phase = 0.0, 0.0
+        r.t = 45                # the targets well to one side
+        x, _ = r.sight
+        r.holding = False
+        self.assertAlmostEqual(x, bi.SWAY[0] * 0.25 * math.sin(1) - r.drift)
+
+
+class Drafting(unittest.TestCase):
+    def race(self, gap):
+        race = bi.Race(random.Random(1))
+        race.wait = 0
+        for r in (race.me, race.other):
+            r.state, r.v = bi.SKI, 3.0
+        race.me.x, race.other.x = 300.0, 300.0 + gap
+        race.step()
+        return race
+
+    def test_right_behind_the_hare_the_skiing_is_easier(self):
+        self.assertTrue(self.race(20).me.draft)
+        self.assertFalse(self.race(20).other.draft, 'not for the one in front')
+        self.assertFalse(self.race(80).me.draft, 'not too far behind')
+        self.assertFalse(self.race(-20).me.draft)
+        self.assertTrue(self.race(-20).other.draft, 'the hare drafts behind Dag too')
+
+    def test_a_draft_keeps_more_speed(self):
+        a, b = skier(), skier()
+        a.v = b.v = 3.0
+        b.draft = True
+        a.step()
+        b.step()
+        self.assertGreater(b.v, a.v)
+
+    def test_no_draft_behind_a_friends_ghost(self):
+        race = bi.Race(random.Random(1), bi.Ghost([(320.0, bi.SKI, 0, False, 0)] * 5, 999))
+        race.wait = 0
+        race.me.state, race.me.x = bi.SKI, 300.0
+        race.other.state, race.other.x = bi.SKI, 320.0
+        race.step()
+        self.assertFalse(race.me.draft)
+
+
+class RangeScreen(unittest.TestCase):
+    def setUp(self):
+        self.g = game()
+        self.g.slot_i, self.g.slot = None, dict(saves.new_slot(), cleared=list(campaign.ORDER[:20]), at='4-V')
+
+    def test_b_holds_the_breath_on_the_range_and_gives_up_elsewhere(self):
+        g = self.g
+        g.replace(racing.RaceScene(g, '4-V', rand=random.Random(3)))
+        s = g.scene
+        s.race.wait = 0
+        me = s.race.me
+        me.state, me.x, me.leg = bi.AIM, float(bi.LEG * 2), 2
+        me.hits = [[True] * 5, []]
+        c = g.controls
+        c.pressed.add('B')
+        c.sources['keys'].add('B')
+        for _ in range(10):
+            g.step()
+        c.sources['keys'].discard('B')
+        self.assertFalse(s.stopped)
+        self.assertTrue(me.holding)
+        draws(g)
+        g.step()
+        self.assertFalse(me.holding)
+        me.state = bi.SKI
+        press(g, 'B')
+        self.assertTrue(s.stopped)

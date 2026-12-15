@@ -30,6 +30,11 @@ TOO_SOON = 34           # ... and this many, none
 FLAT = 9                # the style points a landing on both feet costs
 WARN = 26               # when the screen says to land: time to react and still do it well
 ROUNDS = 2
+WAVES = 2               # times a jumper may wave to the crowd in one jump ...
+WAVE_STYLE = 1.5        # ... the style each wave is worth, if he lands on his feet ...
+WAVE_KICK = 0.011       # ... and the knock it gives his balance
+JUDGES = ('MOOSE', 'FOX', 'OWL', 'SEAL', 'LYNX')
+RECORD = (95.0, 'BESTEFAR, 1961')      # the hill's record, before anyone beats it
 BAR, RUN, AIR, SLIDE, DONE = 'bar', 'run', 'air', 'slide', 'done'
 
 
@@ -91,6 +96,8 @@ class Jump:
         self.fell = False
         self.metres = 0.0
         self.style = 0.0
+        self.waves = 0
+        self.cards = []             # the five judges' style marks, in JUDGES order
         self.events = []
 
     @property
@@ -120,6 +127,13 @@ class Jump:
                 self.events.append('jump')
         elif self.state == AIR and self.telemark is None and self.air_t > 30:
             self.telemark = max(0.0, min(1.0, 1 - (self.to_go - TELEMARK) / (TOO_SOON - TELEMARK)))
+
+    def wave(self):
+        """Wave to the crowd: the judges love it, but it rocks the balance."""
+        if self.state == AIR and self.air_t > 20 and self.waves < WAVES and self.telemark is None:
+            self.waves += 1
+            self.lean_v += self.rand.choice((-1, 1)) * WAVE_KICK
+            self.events.append('ding')
 
     def step(self, push=0):
         """One frame; push is -1 to lean back, 1 to lean forward."""
@@ -183,8 +197,23 @@ class Jump:
         style -= FLAT * (1 - (self.telemark or 0.0))
         if self.fell:
             style -= 10
-        self.style = max(0.0, round(style * 2) / 2)
+        else:
+            style += WAVE_STYLE * self.waves
+        self.style = max(0.0, min(20.0, round(style * 2) / 2))
+        self.cards = judge(self.style, random.Random(round(self.x * 10) + self.air_t))
         self.events.append('thud' if self.fell else 'pat')
+
+
+def judge(style, rand):
+    """Five judges' marks for a jump worth `style`: they never quite agree, but with the highest
+    and lowest set aside, the three in the middle come to `style` exactly."""
+    half = lambda v: round(v * 2) / 2
+    near = min(half(abs(rand.gauss(0, 0.6))), style, 20 - style)
+    low = max(0.0, style - near - half(abs(rand.gauss(0, 1.0))))
+    high = min(20.0, style + near + half(abs(rand.gauss(0, 1.0))))
+    cards = [low, style - near, style, style + near, high]
+    rand.shuffle(cards)
+    return cards
 
 
 class Pilot:
@@ -194,8 +223,11 @@ class Pilot:
     SLOW = 27           # frames between looks at its balance
     HASTE = 9           # how unsure it is of the ground, in frames
 
-    def __init__(self, rand=None):
+    def __init__(self, rand=None, skill=1.0):
         self.rand = rand or random.Random()
+        # below 1 a surer puffin than the one in the village, above 1 a shakier one
+        self.LATE, self.HASTE = self.LATE * skill, self.HASTE * skill
+        self.SLOW = max(1, round(self.SLOW * skill))
         self.go = self.rand.randrange(40, 80)
         self.at = LIP - 12 - abs(self.rand.gauss(0, self.LATE))
         self.land_at = TELEMARK - 3 + self.rand.gauss(0, self.HASTE)

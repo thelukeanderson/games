@@ -10,7 +10,7 @@ a vine (from a V box) anywhere up its column, climbing up and down it.
 Where things fall more slowly (a level's gravity), jumps reach higher and further to match.
 Slopes are somewhere to stand. Wall jumps, gliding and charging are never needed, so they don't count.
 A troll switch Dag can reach adds everything he can get to while its spell lasts.
-Ceilings are ignored, except that nothing gets past a column that is solid from top to bottom (a brick in it will do: shells break them). So it catches impossible gaps and walls, not every awkward ceiling.
+Ceilings are ignored, except that nothing gets past a column that is solid from top to bottom (a brick or a snowdrift in it will do: shells break bricks, and Dag digs through drifts). So it catches impossible gaps and walls, not every awkward ceiling.
 """
 import copy
 from collections import deque
@@ -34,7 +34,8 @@ def platform_cells(L):
                 for tx in range(x, x + 3):
                     cells.add((tx, ty - 1))
         elif kind == 'platform_pair':
-            for ty in range(4, ROWS - 2):
+            top = y - y % ROWS          # its floor, in a tower
+            for ty in range(top + 4, top + ROWS - 2):
                 for tx in range(x, x + 3):
                     cells.add((tx, ty - 1))
     return cells
@@ -61,6 +62,7 @@ def wet(L, x, y):
 
 def standable(L):
     rows = L.rows
+    ROWS = len(rows)        # a tower is many screens tall
     extra = platform_cells(L) | spring_cells(L) | vine_cells(L) | hidden_box_cells(L)
 
     def solid(x, y):
@@ -86,7 +88,7 @@ def switched(L):
 
 def reachable(L, start=None):
     """Every tile Dag can stand in, starting from the level's start."""
-    seen = spread(L, (L.start if start is None else start, 12))
+    seen = spread(L, (L.start if start is None else start, len(L.rows) - 3))
     for kind, x, y in L.ents:
         if kind == 'switch' and any((x2, y) in seen for x2 in (x - 1, x, x + 1)):
             seen |= spread(switched(L), (x, y))
@@ -103,7 +105,8 @@ def spread(L, first):
     springs = spring_cells(L)
     vines = vine_cells(L)
     high = jump_height(L)
-    walls = [x for x in range(L.len) if all(L.rows[y][x] in SOLID and L.rows[y][x] != 'B' for y in range(ROWS - 1))]
+    ROWS = len(L.rows)
+    walls = [x for x in range(L.len) if all(L.rows[y][x] in SOLID and L.rows[y][x] not in 'B%' for y in range(ROWS - 1))]
     seen = {first}
     q = deque([first])
     while q:
@@ -142,8 +145,12 @@ def goal_column(L):
 
 
 def reaches_goal(L):
+    """Can Dag get to the flag (or the arena)? Past it in the way the level runs, and in a tower
+    on the top floor, where the flag is."""
     goal = goal_column(L)
-    return any(x >= goal for x, _ in reachable(L))
+    if L.backwards:
+        return any(x <= goal for x, y in reachable(L) if y < ROWS)
+    return any(x >= goal for x, y in reachable(L) if y < ROWS)
 
 
 def mitten_reachable(L, mx, my, seen=None):
@@ -173,8 +180,9 @@ def problems(L):
     """Everything wrong with a level, as readable strings (empty if it is fine)."""
     out = []
     rows = L.rows
+    ROWS = len(rows)
     sol = lambda x, y: 0 <= y < ROWS and (x < 0 or x >= L.len or rows[y][x] in SOLID)
-    if not (sol(L.start, 13) and not sol(L.start, 12)):
+    if not (sol(L.start, ROWS - 2) and not sol(L.start, ROWS - 3)):
         out.append('the start is not on open ground')
     if L.boss:
         if L.arena + 20 != L.len:
@@ -189,9 +197,14 @@ def problems(L):
     else:
         if rows[12][L.flag] != 'S':
             out.append('the flag needs a stone (S) under it on row 12')
-        if not (L.hut > L.flag and L.hut + 4 < L.len):
+        if L.backwards:
+            if not 0 < L.hut < L.flag - 4:
+                out.append('the hut does not fit before the flag')
+        elif not (L.hut > L.flag and L.hut + 4 < L.len):
             out.append('the hut does not fit after the flag')
-        if not (L.start < L.checkpoint < L.flag):
+        if L.floors > 1:
+            pass                    # a tower has no checkpoint
+        elif not (min(L.start, L.flag) < L.checkpoint < max(L.start, L.flag)):
             out.append('the checkpoint is not between the start and the flag')
         elif not (sol(L.checkpoint, 13) and not sol(L.checkpoint, 12)):
             out.append('the checkpoint is not on open ground')
@@ -206,7 +219,7 @@ def problems(L):
     for k, x, y in L.ents:
         if k in ('lemming', 'snail', 'hedgehog', 'spring', 'fox', 'winglemming', 'switch', 'eel', 'crab', 'sheep', 'hare', 'clock', 'kettle') and not sol(x, y + 1):
             out.append(f'the {k} at column {x}, row {y} starts over nothing')
-        if k == 'platform_pair' and not 4 <= y <= 11:
+        if k == 'platform_pair' and not 4 <= y % 15 <= 11:
             out.append(f'the balance lift at column {x}, row {y} needs to hang between rows 4 and 11')
         if k == 'press':
             floor = next((yy for yy in range(y + 1, ROWS) if sol(x, yy) or sol(x + 1, yy)), None)
@@ -214,6 +227,14 @@ def problems(L):
                 out.append(f'the press at column {x}, row {y} needs a floor at least four tiles below it')
         if k == 'salmon' and any(sol(x, yy) for yy in range(ROWS)):
             out.append(f'the salmon at column {x} has no open water to leap from')
+    mids = [rows[y][x - 1] in '?BMN' and rows[y][x + 1] in '?BMN' for y, row in enumerate(rows) for x, c in enumerate(row)
+            if c == 'P' and 0 < x < L.len - 1]
+    if len(mids) >= 2 and all(mids):
+        out.append('every power-up box is in the middle of its row: players learn that fast, so hide one another way')
+    if L.backwards and L.surprise:
+        from .surprises import SURPRISES
+        if SURPRISES[L.surprise[1]].kind in ('ride', 'catch', 'launch'):
+            out.append('a backwards level\'s surprise cannot carry Dag or run away: they all go right')
     if not reaches_goal(L):
         out.append('no route from the start to the ' + ('arena' if L.boss else 'flag'))
     seen = reachable(L)
