@@ -3059,6 +3059,73 @@ describe('Sound', () => {
   });
 });
 
+// ---------------------------------------------------------------- your turn to roll
+describe('Your turn to roll', () => {
+  const $ = id => W.document.getElementById(id);
+  const onScreen = () => { const g = fresh({ headless: false }); W.closeModal(); W.resize(); W.render(); return g; };
+  const glowing = () => W.document.body.classList.contains('toRoll'), saysSo = () => $('status').classList.contains('toRoll') && $('status').textContent.includes('Your turn');
+  // stands in for a phone: runs fn with the buzzes it was asked for, repeating every `every` ms
+  async function phone(fn, { every = 60000, touched = true, vibrate = true } = {}) {
+    const nav = W.navigator, buzzes = [], put = (k, value) => W.Object.defineProperty(nav, k, { value, configurable: true });
+    put('vibrate', vibrate ? p => { buzzes.push(p); return true; } : undefined); put('userActivation', { hasBeenActive: touched }); setVar('BUZZ_EVERY', every);
+    try { onScreen(); await fn(buzzes); } finally { W.nudgeToRoll(false); delete nav.vibrate; delete nav.userActivation; setVar('BUZZ_EVERY', 60000); }
+  }
+  test('the board glows and says so while the dice wait for you, and at no other time', () => {
+    const g = onScreen(), off = why => { W.render(); assert(!glowing() && !saysSo(), why); };
+    off('not during setup');
+    mainTurn(1, false); off('not on someone else\'s turn');
+    mainTurn(0, false); W.render(); assert(glowing() && saysSo(), 'your turn, not yet rolled');
+    g.busy = true; off('not while something is being decided'); g.busy = false;
+    g.rolled = true; off('not once you have rolled'); g.rolled = false;
+    g.over = true; g.winner = -1; off('not when the game is over'); g.over = false;
+    g.preview = true; off('not on the board behind the menu'); g.preview = false;
+    setVar('ME', -1); off('not for someone watching'); setVar('ME', 0);
+    W.render(); assert(glowing(), 'back on');
+  });
+  test('the glow never takes a click from the board', () => {
+    onScreen(); mainTurn(0, false); W.render();
+    eq(W.getComputedStyle(W.document.body, '::after').pointerEvents, 'none'); eq(W.getComputedStyle($('status')).pointerEvents, 'none');
+  });
+  test('the tab says so too, for someone looking at another one', () => {
+    onScreen(); mainTurn(0, false); W.render(); eq(W.document.title, 'Your turn! · Tidewater');
+    G().rolled = true; W.render(); eq(W.document.title, 'Tidewater');
+  });
+  test('scrolled down the panel on a phone, a Roll button stays in sight', async () => {
+    const frame = document.getElementById('game'), css = frame.style.cssText, bar = $('rollBar'), side = $('side');
+    const scroll = async y => { side.scrollTop = y; side.dispatchEvent(new W.Event('scroll')); };
+    try {
+      frame.style.cssText = 'width:390px;height:660px'; await until(() => W.innerWidth === 390, 1000, 'the phone size');
+      onScreen(); mainTurn(0, false); autoAnswer(); W.render(); await scroll(0); assert(bar.hidden, 'the real button is in sight');
+      await scroll(9999); assert(side.scrollTop > 60, 'the panel scrolls'); assert(!bar.hidden, 'out of sight: the bar takes over');
+      const b = bar.firstElementChild.getBoundingClientRect(); assert(b.top > 0 && b.bottom <= W.innerHeight, 'on screen');
+      eq(W.document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2), bar.firstElementChild, 'nothing covers it');
+      await scroll(0); assert(bar.hidden, 'gone again once scrolled back');
+      await scroll(9999); mainTurn(1, false); W.render(); assert(bar.hidden, 'not on someone else\'s turn');
+      mainTurn(0, false); W.render(); assert(!bar.hidden, 'turn starts while already scrolled down');
+      await withRandom(diceFor(8), async () => { bar.firstElementChild.click(); await until(() => G().rolled && !G().busy, 1000, 'the roll'); });
+      eq(G().rollSeq, 1); W.render(); assert(bar.hidden, 'and it goes once you have rolled');
+    } finally { side.scrollTop = 0; frame.style.cssText = css; await until(() => W.innerWidth !== 390, 1000, 'the usual size'); }
+  });
+  test('a phone buzzes once when your turn starts, however often the screen refreshes', () => phone(buzzes => {
+    mainTurn(1, false); W.render(); eq(buzzes.length, 0, 'someone else\'s turn');
+    mainTurn(0, false); W.render(); W.render(); eq(buzzes.length, 1, 'your turn'); eq(W.eval('BUZZ_EVERY'), 60000, 'and then every minute');
+    G().busy = true; W.render(); G().busy = false; W.render(); eq(buzzes.length, 1, 'playing a knight first does not set it off again');
+    G().rolled = true; W.render(); Object.assign(G(), { turn: 4, rolled: false }); W.render(); eq(buzzes.length, 2, 'your next turn does');
+  }));
+  test('it keeps buzzing until you roll, then stops', () => phone(async buzzes => {
+    const chimes = () => W.eval('SFX').heard.filter(x => x === 'turn').length, style = W.eval('SFX').style;
+    try {
+      W.eval('SFX').style = 'table'; W.eval('SFX').heard.length = 0;
+      mainTurn(0, false); W.render(); await until(() => buzzes.length >= 3, 3000, 'repeat buzzes'); assert(chimes() >= 3, 'the chime repeats too');
+      G().rolled = true; W.render(); const n = buzzes.length, c = chimes(); await wait(120); eq(buzzes.length, n, 'quiet after the roll'); eq(chimes(), c, 'no more chimes');
+    } finally { W.eval('SFX').style = style; }
+  }, { every: 20 }));
+  test('a phone that cannot vibrate, or a page not touched yet, still gets the glow', async () => {
+    await phone(() => { mainTurn(0, false); W.render(); assert(glowing() && saysSo(), 'no vibration, as on an iPhone'); }, { vibrate: false });
+    await phone(buzzes => { mainTurn(0, false); W.render(); eq(buzzes.length, 0, 'browsers refuse before a touch'); assert(glowing()); }, { touched: false });
+  });
+});
+
 // ---------------------------------------------------------------- watching
 describe('Watching', () => {
   const Hs = () => T.Host;

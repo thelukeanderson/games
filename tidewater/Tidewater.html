@@ -289,6 +289,16 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 #status{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(10,24,31,.82);border:1px solid var(--line);color:var(--ink);padding:5px 14px;border-radius:999px;font-size:14px;display:none;white-space:nowrap;max-width:calc(100% - 32px);overflow:hidden;text-overflow:ellipsis}
 #status.on{display:block}
 #prompt.on ~ #status{display:none}
+/* waiting on you to roll: the edge of the screen breathes gold and the pill at the top says so; neither takes clicks */
+body::after{content:'';position:fixed;inset:0;z-index:9;pointer-events:none;opacity:0;box-shadow:inset 0 0 0 3px var(--brass2),inset 0 0 38px rgba(240,196,106,.6)}
+body.toRoll::after{animation:toRoll 2.4s ease-in-out infinite}
+@keyframes toRoll{0%,100%{opacity:.15}50%{opacity:.9}}
+/* stands in for the Roll dice button while that is scrolled out of sight */
+#rollBar{position:fixed;bottom:0;z-index:8;box-sizing:border-box;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--panel) 35%);pointer-events:none}
+#rollBar[hidden]{display:none}
+#rollBar button{pointer-events:auto;display:block;width:100%;min-height:50px;border:none;border-radius:9px;background:linear-gradient(180deg,var(--brass2),var(--brass));color:#1b1408;font-weight:700;font-size:17px;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+#status.toRoll{border-color:var(--brass2);color:var(--brass2);font-weight:700;pointer-events:none}
+@media (prefers-reduced-motion:reduce){body.toRoll::after{animation:none;opacity:.7}}
 #net{position:absolute;right:16px;bottom:16px;max-width:min(360px,calc(100% - 140px));background:rgba(10,24,31,.92);border:1px solid var(--brass);color:var(--brass2);border-radius:10px;padding:8px 12px;font-size:13px;display:none}
 #net.on{display:block}
 #net.bad{border-color:var(--bad);color:#f3a196}
@@ -392,6 +402,7 @@ textarea{font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
     <div id="log" aria-live="polite"></div>
   </aside>
 </div>
+<div id="rollBar" hidden><button>Your turn: roll the dice</button></div>
 <div id="award" aria-live="polite"></div>
 <div class="modalBg" id="modalBg"><div class="modal" id="modal"></div></div>
 
@@ -2851,6 +2862,33 @@ function sfxState() {
   return late;
 }
 
+// your turn, and the dice are still waiting for you
+const awaitingRoll = () => !!G && !!me() && G.cur === ME && G.phase === 'main' && !G.over && !G.preview && G.turnOpen && !G.busy && !G.rolled;
+// Phones that can vibrate buzz when it's your turn to roll, and again every minute (with the turn chime) until you do. iPhones don't let web
+// pages vibrate, and no browser does while the page is hidden or before it has been touched: there the glow has to do.
+const BUZZ = [180, 90, 180];
+let BUZZ_EVERY = 60000;
+let rollNudge = { key: '', timer: 0 };
+function buzz() {
+  const ua = navigator.userActivation;
+  if (HEADLESS || !navigator.vibrate || (ua && !ua.hasBeenActive)) return;
+  try { navigator.vibrate(BUZZ); } catch (e) { }
+}
+function nudgeToRoll(waiting) {
+  if (!waiting) { clearInterval(rollNudge.timer); rollNudge.timer = 0; return; }
+  const key = `${G.gid}:${G.turn}:${ME}`;
+  if (key !== rollNudge.key) { rollNudge.key = key; clearInterval(rollNudge.timer); rollNudge.timer = 0; buzz(); }   // once per turn, not again after a knight
+  if (!rollNudge.timer) rollNudge.timer = setInterval(() => { if (awaitingRoll()) { buzz(); SFX.play('turn'); } else nudgeToRoll(false); }, BUZZ_EVERY);
+}
+// on a phone the panel scrolls: while the Roll dice button is out of sight, another sits at the bottom of the panel
+function placeRollBar() {
+  const btn = awaitingRoll() && document.querySelector('#actions .act.ready'), bar = $('rollBar');
+  if (!btn) { bar.hidden = true; return; }
+  const r = btn.getBoundingClientRect(), side = $('side').getBoundingClientRect(), mid = (r.top + r.bottom) / 2;
+  bar.hidden = mid > side.top && mid < Math.min(side.bottom, innerHeight);
+  bar.style.left = side.left + 'px'; bar.style.width = side.width + 'px';
+}
+
 // =====================================================================  rendering
 const cv = () => $('board');
 let VIEW = { s: 50, ox: 0, oy: 0, dpr: 1 };
@@ -3314,13 +3352,17 @@ function render() {
     <div class="vp${vpBump(p, p.id === ME ? vp(p) : vp(p, false))}">${p.id === ME ? vp(p) : vp(p, false)}<small>OF ${winPts()}</small></div></div>`;
   }).join('');
   // whose turn / who we're waiting on
-  let st = '';
+  const canRoll = awaitingRoll();
+  let st = '', yours = false;
   if (!G.over && !G.preview) {
     const cp = P(G.cur);
     if (G.wait) st = esc(G.wait);
     else if (G.cur !== ME) st = `${nm(cp)} ${G.phase === 'setup' ? 'is placing' : 'is playing'}${cp.remote && cp.online === false && !cp.bot ? ' <span style="color:#f3a196">(disconnected, waiting)</span>' : ''}`;
+    else if (canRoll) { st = 'Your turn: roll the dice'; yours = true; }
   }
-  $('status').innerHTML = st; $('status').classList.toggle('on', !!st);
+  $('status').innerHTML = st; $('status').classList.toggle('on', !!st); $('status').classList.toggle('toRoll', yours);
+  document.body.classList.toggle('toRoll', canRoll); nudgeToRoll(canRoll);
+  document.title = canRoll ? 'Your turn! · Tidewater' : 'Tidewater';
   // the rules in play, always on screen
   const lim = handLimit();
   const wn = G.preview ? [] : watcherNames();
@@ -3344,9 +3386,9 @@ function render() {
   }
   const mine = me();
   // the dice roll when clicked on your turn, just like the Roll dice button
-  const canRoll = !!mine && G.cur === ME && G.phase === 'main' && !G.over && G.turnOpen && !G.busy && !G.rolled;
   $('dice').classList.toggle('ready', canRoll); $('dice').title = canRoll ? 'Click to roll' : '';
   if (!mine) {   // watching: nothing to do but look
+    placeRollBar();
     renderTray();
     $('actions').innerHTML = resultsBtn() + `<div class="watchNote"><b>You're watching.</b> Everyone's cards stay hidden until the game ends.</div>`;
     return;
@@ -3365,6 +3407,7 @@ function render() {
     (!G.sea ? '' : ex('ship', `Ship <small style="color:var(--dim)">${mine.shipsLeft}</small>`, can && canAfford(mine, COST.ship) && legalShips(mine).length, COST.ship) +
       ex('moveship', 'Move a ship', can && movableShips(mine).length, null, `<span style="font-size:12px;color:var(--dim)">${G.shipMoved ? 'Moved this turn' : 'Once a turn'}</span>`)) +
     `<button class="act" style="grid-column:span 2" onclick="H.trade()" ${can ? '' : 'disabled'}><span class="t">Trade</span><span class="c" style="font-size:12px;color:var(--dim)">Bank, ports and other players</span></button>`;
+  placeRollBar();
 }
 
 // =====================================================================  hand tray
@@ -3556,7 +3599,9 @@ function mouseInput(c) {
 // =====================================================================  boot
 function boot() {
   const c = cv();
-  addEventListener('resize', () => { resize(); renderTray(); });
+  addEventListener('resize', () => { resize(); renderTray(); placeRollBar(); });
+  $('side').addEventListener('scroll', placeRollBar, { passive: true });
+  $('rollBar').firstElementChild.onclick = () => H.roll();
   c.addEventListener('mousemove', e => { if (performance.now() - lastTouch < 800 || e.buttons & 1) return; const r = c.getBoundingClientRect(); const h = nearest(e.clientX - r.left, e.clientY - r.top); if (h !== hover) { hover = h; drawBoard(); } c.style.cursor = h !== null ? 'pointer' : 'default'; });
   c.addEventListener('click', e => { if (performance.now() - lastTouch < 800 || mouseDragged) return; const r = c.getBoundingClientRect(); const h = nearest(e.clientX - r.left, e.clientY - r.top); if (h !== null && pending) resolvePick(h); });
   touchInput(c); mouseInput(c);
