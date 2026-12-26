@@ -70,5 +70,4 @@ asks to stop because they are always waiting or always dying.
 
 ## Other ideas kept for later
 - A level builder on the Pi, with levels to share as text files.
-- A daily challenge: the same three levels for everyone, with one twist.
 - A kicksled race, and downhill now that there are skis.
