@@ -127,7 +127,7 @@ class GroundPound(unittest.TestCase):
 class Shells(unittest.TestCase):
     def test_holding_run_picks_a_shell_up_and_it_goes_where_he_goes(self):
         w, P, e = carrying()
-        self.assertIs(w.carry, e)
+        self.assertIs(w.P.carry, e)
         self.assertEqual(e.state, 'carried')
         run(w, 40, run=True, right=True)
         self.assertLess(abs(e.x - P.x), 16)
@@ -144,7 +144,7 @@ class Shells(unittest.TestCase):
     def test_letting_go_throws_it_ahead(self):
         w, P, e = carrying()
         w.step(inp())
-        self.assertIsNone(w.carry)
+        self.assertIsNone(w.P.carry)
         self.assertEqual(e.state, 'kicked')
         self.assertGreater(e.vx, 3)
         run(w, 20)
@@ -168,19 +168,19 @@ class Shells(unittest.TestCase):
         o = critter(P.x + 24, 13 * T - 14, 'hedgehog')
         w.enemies.append(o)
         run(w, 6, run=True)
-        self.assertEqual((o.state, e.state, w.carry, P.size), ('flip', 'flip', None, 1))
+        self.assertEqual((o.state, e.state, w.P.carry, P.size), ('flip', 'flip', None, 1))
 
     def test_a_snail_kept_too_long_wakes_and_nips(self):
         w, P, e = carrying()
         e.t = 1
         w.step(inp(run=True))
-        self.assertIsNone(w.carry)
+        self.assertIsNone(w.P.carry)
         self.assertEqual((e.state, P.size), ('walk', 0))
 
     def test_being_hurt_drops_it(self):
         w, P, e = carrying()
         w.hurt()
-        self.assertIsNone(w.carry)
+        self.assertIsNone(w.P.carry)
         self.assertEqual(e.state, 'shell')
 
     def test_it_never_ends_up_inside_a_wall(self):

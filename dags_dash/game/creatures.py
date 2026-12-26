@@ -97,7 +97,7 @@ class Creatures:
             P = self.P
             if self.state == 'play' and not P.climb and P.x + P.w > e.x + 1 and P.x < e.x + e.w - 1 and e.y - STEAM_H < P.y + P.h <= e.y + 2:
                 P.vy, P.on, P.pound = max(P.vy - 1.4, STEAM_LIFT), False, 0
-                self.riding = None
+                self.P.riding = None
                 self.left_ground()
 
     @staticmethod
@@ -187,6 +187,6 @@ class Creatures:
         self.P.on = False
         self.P.pound = 0
         self.P.squash = 0.2
-        self.riding = None
+        self.P.riding = None
         self.left_ground()
         self.sfx('spring')

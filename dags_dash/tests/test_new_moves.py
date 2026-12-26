@@ -19,7 +19,7 @@ def air(w, x, y, size=0, form=''):
         w.set_size(size)
     P = w.P
     P.x, P.y, P.on, P.vx, P.vy = x, y, False, 0.0, 0.0
-    w.coyote = 0
+    w.P.coyote = 0
     return P
 
 

@@ -91,7 +91,7 @@ class Church(unittest.TestCase):
         w.P.x, w.P.on = col * T + 2, True
         w.P.y = (w.door_row(col) + 1) * T - w.P.h
         w.enemies, w.hazards, w.teachers = [], [], []
-        w.up_was = False
+        w.P.up_was = False
         knock(w)
         run(w, 60)
         return int((w.P.x + w.P.w / 2) // T)

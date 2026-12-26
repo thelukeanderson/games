@@ -159,7 +159,7 @@ class Surprises:
         self.mount = s
         self.P.pound = self.P.charge = self.P.spin = 0
         self.P.glide = False
-        self.riding = None
+        self.P.riding = None
         s.actors[0].left = False
 
     def do_ride(self, s, inp):
@@ -330,7 +330,7 @@ class Surprises:
         self.drop_shell()
         self.held = s
         self.P.pound = self.P.charge = 0
-        self.riding = None
+        self.P.riding = None
 
     def do_launch(self, s, inp):
         a, P = s.actors[0], self.P

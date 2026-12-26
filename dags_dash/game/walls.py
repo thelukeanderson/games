@@ -96,7 +96,7 @@ class Walls:
             if wall.up:
                 if p.y + p.h - wall.y <= STEP and p.vy >= 0:
                     p.y, p.vy, p.on = wall.y - p.h, 0, True
-                    self.riding = wall
+                    self.P.riding = wall
                     continue
             else:
                 foot = wall.y + wall.h

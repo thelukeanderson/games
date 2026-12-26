@@ -275,7 +275,7 @@ class Keg(unittest.TestCase):
         self.w.pick_up(self.e)
         for _ in range(classics.FUSE + 2):
             self.w.step(inp(run=True))
-        self.assertEqual((P.size, self.w.carry, self.e.dead), (0, None, True))
+        self.assertEqual((P.size, self.w.P.carry, self.e.dead), (0, None, True))
 
     def test_one_sets_off_the_next(self):
         self.light()

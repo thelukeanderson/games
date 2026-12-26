@@ -47,7 +47,7 @@ class ThinIce(unittest.TestCase):
     def test_riding_a_platform_over_it_cracks_nothing(self):
         w = with_floor(range(5, 9), '~')
         stand(w, 6)
-        w.riding = Body(0, 0, 48, 8, dx=0, dy=0)
+        w.P.riding = Body(0, 0, 48, 8, dx=0, dy=0)
         w.update_thin_ice()
         self.assertEqual(w.cracks, {})
 

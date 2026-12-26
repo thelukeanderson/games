@@ -25,7 +25,7 @@ class Doors:
 
     def try_door(self, p, inp):
         """A fresh press of Up by a door. True if Dag is on his way through one."""
-        pressed, self.up_was = inp.up and not self.up_was, inp.up
+        pressed, self.P.up_was = inp.up and not self.P.up_was, inp.up
         at = self.door_here(p) if pressed else None
         if not at:
             return False
@@ -49,7 +49,7 @@ class Doors:
         ghost = self.place_shade(side, max(1, ty - 2))
         ghost.active = True
         self.enemies.append(ghost)
-        self.jump_buffer = 0
+        self.P.jump_buffer = 0
         self.sfx('crackle')
         self.sfx('swoop')
         self.events.append(('banner', 'NOBODY HOME!'))
@@ -62,5 +62,5 @@ class Doors:
         p.vy = 0
         p.on = True
         p.inv = max(p.inv, 45)          # a moment to see where he is
-        self.riding = None
-        self.coyote = self.jump_buffer = 0
+        self.P.riding = None
+        self.P.coyote = self.P.jump_buffer = 0

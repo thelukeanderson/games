@@ -55,7 +55,7 @@ class Classics:
     # ---------- music blocks ----------
     def land_on_music(self, p, inp):
         """The first notes of In the Hall of the Mountain King, one for each bounce."""
-        if not p.on or self.riding:
+        if not p.on or self.P.riding:
             return
         tx, ty = int((p.x + p.w / 2) // T), int((p.y + p.h + 1) // T)
         if not (0 <= ty < len(self.rows) and 0 <= tx < self.L.len) or self.rows[ty][tx] != '$':
@@ -220,8 +220,8 @@ class Classics:
         if e.dead:
             return
         e.dead = True
-        if self.carry is e:
-            self.carry = None
+        if self.P.carry is e:
+            self.P.carry = None
         x, y = e.x + e.w / 2, e.y + e.h / 2
         self.sfx('boom')
         self.feel('smash')

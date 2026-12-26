@@ -13,7 +13,7 @@ def ride(w, pl):
     P.y = pl.y - P.h
     P.vy = 0
     P.on = True
-    w.riding = pl
+    w.P.riding = pl
     return P
 
 
@@ -84,7 +84,7 @@ class BalanceLift(unittest.TestCase):
         ride(w, a)
         run(w, 20)
         stand(w, 3)
-        w.riding = None
+        w.P.riding = None
         run(w, 120)
         self.assertEqual(a.v, 0.0)
 

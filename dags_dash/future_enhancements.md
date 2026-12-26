@@ -2,7 +2,8 @@
 
 ## Two-player co-op: Dag and his sister
 
-**Status:** an idea, worked out but not built. Nothing in the game depends on it.
+**Status:** step 1 is built: what belongs to a player is kept on the player, and a dozen recorded
+runs (`tests/test_same_play.py`) prove that one-player play stays the same. The rest is not built.
 
 A friend picks up a second controller and joins as Dag's sister, **Dagny**, on the same screen.
 
@@ -29,9 +30,9 @@ A friend picks up a second controller and joins as Dag's sister, **Dagny**, on t
 
 ### What has to change
 1. **One player becomes a list.** `World.P` is read in nearly every rule. Add `World.players`, keep
-   `P` as "the player being updated", and run `update_player` once for each. Move what belongs to a
-   player but lives on the world (`carry`, `combo`, `coyote`, `jump_buffer`, `riding`, `down_was`,
-   `star_chain`) onto the player.
+   `P` as "the player being updated", and run `update_player` once for each. What belongs to a
+   player already lives on the player, except `mount` and `held` (a surprise that has Dag on its
+   back or in its hand), which go with the surprises.
 2. **Who is meant.** Every use of `P` by enemies, giants and hazards is one of three things:
    "anyone touching me" (loop), "my target" (the nearest), or "the one who did this" (pass it in).
    There are well over a hundred, so this is the real work. Do it one file at a time, with the
@@ -47,7 +48,7 @@ A friend picks up a second controller and joins as Dag's sister, **Dagny**, on t
 ### Steps
 | Step | What | Size |
 |---|---|---|
-| 1 | Player state moved onto the player, with no change in play | Medium |
+| 1 | Player state moved onto the player, with no change in play (**done**) | Medium |
 | 2 | `players` list; enemies and hazards | Large |
 | 3 | Controllers and joining | Small |
 | 4 | Camera, snow globes, dying | Medium |

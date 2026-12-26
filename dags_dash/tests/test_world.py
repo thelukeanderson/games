@@ -131,7 +131,7 @@ class Movement(unittest.TestCase):
         P = stand(w, 6)
         P.y -= 20
         P.vy, P.on = 2, False
-        w.coyote = 5                      # he had only just stepped off a ledge
+        w.P.coyote = 5                      # he had only just stepped off a ledge
         w.enemies = [critter(P.x, P.y + P.h - 4)]
         w.step(inp())
         self.assertLess(P.vy, 0, 'bounced')
@@ -735,10 +735,10 @@ class Mechanics(unittest.TestCase):
         P.x, P.y, P.vy = pl.x + 10, pl.y - P.h - 0.5, 1
         P.on = False
         w.step(inp())
-        self.assertIs(w.riding, pl)
+        self.assertIs(w.P.riding, pl)
         offset = P.x - pl.x
         run(w, 60)
-        self.assertIs(w.riding, pl)
+        self.assertIs(w.P.riding, pl)
         self.assertAlmostEqual(P.x - pl.x, offset, delta=0.5)
         self.assertAlmostEqual(P.y + P.h, pl.y, delta=0.01)
 

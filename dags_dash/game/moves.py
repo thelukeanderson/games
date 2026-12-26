@@ -83,7 +83,7 @@ class Moves:
     def wall_side(self, p):
         """Which side Dag touches a wall he can slide down: 1, -1 or 0. Ice gives no grip, and nor do
         the edges of the map, or the wall that shuts behind him at a giant's."""
-        if p.on or p.climb or p.pound or p.goat or self.carry:
+        if p.on or p.climb or p.pound or p.goat or self.P.carry:
             return 0
         if any(self.solid_at(int(x // T), int((p.y + p.h + 10) // T)) for x in (p.x, p.x + p.w - 0.01)):
             return 0                    # nearly down: a press now is a jump off the ground
@@ -113,7 +113,7 @@ class Moves:
             p.vy = min(p.vy, WALL_SINK)
             if self.frame % 6 == 0:
                 self.parts.append(Body(p.x + p.w / 2 + side * 6, p.y + p.h - 3, 0, 0, k='dust', vx=-side * 0.2, vy=-0.2, t=14))
-        if inp.jump_pressed and side != p.last_wall and not self.coyote:
+        if inp.jump_pressed and side != p.last_wall and not self.P.coyote:
             p.vx, p.vy = -side * WALL_JUMP[0], WALL_JUMP[1]
             p.face, p.last_wall, p.wall, p.wall_lock = -side, side, 0, WALL_LOCK
             self.left_ground()
@@ -153,7 +153,7 @@ class Moves:
         if p.on:
             p.air_charge = False
         if not p.charge:
-            if p.form != 'horns' or p.goat or not inp.run_pressed or p.charge_rest or p.crouch or self.carry or p.air_charge:
+            if p.form != 'horns' or p.goat or not inp.run_pressed or p.charge_rest or p.crouch or self.P.carry or p.air_charge:
                 return False
             p.charge, p.air_charge = CHARGE_TIME, not p.on
             self.sfx('ram')
@@ -236,7 +236,7 @@ class Moves:
             return
         if -1 <= p.y + p.h - top <= 7:
             p.y, p.vy, p.on = top - p.h, 0, True
-            self.combo = 0
+            self.P.combo = 0
             if self.frame % 4 == 0:
                 self.parts.append(Body(p.x + p.w / 2 - p.face * 4, top - 1, 0, 0, k='splash', vx=-p.face * 0.5, vy=-0.9, t=16))
 

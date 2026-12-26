@@ -100,7 +100,7 @@ class Riding(unittest.TestCase):
         w.step(inp(run=True, run_pressed=True))
         self.assertEqual(w.P.charge, 0)
         w.P.y -= 60
-        w.P.on = w.down_was = False
+        w.P.on = w.P.down_was = False
         w.step(inp(down=True))
         self.assertEqual(w.P.pound, 0)
 

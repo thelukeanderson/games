@@ -193,7 +193,7 @@ class Hatches(unittest.TestCase):
         stand(w, 10, 1)
         w.step(inp(down=True, run=True))
         self.assertEqual(w.trans, 'down')
-        self.assertEqual((w.carry, e.state), (None, 'shell'))
+        self.assertEqual((w.P.carry, e.state), (None, 'shell'))
         through(w)
         self.assertEqual((w.area, w.P.crouch, w.P.h), ('room', False, 21))
 
@@ -303,7 +303,7 @@ class Pounding(unittest.TestCase):
         P = self.drop(w, 10 * T + 12, 40)
         w.take_events()
         run(w, 40, down=True)
-        self.assertIsNotNone(w.riding)
+        self.assertIsNotNone(w.P.riding)
         self.assertFalse(P.pound)
         self.assertNotIn('break', sounds(w))
 
@@ -316,7 +316,7 @@ class Shells(unittest.TestCase):
         w.pick_up(e)
         e.state = 'flip'
         w.step(inp(run=True))
-        self.assertIsNone(w.carry)
+        self.assertIsNone(w.P.carry)
 
     def test_stepping_into_water_he_lets_go(self):
         w = world(flat_level(water=11, shore=0))
@@ -325,7 +325,7 @@ class Shells(unittest.TestCase):
         P.y = 12 * T
         w.pick_up(e)
         w.update_carry(inp(run=True))
-        self.assertIsNone(w.carry)
+        self.assertIsNone(w.P.carry)
         self.assertEqual(e.state, 'shell')
 
     def test_one_just_set_down_is_not_kicked_straight_away(self):
@@ -354,9 +354,9 @@ class Shells(unittest.TestCase):
         P = stand(w, 10)
         e = add(w, P.x, 'snail', state='kicked', lobbed=True, vy=2.0)
         w.touch_enemy(e, inp())
-        self.assertIsNone(w.carry, 'only with run held')
+        self.assertIsNone(w.P.carry, 'only with run held')
         w.touch_enemy(e, inp(run=True))
-        self.assertIs(w.carry, e)
+        self.assertIs(w.P.carry, e)
 
     def test_it_wakes_up_by_itself(self):
         w = world()

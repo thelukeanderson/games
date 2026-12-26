@@ -155,8 +155,6 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         self.fireworks = 0      # bursts still to go off over the hut
         self.warping = False    # going down a troll tunnel
         self.sky = bool(level.room and level.room.sky)
-        self.combo = 0
-        self.star_chain = 0     # enemies knocked out by this Selbu star, for the points
         self.bumps = {}
         self.multi = {}
         self.cracks = {}        # thin ice that has been stood on: (column, row) -> frames
@@ -182,7 +180,6 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
             self.run['size'] = 1    # starting again at the checkpoint, Dag has his strength back
         self.P = self.new_player(sx, self.run['size'])
         self.gate = False
-        self.carry = None       # the shell Dag is carrying
         self.way = -1 if level.backwards else 1     # which way the flag is
         self.cam = max(0.0, self.P.x - ((W - self.P.w) / 2 - self.LOOK * self.way))
         self.cam = min(self.cam, max(0.0, level.len * T - W))
@@ -197,10 +194,8 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         self.trans = None       # going through a hatch or door: down, dark, light or up
         self.trans_t = 0
         self.hatch_y = 0
-        self.up_was = False     # and Up (a door needs a fresh press as well)
         self.stepped_out = False    # he came by a door, not a hatch
         self.door_to = None     # the column of the door he is on his way out of
-        self.down_was = False   # Down was held last frame (a ground pound needs a fresh press)
         self.switch_t = 0       # frames left of a troll switch's spell
         self.bolt_x = 0.0       # where lightning is about to strike (while bolt_t is above 0)
         self.bolt_t = 0
@@ -228,11 +223,8 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         if self.boss and easy:      # one stomp less
             self.boss.hp_max -= 2
             self.boss.hp = self.boss.hp_max
-        self.riding = None
         self.mount = self.held = None   # the surprise that has Dag on its back, or in its hand
         self.surprise = self.place_surprise(level)
-        self.coyote = 0
-        self.jump_buffer = 0
         self.look = self.LOOK * self.way    # how far ahead the camera looks: + right, - left
         self.cp_raise = 1.0 if from_checkpoint else 0.0     # how far up the checkpoint pennant is
 
@@ -376,7 +368,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         """Up (d = 1) off the top of a tower's floor, or down (-1) off the bottom of one."""
         P = self.P
         self.storeys[self.storey] = self.save_area()
-        shell = self.carry
+        shell = self.P.carry
         if shell:
             self.enemies.remove(shell)
         self.storey += d
@@ -386,7 +378,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         if shell:
             shell.y += H * d
             self.enemies.append(shell)
-        self.snowballs, self.parts, self.riding = [], [], None
+        self.snowballs, self.parts, self.P.riding = [], [], None
         self.end_switch()
         self.sfx('swoop')
 
@@ -407,7 +399,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         self.area = 'room' if self.area == 'main' else 'main'
         self.snowballs = []
         self.parts = []
-        self.riding = None
+        self.P.riding = None
         self.left_ground()
         P = self.P
         P.vx = P.vy = 0
@@ -615,7 +607,12 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         return Body(tx * T + 2, 13 * T - h, 12, h, face=1, size=size, inv=0, anim=0.0, skid=False, freeze=0,
                     hidden=False, star=0, crouch=False, climb=False, unclimb=0, pound=0, squash=0.0, tilt=0.0,
                     form=form, glide=False, charge=0, charge_rest=0, air_charge=False, wall=0, last_wall=0, wall_lock=0,
-                    tuck=False, spin=0, spun=0, goat=False, bite=0, hopped=False)
+                    tuck=False, spin=0, spun=0, goat=False, bite=0, hopped=False,
+                    carry=None,         # the shell he is carrying
+                    riding=None,        # what he is standing on, if it moves
+                    combo=0, star_chain=0,      # enemies stomped without landing, and knocked out by this Selbu star
+                    coyote=0, jump_buffer=0,    # frames a late jump, and an early one, still count for
+                    down_was=False, up_was=False)       # held last frame (a pound and a door need a fresh press)
 
     def sfx(self, name):
         self.events.append(('sfx', name))
@@ -840,7 +837,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
     def update_thin_ice(self):
         """Thin ice under Dag cracks while he stands on it, and then breaks."""
         P = self.P
-        if not P.on or self.riding:
+        if not P.on or self.P.riding:
             return
         ty = int((P.y + P.h + 1) // T)
         if not 0 <= ty < ROWS:
@@ -927,7 +924,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
     def left_ground(self):
         """Dag was thrown into the air (a bounce, a spring): no late jump from the ground he
         was on before, and no remembered press."""
-        self.coyote = self.jump_buffer = 0
+        self.P.coyote = self.P.jump_buffer = 0
 
     def bounce(self, inp, x=None, y=None):
         """Dag bounces off something he stomped; each stomp before he lands is worth more."""
@@ -936,8 +933,8 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         self.feel('stomp')
         self.burst(self.P.x + self.P.w / 2, self.P.y + self.P.h)
         self.left_ground()
-        self.award(STOMP_POINTS, self.combo, x, y)
-        self.combo += 1
+        self.award(STOMP_POINTS, self.P.combo, x, y)
+        self.P.combo += 1
 
     # ---------- the outer realms' tricks ----------
     def surface(self):
@@ -1040,8 +1037,8 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         mx = 2.7 if run else 1.6
         slip = p.on and self.on_ice(p)
         acc = (0.04 if slip else 0.11 if run else 0.08) if p.on else 0.07
-        down_pressed = inp.down and not self.down_was
-        self.down_was = inp.down
+        down_pressed = inp.down and not p.down_was
+        p.down_was = inp.down
         if self.try_hatch(p, inp) or self.try_pipe(p, inp) or self.try_door(p, inp):
             return
         if self.update_climb(p, inp):
@@ -1096,7 +1093,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                 at_surface = p.y + p.h / 2 - self.surface() < 10
                 p.vy = SURFACE_HOP if at_surface else STROKE
                 p.on = False
-                self.riding = None
+                p.riding = None
                 self.sfx('jump' if at_surface else 'stroke')
             elif p.vy < STROKE:
                 p.vy += 0.3                     # the water slows a fast rise (a spring, a hop)
@@ -1106,19 +1103,19 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                                        vx=0.0, t=70 + self.rand.randrange(30)))
         else:
             if p.on:
-                self.coyote = COYOTE
-            elif self.coyote > 0:
-                self.coyote -= 1
+                p.coyote = COYOTE
+            elif p.coyote > 0:
+                p.coyote -= 1
             if inp.jump_pressed:
-                self.jump_buffer = JUMP_BUFFER
-            elif self.jump_buffer > 0:
-                self.jump_buffer -= 1
-            if self.jump_buffer and (p.on or self.coyote):
+                p.jump_buffer = JUMP_BUFFER
+            elif p.jump_buffer > 0:
+                p.jump_buffer -= 1
+            if p.jump_buffer and (p.on or p.coyote):
                 p.vy = -(5.4 + min(abs(p.vx), 3.2) * 0.25)
                 p.slope = 0
                 p.on = False
-                self.coyote = self.jump_buffer = 0
-                self.riding = None
+                p.coyote = p.jump_buffer = 0
+                p.riding = None
                 p.squash = 0.2
                 self.sfx('jump')
             g = self.L.gravity * (0.8 if p.form == 'mouse' else 1)
@@ -1133,9 +1130,9 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
             self.snowballs.append(ball)
             self.sfx('snowball')
         # ride a moving platform
-        if self.riding:
-            p.x += self.riding.dx
-            p.y += self.riding.dy
+        if p.riding:
+            p.x += p.riding.dx
+            p.y += p.riding.dy
         old_vx = p.vx
         p.vx += self.gust() + self.belt(p) + self.pull + (self.L.current if wet else 0)
         p.x += p.vx
@@ -1182,7 +1179,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                 self.sfx('swoop')
             self.update_spin(p, inp, p.on and not was_on)
         if p.on:
-            self.combo = 0
+            p.combo = 0
             if not was_on and fall > 2:
                 p.squash = -min(0.24, fall * 0.045)
             if not wet:
@@ -1225,7 +1222,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
             if self.frame % 4 == 0:
                 self.parts.append(Body(p.x + self.rand.random() * p.w, p.y + self.rand.random() * p.h, 0, 0, k='sparkle', t=14))
             if p.star == 0:
-                self.star_chain = 0
+                self.P.star_chain = 0
         if (p.charge or abs(p.vx) > 4.3) and self.frame % 2 == 0:
             self.parts.append(Body(p.x - p.face * 6, p.y + 2 + self.rand.random() * p.h, 0, 0, k='streak', vx=p.vx * 0.5, t=10))
         p.anim += abs(p.vx) * 0.12
@@ -1273,7 +1270,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                 return False            # (too close to the ground is just an early crouch)
             p.pound = POUND_HANG
             self.left_ground()
-            self.riding = None
+            self.P.riding = None
             self.sfx('swoop')
         p.vx, p.skid = 0.0, False
         if p.pound > 1:
@@ -1298,7 +1295,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         self.land_on_switches(p, bottom)
         if p.on:
             p.pound = 0
-            self.combo = 0
+            self.P.combo = 0
             self.pound_landed(p, hits, ty)
         self.player_tail(p)
         return True
@@ -1330,7 +1327,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
     def pick_up(self, e):
         e.state, e.t, e.lobbed = 'carried', SHELL_TIME, False
         e.vx = e.vy = 0.0
-        self.carry = e
+        self.P.carry = e
         self.hold_shell(e)
         self.sfx('pat')
 
@@ -1346,18 +1343,18 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
 
     def drop_shell(self, grace=20):
         """Let go of the shell where it is, without throwing it."""
-        e, self.carry = self.carry, None
+        e, self.P.carry = self.P.carry, None
         if e and e.state == 'carried':
             e.state, e.t, e.grace = 'shell', SHELL_TIME, grace
 
     def update_carry(self, inp):
         """The shell in Dag's hands goes where he goes. Letting go of B throws it (with Up held,
         straight up; with Down held, it is set down)."""
-        e, P = self.carry, self.P
+        e, P = self.P.carry, self.P
         if not e:
             return
         if e.dead or e.state != 'carried':
-            self.carry = None
+            self.P.carry = None
             return
         if self.trans or P.climb or self.in_water(P) or self.state != 'play':
             self.drop_shell()
@@ -1365,7 +1362,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         e.t -= 1
         if e.t <= 0:
             # it woke up in his hands: it nips him and walks off
-            self.carry = None
+            self.P.carry = None
             e.state, e.grace, e.vx = 'walk', 0, 0.5 * P.face * self.pace
             self.hurt()
             return
@@ -1377,7 +1374,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                     return
                 self.flip_kill(o)
                 self.flip_kill(e, 0)
-                self.carry = None
+                self.P.carry = None
                 return
         if inp.run:
             return
@@ -1385,7 +1382,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
             self.hold_shell(e, gap=1)
             self.drop_shell()
             return
-        self.carry = None
+        self.P.carry = None
         e.state, e.chain, e.grace = 'kicked', 0, 14
         if inp.up:
             self.hold_shell(e, gap=1)       # clear of him, so it can land at his feet
@@ -1423,7 +1420,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         n, self.run['reserve'] = self.run['reserve'], 0
         P = self.P
         if n == 3:
-            P.star, self.star_chain = STAR_TIME, 0
+            P.star, self.P.star_chain = STAR_TIME, 0
         elif n > 3:
             self.set_form(RESERVE[n])
         else:
@@ -1442,7 +1439,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                 p.vy = -3.0
                 p.on = False
                 p.pound = 0
-                self.riding = None
+                self.P.riding = None
                 self.left_ground()
                 self.switch_t = SWITCH_TIME
                 self.swap_bricks()
@@ -1505,7 +1502,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                 p.crouch = False
                 self.set_height(21)
         self.left_ground()
-        self.riding = None
+        self.P.riding = None
         if inp.left:
             p.face = -1
         elif inp.right:
@@ -1579,14 +1576,14 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                 p.y = s.y - p.h
                 p.vy = -8.2 if inp.jump else -7.0
                 p.on = False
-                self.riding = None
+                self.P.riding = None
                 self.left_ground()
                 s.t = 14
                 self.sfx('spring')
                 return
 
     def land_on_platforms(self, p, bottom_before):
-        self.riding = None
+        self.P.riding = None
         if p.vy < 0:
             return
         for pl in self.platforms:
@@ -1596,7 +1593,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                 p.y = pl.y - p.h
                 p.vy = 0
                 p.on = True
-                self.riding = pl
+                self.P.riding = pl
                 return
 
     PLANK_BACK = 240    # frames before a fallen plank comes back
@@ -1631,7 +1628,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         """A plank that drops soon after Dag lands on it, and later comes back."""
         pl.dx = pl.dy = 0.0
         if pl.state == 'still':
-            if self.riding is pl:
+            if self.P.riding is pl:
                 pl.state, pl.t = 'shake', 18
                 self.sfx('creak')
         elif pl.state == 'shake':
@@ -1656,7 +1653,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         b = a.mate
         a.dx = b.dx = 0.0
         if a.state == 'rope':
-            load = (1 if self.riding is a else 0) - (1 if self.riding is b else 0)
+            load = (1 if self.P.riding is a else 0) - (1 if self.P.riding is b else 0)
             if load:
                 a.v = max(-1.5, min(1.5, a.v + 0.06 * load))
             else:
@@ -1922,14 +1919,14 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         if P.star > 0:
             # nothing stands up to a Selbu star
             self.flip_kill(e, 0)
-            self.award(STOMP_POINTS, self.star_chain, e.x, e.y)
-            self.star_chain += 1
+            self.award(STOMP_POINTS, self.P.star_chain, e.x, e.y)
+            self.P.star_chain += 1
             return
         if (P.charge or (self.L.skis and abs(P.vx) >= SKI_BASH) or (self.L.cart and e.type not in ('hedgehog', 'urchin'))) \
                 and e.type != 'jelly' and self.hittable(e):
             self.flip_kill(e, 0)
-            self.award(STOMP_POINTS, self.combo, e.x, e.y)
-            self.combo += 1
+            self.award(STOMP_POINTS, self.P.combo, e.x, e.y)
+            self.P.combo += 1
             self.feel('stomp')
             return
         if e.type == 'jelly' or self.in_water(P):
@@ -1940,8 +1937,8 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         if stomp and P.pound and e.type not in ('fox', 'sheep', 'calf', 'eel', 'shade', 'garm'):
             # a ground pound goes straight through, spikes and all
             self.flip_kill(e, 0)
-            self.award(STOMP_POINTS, self.combo, e.x, e.y)
-            self.combo += 1
+            self.award(STOMP_POINTS, self.P.combo, e.x, e.y)
+            self.P.combo += 1
             return
         if e.type == 'salmon':
             if stomp:
@@ -1995,7 +1992,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         elif e.state == 'shell':
             if e.grace > 0:
                 return                  # just set down
-            if inp.run and not stomp and not self.carry and not P.climb and not P.goat:
+            if inp.run and not stomp and not self.P.carry and not P.climb and not P.goat:
                 self.pick_up(e)
                 return
             e.state = 'kicked'
@@ -2017,7 +2014,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                 self.bounce(inp)
                 self.sfx('stomp')
             elif getattr(e, 'lobbed', False):
-                if inp.run and not self.carry and e.vy > 0:
+                if inp.run and not self.P.carry and e.vy > 0:
                     self.pick_up(e)         # thrown straight up, and caught again
             elif e.grace <= 0:
                 self.hurt()
@@ -2085,7 +2082,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                 self.add_score(1000, it.x, it.y)
                 if it.type == 'star':
                     P.star = STAR_TIME
-                    self.star_chain = 0
+                    self.P.star_chain = 0
                 elif it.type in ('cloak', 'horns'):
                     if P.size:
                         self.store(self.worn(), it.x, it.y)

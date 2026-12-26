@@ -198,9 +198,9 @@ class Bosses(unittest.TestCase):
         b = w.boss
         b.state, b.t = 'dazed', 100
         drop_on_boss(w)
-        w.coyote = 5                      # he had only just left the ground
+        w.P.coyote = 5                      # he had only just left the ground
         w.step(inp())
-        self.assertEqual(w.coyote, 0)
+        self.assertEqual(w.P.coyote, 0)
 
     def test_dag_shoved_against_the_end_wall_stays_on_the_map_and_can_jump(self):
         # a crash seen in play: pushed past the arena's end, his head hit the wall beyond the map

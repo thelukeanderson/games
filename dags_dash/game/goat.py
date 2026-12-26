@@ -70,7 +70,7 @@ class Goats:
 
     def can_mount(self, g):
         P = self.P
-        return not (P.goat or g.rest or P.on or self.carry or self.mount or self.held or P.climb) and P.form != 'mouse' \
+        return not (P.goat or g.rest or P.on or self.P.carry or self.mount or self.held or P.climb) and P.form != 'mouse' \
             and P.vy > 0 and P.overlaps(g) and P.y + P.h - g.y < 11
 
     def get_on(self, g):
@@ -122,11 +122,11 @@ class Goats:
             p.hopped = False
         if inp.jump_pressed and inp.down:
             self.get_off()
-            p.vy, p.on, self.riding = HOP_OFF, False, None
+            p.vy, p.on, self.P.riding = HOP_OFF, False, None
             self.left_ground()
             self.sfx('jump')
             return True
-        if inp.jump_pressed and not (wet or p.on or self.coyote or p.hopped):
+        if inp.jump_pressed and not (wet or p.on or self.P.coyote or p.hopped):
             foot = int((p.y + p.h + 10) // T)
             if p.vy < 0 or not any(self.solid_at(int(x // T), foot) for x in (p.x, p.x + p.w - 0.01)):
                 p.hopped = True

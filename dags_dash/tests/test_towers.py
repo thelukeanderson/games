@@ -83,7 +83,7 @@ class Climbing(unittest.TestCase):
         P.x, P.y, P.vy, P.on = 15 * T, -P.h - 3, -3.0, False
         shell = w.enemies[0].__class__(P.x, P.y, 14, 14, type='snail', state='carried', vx=0.0, vy=0.0, active=True, t=0, grace=0, chain=0)
         w.enemies.append(shell)
-        w.carry = shell
+        w.P.carry = shell
         w.step(inp(run=True))
         self.assertIn(shell, w.enemies)
         self.assertEqual(len(w.enemies), 2)
