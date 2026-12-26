@@ -8,7 +8,7 @@ Everything is decided by the seed, so the same search gives the same run.
 import heapq
 import random
 
-from . import dagsdash as D
+from . import checks, dagsdash as D
 from .dagsdash import DOWN, JUMP, LEFT, RIGHT, RUN, T, UP
 from game import levelcheck
 
@@ -83,7 +83,9 @@ class Field:
                     d += abs(P.x + P.w / 2 - x * T - T / 2) / D.RUN_SPEED + (y - ty) * 2
                     if best is None or d < best:
                         best = d
-        return NOWHERE if best is None else best
+        if best is None:            # no way known: towards the nearest place that has one, all the same
+            return NOWHERE + min((abs(P.x - x * T) / D.RUN_SPEED for x in self.columns), default=0)
+        return best
 
 
     def knows(self, w):
@@ -187,12 +189,14 @@ def unroll(chain):
 
 
 class Found:
-    def __init__(self, w, spans, tried, ok, name, best_x):
-        self.w, self.spans, self.tried, self.ok, self.name, self.best_x = w, spans, tried, ok, name, best_x
+    """How a search ended: the world and the buttons at the goal, or (not ok) at the nearest it came."""
+
+    def __init__(self, w, spans, tried, ok, name, far=0.0):
+        self.w, self.spans, self.tried, self.ok, self.name, self.far = w, spans, tried, ok, name, far
 
 
-def seek(w, errand, spans=(), budget=6000, check=None, chunk=CHUNK, greed=GREED):
-    """The buttons that get one errand done from here. check(w) sees every moment tried."""
+def seek(w, errand, spans=(), budget=6000, chunk=CHUNK, greed=GREED, mishaps=None):
+    """The buttons that get one errand done from here. What breaks the game goes in mishaps, and the search goes on."""
     way = RIGHT if w.way > 0 else LEFT
     back = LEFT if w.way > 0 else RIGHT
     masks = [way | RUN, way | RUN | JUMP, way, way | JUMP, 0, JUMP, back | RUN, back | RUN | JUMP, *errand.extra]
@@ -200,49 +204,54 @@ def seek(w, errand, spans=(), budget=6000, check=None, chunk=CHUNK, greed=GREED)
     was = spans[-1][0] if spans else 0
     n = 0
     heap = [(greed * errand.far(w), n, w, was, None)]      # the last is a chain: (hold, its parent)
-    seen, tried, best_x = {moment(w)}, 0, w.P.x
+    seen, tried = {moment(w)}, 0
+    nearest = ((errand.far(w), -w.P.x * w.way), w, None)      # (where no way is known, further on is nearer)
     while heap and tried < budget:
         _, _, v, was, chain = heapq.heappop(heap)
         if errand.done(v):
-            return Found(v, list(spans) + unroll(chain), tried, True, errand.name, v.P.x)
+            return Found(v, list(spans) + unroll(chain), tried, True, errand.name)
         for mask in masks:
             u = D.twin(v)
             hold = holds(u, was, mask, chunk)
-            last, held, over = was, [], False
-            for m, frames in hold:
-                n_held = 0
-                while n_held < frames and not over:
-                    D.step(u, m, last)
-                    last, n_held = m, n_held + 1
-                    over = errand.done(u) or not D.alive(u) or bool(u.result)
-                held.append([m, n_held])
-            hold = [h for h in held if h[1]]        # what was really held, so that a replay is the same run
-            wait = 0
-            while u.trans and not errand.done(u) and not u.result and D.alive(u) and wait < 200:
-                D.step(u, 0, last)          # on the way through a door: nothing to decide
-                last, wait = 0, wait + 1
-            if wait:
-                hold = hold + [[0, wait]]
+            last, held, over = was, [], False       # held: what was really held, so that a replay is the same run
             tried += 1
-            if check:
-                check(u)
+            try:
+                for m, frames in hold:
+                    held.append([m, 0])
+                    while held[-1][1] < frames and not over:
+                        held[-1][1] += 1
+                        D.step(u, m, last)
+                        last = m
+                        over = errand.done(u) or not D.alive(u) or bool(u.result)
+                held.append([0, 0])
+                while u.trans and not errand.done(u) and not u.result and D.alive(u) and held[-1][1] < 200:
+                    held[-1][1] += 1
+                    D.step(u, 0, last)      # on the way through a door: nothing to decide
+                    last = 0
+            except Exception as e:
+                if mishaps is not None:
+                    mishaps.append(checks.mishap(e, u, list(spans) + unroll(chain) + held))
+                continue
+            hold = [h for h in held if h[1]]
             if not D.alive(u) or u.result and not errand.done(u):
                 continue
             key = moment(u)
             if key in seen and not errand.done(u):
                 continue
             seen.add(key)
-            if (u.P.x - best_x) * w.way > 0:
-                best_x = u.P.x
             if errand.done(u) and not errand.race:
-                return Found(u, list(spans) + unroll((hold, chain)), tried, True, errand.name, u.P.x)
+                return Found(u, list(spans) + unroll((hold, chain)), tried, True, errand.name)
+            far = 0 if errand.done(u) else errand.far(u)
+            if (far, -u.P.x * u.way) < nearest[0]:
+                nearest = ((far, -u.P.x * u.way), u, (hold, chain))
             n += 1
             g = u.frame - begun + HURT * (len(u.hits) - hurt0)
-            heapq.heappush(heap, (g + greed * (0 if errand.done(u) else errand.far(u)), n, u, last, (hold, chain)))
-    return Found(w, list(spans), tried, False, errand.name, best_x)
+            heapq.heappush(heap, (g + greed * far, n, u, last, (hold, chain)))
+    (far, _), u, chain = nearest
+    return Found(u, list(spans) + unroll(chain), tried, False, errand.name, far)
 
 
-def fight(w, spans=(), seed=0, beam=36, longest=60 * 150, check=None):
+def fight(w, spans=(), seed=0, beam=36, longest=60 * 150, mishaps=None):
     """A giant: many tries side by side, and the best of them go on."""
     r = random.Random(f'{w.L.id}/fight/{seed}')
     front = [(w, None, spans[-1][0] if spans else 0)]
@@ -255,44 +264,54 @@ def fight(w, spans=(), seed=0, beam=36, longest=60 * 150, check=None):
                 for _ in range(2):
                     mask = r.choice((0, LEFT, RIGHT, LEFT, RIGHT)) | RUN * (r.random() < .6) | JUMP * (r.random() < .5)
                     hold.append([mask, r.randrange(6, 18)])
-                for h in hold:
-                    for i in range(h[1]):
-                        if D.finished(u):
-                            h[1] = i
-                            break
-                        D.step(u, h[0], last)
-                        last = h[0]
                 tried += 1
-                if check:
-                    check(u)
+                held = []
+                try:
+                    for m, frames in hold:
+                        held.append([m, 0])
+                        while held[-1][1] < frames and not D.finished(u):
+                            held[-1][1] += 1
+                            D.step(u, m, last)
+                            last = m
+                except Exception as e:
+                    if mishaps is not None:
+                        mishaps.append(checks.mishap(e, u, list(spans) + unroll(chain) + held))
+                    continue
+                hold = [h for h in held if h[1]]
                 if D.finished(u):
-                    return Found(u, list(spans) + unroll((hold, chain)), tried, True, 'giant', u.P.x)
+                    return Found(u, list(spans) + unroll((hold, chain)), tried, True, 'giant')
                 if D.alive(u):
                     b = u.boss
                     near = abs(u.P.x + u.P.w / 2 - b.x - b.w / 2)
                     score = -b.hp * 1000 - len(u.hits) * 700 - (near if b.stompable() else 0) - (0 if b.state != 'wait' else 2000 - u.P.x)
                     after.append((score + r.random() * 60, tried, u, (hold, chain), last))
         after.sort(key=lambda a: (-a[0], a[1]))
-        front = [(u, chain, last) for _, _, u, chain, last in after[:beam]]
-    return Found(w, list(spans), tried, False, 'giant', w.P.x)
+        front = [(u, chain, last) for _, _, u, chain, last in after[:beam]] or front
+        if not after:
+            break
+    u, chain, _ = front[0]
+    return Found(u, list(spans) + unroll(chain), tried, False, 'giant', u.boss.hp)
 
 
-def solve(L, what='flag', budget=6000, check=None, **start):
-    """Play a whole level. Returns (the last Found, [(errand, frame it was done, ok)])."""
+def solve(L, what='flag', budget=6000, mishaps=None, **start):
+    """Play a whole level. Returns (the last Found, [(errand, frame it was done, ok)]). Every errand is in the
+    list, also those it never got as far as."""
     w = D.start(L, **start)
     L = w.L
     if L.boss:
-        got = fight(w, check=check)
+        got = fight(w, mishaps=mishaps)
         return got, [('giant', got.w.frame, got.ok)]
     log, spans = [], []
-    for errand in tour(L, what):
-        got = seek(w, errand, spans, budget, check)
+    todo = tour(L, what)
+    for i, errand in enumerate(todo):
+        got = seek(w, errand, spans, budget, mishaps=mishaps)
         for chunk, greed, share in AGAIN:
             if not got.ok:
-                got = seek(w, errand, spans, budget * share, check, chunk, greed)
+                more = seek(w, errand, spans, budget * share, chunk, greed, mishaps)
+                got = more if more.ok or more.far < got.far else got
         log.append((errand.name, got.w.frame, got.ok))
         if got.ok:
             w, spans = got.w, got.spans
         elif errand.name[:6] != 'mitten':
-            return got, log
+            return got, log + [(e.name, got.w.frame, False) for e in todo[i + 1:]]
     return got, log

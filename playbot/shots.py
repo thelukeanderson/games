@@ -27,10 +27,13 @@ def strip(world, spans, path, at, hers=None, gaps=(150, 90, 40, 0)):
             s = pygame.Surface((D.W * SCALE, D.H * SCALE))
             r.draw_world(s, w)
             out.append(s)
-    if hers:
-        run_pair(world, frames(spans), frames(hers), each)
-    else:
-        D.play(world, spans, each)
+    try:
+        if hers:
+            run_pair(world, frames(spans), frames(hers), each)
+        else:
+            D.play(world, spans, each)
+    except Exception:
+        pass            # what is being shown may well be a crash: the moments before it are the picture
     if not out:
         return False
     w, h = out[0].get_size()

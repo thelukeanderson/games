@@ -8,7 +8,7 @@ import hashlib
 import re
 
 NEAR = 6                # columns apart that are still the same comment
-SETTLED = re.compile(r'\b(leave( it)? as( it)? is|won.?t fix|not a problem|by design)\b', re.I)
+SETTLED = re.compile(r'\W*(leave( it)? as( it)? is|won.?t fix|not a problem|by design)\b', re.I)     # how a decision begins
 MARK = re.compile(r'<!-- playbot (.*?) -->')
 ASK = '**Decision:**'
 HOW = f"""{ASK} is ours to fill in: *do it*, *not now* or *leave as is*, and why if you like. The bot never changes what we
@@ -16,40 +16,74 @@ write there, and does not raise a *leave as is* again. Everything else in a comm
 
 
 class Comment:
-    def __init__(self, id, kind, level, column, weight, body, decision=''):
+    def __init__(self, id, kind, level, column, weight, body, decision='', sig=''):
         self.id, self.kind, self.level, self.column = id, kind, level, column
         self.weight, self.body, self.decision = weight, body, decision
+        self.sig = sig
 
     @property
     def settled(self):
-        return bool(SETTLED.search(self.decision))
+        return bool(SETTLED.match(self.decision))
 
     def text(self):
-        mark = f'<!-- playbot id={self.id} kind={self.kind} level={self.level} column={self.column} weight={self.weight} -->'
+        mark = f'<!-- playbot id={self.id} kind={self.kind} level={self.level} column={self.column} weight={self.weight}' + (f' sig={self.sig}' if self.sig else '') + ' -->'
         return f'### {self.body.strip()}\n{mark}\n\n{ASK}{(" " + self.decision) if self.decision else ""}\n'
 
 
-def number(kind, level, column):
-    return 'DD-' + hashlib.sha1(f'{kind}/{level}/{column}'.encode()).hexdigest()[:4]
+def number(kind, level, column, sig=''):
+    return 'DD-' + hashlib.sha1((f'{kind}/{level}/{column}' + (f'/{sig}' if sig else '')).encode()).hexdigest()[:4]
+
+
+OURS = '## Our notes'
+SECTIONS = ('The latest run', 'Comments', 'Not seen any more', 'Settled')
 
 
 def read(text):
-    """The comments already in a file."""
+    """The comments already in a file. A heading of ours under a comment belongs to its decision."""
     out = []
-    for part in re.split(r'^### ', text, flags=re.M)[1:]:
-        part = re.split(r'^## ', part, flags=re.M)[0]
-        m = MARK.search(part)
-        if not m:
-            continue            # somebody's own heading: kept by write()
-        f = dict(p.split('=', 1) for p in m[1].split())
-        after = part[m.end():]
-        decision = after.split(ASK, 1)[1].strip() if ASK in after else ''
-        out.append(Comment(f['id'], f['kind'], f['level'], int(f['column']), int(f['weight']), part[:m.start()], decision))
+    for section in re.split(r'^## ', text.split('\n' + OURS)[0], flags=re.M)[1:]:
+        if section.split('\n')[0].strip() not in SECTIONS:
+            continue                    # a section of ours: see notes_of
+        first = True
+        for part in re.split(r'^### ', section, flags=re.M)[1:]:
+            m = MARK.search(part)
+            if not m:
+                if not first:
+                    out[-1].decision += '\n\n### ' + part.strip()
+                continue
+            first = False
+            f = dict(p.split('=', 1) for p in m[1].split())
+            after = part[m.end():]
+            decision = (after.split(ASK, 1)[1] if ASK in after else after).strip()
+            out.append(Comment(f['id'], f['kind'], f['level'], int(f['column']), int(f['weight']), part[:m.start()], decision, f.get('sig', '')))
     return out
 
 
-def same(c, f):
-    return c.kind == f['kind'] and c.level == f['level'] and abs(c.column - f['column']) <= NEAR
+def notes_of(text):
+    """What we wrote ourselves: under Our notes, in sections of our own, or above the first comment of one."""
+    before, _, notes = text.partition('\n' + OURS)
+    out = [notes.strip()]
+    for section in re.split(r'^## ', before, flags=re.M)[1:]:
+        if section.split('\n')[0].strip() not in SECTIONS:
+            out.append('## ' + section.strip())
+            continue
+        for part in re.split(r'^### ', section, flags=re.M)[1:]:
+            if MARK.search(part):
+                break
+            out.append('### ' + part.strip())
+    return '\n\n'.join(n for n in out if n)
+
+
+def pairs(old, findings):
+    """{finding's place in the list: the comment it already has}: the nearest go together first."""
+    near = sorted((abs(c.column - f['column']), i, k) for i, f in enumerate(findings) for k, c in enumerate(old)
+                  if (c.kind, c.level, c.sig) == (f['kind'], f['level'], f.get('sig', '')) and abs(c.column - f['column']) <= NEAR)
+    out, taken = {}, set()
+    for _, i, k in near:
+        if i not in out and k not in taken:
+            out[i] = old[k]
+            taken.add(k)
+    return out
 
 
 def describe(f, id, commit):
@@ -68,16 +102,17 @@ GONE = '- **Not seen in the latest run**'
 def merge(old, findings, commit, covered):
     """Old comments and new findings, together. covered(comment) says if this run would have seen it."""
     old, out, used = list(old), [], set()
-    for f in findings:
-        c = next((c for c in old if c.id not in used and same(c, f)), None)
-        id = c.id if c else number(f['kind'], f['level'], f['column'])
+    known = pairs(old, findings)
+    for i, f in enumerate(findings):
+        c = known.get(i)
+        id = c.id if c else number(f['kind'], f['level'], f['column'], f.get('sig', ''))
         while not c and any(o.id == id for o in old + out):
             id += 'x'
         used.add(id)
         if c and c.settled:
             out.append(c)
         else:
-            out.append(Comment(id, f['kind'], f['level'], f['column'], f['weight'], describe(f, id, commit), c.decision if c else ''))
+            out.append(Comment(id, f['kind'], f['level'], f['column'], f['weight'], describe(f, id, commit), c.decision if c else '', f.get('sig', '')))
     for c in old:
         if c.id in used:
             continue
@@ -98,9 +133,4 @@ def write(comments, head, notes=''):
                       block('Comments', live, 'Nothing to say.'),
                       block('Not seen any more', gone, 'None.'),
                       block('Settled', [c for c in comments if c.settled], 'None yet.'),
-                      '## Our notes\n\n' + (notes.strip() or 'Anything written under this heading is kept.') + '\n'])
-
-
-def notes_of(text):
-    m = re.search(r'^## Our notes\n(.*)', text, flags=re.M | re.S)
-    return m[1].strip() if m else ''
+                      OURS + '\n\n' + (notes.strip() or 'Anything written under this heading is kept.') + '\n'])

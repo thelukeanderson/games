@@ -5,10 +5,9 @@ It has a data folder of its own. What it looks for: crashes, and screens there i
 import os
 import random
 import shutil
-import traceback
 from collections import Counter
 
-from . import dagsdash as D
+from . import checks, dagsdash as D
 
 KEYS = ('RIGHT', 'RIGHT', 'RIGHT', 'LEFT', 'UP', 'DOWN', 'z', 'z', 'z', 'x', 'RETURN', 'ESCAPE', 'SPACE', 'w', 'a', 's', 'd', 'LSHIFT')
 ROUND = 60 * 120        # frames before the monkey starts again from the title
@@ -31,20 +30,19 @@ def open_game():
     return Game(settings.load(), 1, False)
 
 
-def new_round(g, r):
-    """At the title, with a save that is some way into the journey in the second slot."""
+def new_round(r):
+    """A new game (options changed in the last round must not count in this one), at the title, with a save that is some way into the journey in the second slot."""
     from game import campaign, saves, scenes
     fresh()
+    g = open_game()
     s = saves.new_slot(easy=r.random() < .3)
     n = r.randrange(0, len(campaign.LEVELS))
     s['cleared'] = list(campaign.LEVELS[:n])
     s['mittens'] = {lid: [0, 1, 2] for lid in s['cleared'] if lid not in campaign.RUNS and lid not in campaign.GIANTS}
     s['lives'], s['round'], s['at'] = r.randrange(1, 9), r.choice((1, 1, 2)), r.choice(s['cleared'] or ['1-1'])
     saves.save(1, saves.tidy(s))
-    g.scenes, g.slot, g.slot_i, g.running, g.friend_kit = [], None, None, True, (0, '')
-    g.controls.friend = None
-    g.controls.release_all()
     g.push(scenes.TitleScene(g))
+    return g
 
 
 def key(g, name, down):
@@ -54,22 +52,21 @@ def key(g, name, down):
 
 def play(seed=0, length=60 * 240, draw_every=15):
     """Rounds of `length` frames in all, a new one whenever the monkey quits or something breaks.
-    Returns (mishaps [(kind, text, screen, seed, round, frame)], Counter of screens seen, frames)."""
-    g = open_game()
+    Returns (mishaps [(kind, text, signature, screen, seed, round, frame)], Counter of screens seen, frames)."""
     out, seen, total, n = [], Counter(), 0, 0
     while total < length:
-        trouble, frames = one_round(g, seed, n, min(ROUND, length - total), draw_every, seen)
+        trouble, frames = one_round(seed, n, min(ROUND, length - total), draw_every, seen)
         if trouble:
             out.append(trouble)
         total, n = total + max(frames, 1), n + 1
     return out, seen, total
 
 
-def one_round(g, seed, n, length, draw_every, seen):
+def one_round(seed, n, length=ROUND, draw_every=15, seen=None):
     """(what went wrong or None, frames played). The same seed and round press the same keys."""
     import pygame
     r = random.Random(f'monkey/{seed}/{n}')
-    new_round(g, r)
+    g, seen = new_round(r), Counter() if seen is None else seen
     down, here, since = {}, None, 0
     for f in range(length):
         try:
@@ -89,13 +86,12 @@ def one_round(g, seed, n, length, draw_every, seen):
                 g.draw()
                 pygame.event.clear()
         except Exception as e:
-            at = traceback.extract_tb(e.__traceback__)[-1]
             name = type(g.scene).__name__ if g.scenes else here
-            return ('crash', f'{type(e).__name__}: {e} ({at.filename.split("/")[-1]}:{at.lineno}, in {at.name})', name, seed, n, f), f + 1
+            return ('crash', *checks.crash(e), name, seed, n, f), f + 1
         name = type(g.scene).__name__
         seen[name] += 1
         if name != here:
             here, since = name, f
         elif f - since > STUCK and not hasattr(g.scene, 'world'):
-            return ('stuck', f'{STUCK // 60} seconds of random keys did not get off this screen', name, seed, n, f), f + 1
+            return ('stuck', f'{STUCK // 60} seconds of random keys did not get off this screen', '', name, seed, n, f), f + 1
     return None, length

@@ -9,10 +9,10 @@ Played commit 955d980: 1-1, 1-2, 1-3, 1-4, 1-S, 1-B. Random play: 438 minutes on
 
 | Level | Fastest clear | Mittens (small) | Careless players harmed |
 |---|---|---|---|
-| 1-1 | 20 s | 3 of 3 | 25% |
-| 1-2 | 21 s | 3 of 3 | 46% |
-| 1-3 | 22 s | 3 of 3 | 48% |
-| 1-4 | 27 s | 2 of 3 | 58% |
+| 1-1 | 20 s | 3 of 3 | 26% |
+| 1-2 | 21 s | 3 of 3 | 47% |
+| 1-3 | 22 s | 3 of 3 | 49% |
+| 1-4 | 27 s | 2 of 3 | 59% |
 | 1-S | 19 s | 3 of 3 | 54% |
 | 1-B | 9 s | - | 34% |
 
@@ -20,16 +20,16 @@ Played commit 955d980: 1-1, 1-2, 1-3, 1-4, 1-S, 1-B. Random play: 438 minutes on
 
 ## Comments
 
-### DD-9c21: A spot that catches people out, at column 123
+### DD-ec37: A spot that catches people out, at column 38
 
 - **Type:** possibly too hard
-- **Where:** 1-4, column 123
+- **Where:** 1-3, column 38
 - **Who:** the careless player, small
-- **What happened:** 96% of the careless players who came by were stopped here, mostly by an enemy or hazard. The expert passes unhurt.
+- **What happened:** 85% of the careless players who came by were stopped here, mostly by falling. The pictures show one of them.
 - **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
 - **Last seen in:** 955d980
-- **See it:** [pictures](evidence/DD-9c21.png), [buttons](evidence/DD-9c21.json)
-<!-- playbot id=DD-9c21 kind=hot level=1-4 column=123 weight=68 -->
+- **See it:** [pictures](evidence/DD-ec37.png), [buttons](evidence/DD-ec37.json)
+<!-- playbot id=DD-ec37 kind=hot level=1-3 column=38 weight=64 -->
 
 **Decision:**
 
@@ -38,37 +38,11 @@ Played commit 955d980: 1-1, 1-2, 1-3, 1-4, 1-S, 1-B. Random play: 438 minutes on
 - **Type:** possibly too hard
 - **Where:** 1-S, column 110
 - **Who:** the careless player, small
-- **What happened:** 93% of the careless players who came by were stopped here, mostly by an enemy or hazard. The expert passes unhurt.
+- **What happened:** 83% of the careless players who came by were stopped here, mostly by an enemy or hazard. The pictures show one of them.
 - **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
 - **Last seen in:** 955d980
 - **See it:** [pictures](evidence/DD-6954.png), [buttons](evidence/DD-6954.json)
-<!-- playbot id=DD-6954 kind=hot level=1-S column=110 weight=67 -->
-
-**Decision:**
-
-### DD-ec37: A spot that catches people out, at column 38
-
-- **Type:** possibly too hard
-- **Where:** 1-3, column 38
-- **Who:** the careless player, small
-- **What happened:** 83% of the careless players who came by were stopped here, mostly by falling. The expert passes unhurt.
-- **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
-- **Last seen in:** 955d980
-- **See it:** [pictures](evidence/DD-ec37.png), [buttons](evidence/DD-ec37.json)
-<!-- playbot id=DD-ec37 kind=hot level=1-3 column=38 weight=63 -->
-
-**Decision:**
-
-### DD-78cb: A spot that catches people out, at column 50
-
-- **Type:** possibly too hard
-- **Where:** 1-2, column 50
-- **Who:** the careless player, small
-- **What happened:** 77% of the careless players who came by were stopped here, mostly by falling. The expert passes unhurt.
-- **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
-- **Last seen in:** 955d980
-- **See it:** [pictures](evidence/DD-78cb.png), [buttons](evidence/DD-78cb.json)
-<!-- playbot id=DD-78cb kind=hot level=1-2 column=50 weight=61 -->
+<!-- playbot id=DD-6954 kind=hot level=1-S column=110 weight=63 -->
 
 **Decision:**
 
@@ -77,24 +51,11 @@ Played commit 955d980: 1-1, 1-2, 1-3, 1-4, 1-S, 1-B. Random play: 438 minutes on
 - **Type:** possibly too hard
 - **Where:** 1-4, column 104
 - **Who:** the careless player, small
-- **What happened:** 74% of the careless players who came by were stopped here, mostly by an enemy or hazard. The expert passes unhurt.
+- **What happened:** 78% of the careless players who came by were stopped here, mostly by an enemy or hazard. The pictures show one of them.
 - **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
 - **Last seen in:** 955d980
 - **See it:** [pictures](evidence/DD-f72f.png), [buttons](evidence/DD-f72f.json)
-<!-- playbot id=DD-f72f kind=hot level=1-4 column=104 weight=60 -->
-
-**Decision:**
-
-### DD-761f: A spot that catches people out, at column 230
-
-- **Type:** possibly too hard
-- **Where:** 1-4, column 230
-- **Who:** the careless player, small
-- **What happened:** 75% of the careless players who came by were stopped here, mostly by an enemy or hazard. The expert passes unhurt.
-- **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
-- **Last seen in:** 955d980
-- **See it:** [pictures](evidence/DD-761f.png), [buttons](evidence/DD-761f.json)
-<!-- playbot id=DD-761f kind=hot level=1-4 column=230 weight=60 -->
+<!-- playbot id=DD-f72f kind=hot level=1-4 column=104 weight=61 -->
 
 **Decision:**
 
@@ -103,11 +64,24 @@ Played commit 955d980: 1-1, 1-2, 1-3, 1-4, 1-S, 1-B. Random play: 438 minutes on
 - **Type:** possibly too hard
 - **Where:** 1-S, column 142
 - **Who:** the careless player, small
-- **What happened:** 75% of the careless players who came by were stopped here, mostly by falling. The expert passes unhurt.
+- **What happened:** 75% of the careless players who came by were stopped here, mostly by falling. The pictures show one of them.
 - **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
 - **Last seen in:** 955d980
 - **See it:** [pictures](evidence/DD-12f1.png), [buttons](evidence/DD-12f1.json)
 <!-- playbot id=DD-12f1 kind=hot level=1-S column=142 weight=60 -->
+
+**Decision:**
+
+### DD-9c21: A spot that catches people out, at column 123
+
+- **Type:** possibly too hard
+- **Where:** 1-4, column 123
+- **Who:** the careless player, small
+- **What happened:** 71% of the careless players who came by were stopped here, mostly by an enemy or hazard. The pictures show one of them.
+- **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
+- **Last seen in:** 955d980
+- **See it:** [pictures](evidence/DD-9c21.png), [buttons](evidence/DD-9c21.json)
+<!-- playbot id=DD-9c21 kind=hot level=1-4 column=123 weight=59 -->
 
 **Decision:**
 
@@ -116,11 +90,24 @@ Played commit 955d980: 1-1, 1-2, 1-3, 1-4, 1-S, 1-B. Random play: 438 minutes on
 - **Type:** possibly too hard
 - **Where:** 1-3, column 78
 - **Who:** the careless player, small
-- **What happened:** 68% of the careless players who came by were stopped here, mostly by an enemy or hazard. The expert passes unhurt.
+- **What happened:** 71% of the careless players who came by were stopped here, mostly by an enemy or hazard. The pictures show one of them.
 - **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
 - **Last seen in:** 955d980
 - **See it:** [pictures](evidence/DD-7a30.png), [buttons](evidence/DD-7a30.json)
-<!-- playbot id=DD-7a30 kind=hot level=1-3 column=78 weight=57 -->
+<!-- playbot id=DD-7a30 kind=hot level=1-3 column=78 weight=58 -->
+
+**Decision:**
+
+### DD-bf9d: A spot that catches people out, at column 97
+
+- **Type:** possibly too hard
+- **Where:** 1-S, column 97
+- **Who:** the careless player, small
+- **What happened:** 67% of the careless players who came by were stopped here, mostly by an enemy or hazard. The pictures show one of them.
+- **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
+- **Last seen in:** 955d980
+- **See it:** [pictures](evidence/DD-bf9d.png), [buttons](evidence/DD-bf9d.json)
+<!-- playbot id=DD-bf9d kind=hot level=1-S column=97 weight=57 -->
 
 **Decision:**
 
@@ -129,11 +116,37 @@ Played commit 955d980: 1-1, 1-2, 1-3, 1-4, 1-S, 1-B. Random play: 438 minutes on
 - **Type:** possibly too hard
 - **Where:** 1-2, column 71
 - **Who:** the careless player, small
-- **What happened:** 61% of the careless players who came by were stopped here, mostly by an enemy or hazard. The expert passes unhurt.
+- **What happened:** 66% of the careless players who came by were stopped here, mostly by an enemy or hazard. The pictures show one of them.
 - **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
 - **Last seen in:** 955d980
 - **See it:** [pictures](evidence/DD-7113.png), [buttons](evidence/DD-7113.json)
-<!-- playbot id=DD-7113 kind=hot level=1-2 column=71 weight=55 -->
+<!-- playbot id=DD-7113 kind=hot level=1-2 column=71 weight=56 -->
+
+**Decision:**
+
+### DD-78cb: A spot that catches people out, at column 50
+
+- **Type:** possibly too hard
+- **Where:** 1-2, column 50
+- **Who:** the careless player, small
+- **What happened:** 63% of the careless players who came by were stopped here, mostly by falling. The pictures show one of them.
+- **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
+- **Last seen in:** 955d980
+- **See it:** [pictures](evidence/DD-78cb.png), [buttons](evidence/DD-78cb.json)
+<!-- playbot id=DD-78cb kind=hot level=1-2 column=50 weight=55 -->
+
+**Decision:**
+
+### DD-b590: A spot that catches people out, at column 12
+
+- **Type:** possibly too hard
+- **Where:** 1-4, column 12
+- **Who:** the careless player, small
+- **What happened:** 62% of the careless players who came by were stopped here, mostly by an enemy or hazard. The pictures show one of them.
+- **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
+- **Last seen in:** 955d980
+- **See it:** [pictures](evidence/DD-b590.png), [buttons](evidence/DD-b590.json)
+<!-- playbot id=DD-b590 kind=hot level=1-4 column=12 weight=55 -->
 
 **Decision:**
 
@@ -142,24 +155,11 @@ Played commit 955d980: 1-1, 1-2, 1-3, 1-4, 1-S, 1-B. Random play: 438 minutes on
 - **Type:** possibly too hard
 - **Where:** 1-S, column 77
 - **Who:** the careless player, small
-- **What happened:** 63% of the careless players who came by were stopped here, mostly by falling. The expert passes unhurt.
+- **What happened:** 63% of the careless players who came by were stopped here, mostly by falling. The pictures show one of them.
 - **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
 - **Last seen in:** 955d980
 - **See it:** [pictures](evidence/DD-a961.png), [buttons](evidence/DD-a961.json)
 <!-- playbot id=DD-a961 kind=hot level=1-S column=77 weight=55 -->
-
-**Decision:**
-
-### DD-c670: A spot that catches people out, at column 77
-
-- **Type:** possibly too hard
-- **Where:** 1-4, column 77
-- **Who:** the careless player, small
-- **What happened:** 61% of the careless players who came by were stopped here, mostly by an enemy or hazard. The expert passes unhurt.
-- **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
-- **Last seen in:** 955d980
-- **See it:** [pictures](evidence/DD-c670.png), [buttons](evidence/DD-c670.json)
-<!-- playbot id=DD-c670 kind=hot level=1-4 column=77 weight=54 -->
 
 **Decision:**
 
@@ -175,12 +175,25 @@ Played commit 955d980: 1-1, 1-2, 1-3, 1-4, 1-S, 1-B. Random play: 438 minutes on
 
 **Decision:**
 
+### DD-9f91: Nothing much threatens Dag from column 134 to 193
+
+- **Type:** too easy
+- **Where:** 1-1, column 163
+- **Who:** the careless player, small
+- **What happened:** 59 columns (29% of the way) where about one careless player in ten, or fewer, comes to harm. It runs up to the flag.
+- **Suggestion:** A breather is good after a hard part. If it is longer than that, one or two enemies or a gap would keep it awake.
+- **Last seen in:** 955d980
+- **See it:** [pictures](evidence/DD-9f91.png), [buttons](evidence/DD-9f91.json)
+<!-- playbot id=DD-9f91 kind=quiet level=1-1 column=163 weight=49 -->
+
+**Decision:**
+
 ### DD-7a1b: 1-2 is a big step up from 1-1
 
 - **Type:** observation
 - **Where:** 1-2
 - **Who:** the careless player, small
-- **What happened:** A careless player comes to harm in 25% of the moments tried in 1-1, and in 46% in 1-2.
+- **What happened:** A careless player comes to harm in 26% of the moments tried in 1-1, and in 47% in 1-2.
 - **Suggestion:** Expected after a first level; a gentler step would need fewer threats early in the harder one.
 - **Last seen in:** 955d980
 <!-- playbot id=DD-7a1b kind=curve level=1-2 column=0 weight=45 -->

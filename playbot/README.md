@@ -11,7 +11,7 @@ We write what to do about each comment on its **Decision:** line; later runs kee
 
 ## Who plays
 - **The expert** (`expert.py`) looks ahead perfectly: what can be done, and how fast?
-- **The careless player** (`fuzz.py`) runs forward and jumps at random: where do people come to grief, and where is nothing going on?
+- **The careless player** (`fuzz.py`) runs forward and jumps at random, with four sets of dice: where do people come to grief, and where is nothing going on?
 - **Random buttons** (`fuzz.py`, `monkey.py`) for one player and for two, in the levels and through the real menus: crashes, dead ends, getting stuck in walls.
 - **Claude** looks at the pictures. Those comments are kept in `feedback/observations.json` and marked as opinions.
 

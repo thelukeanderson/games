@@ -2,10 +2,12 @@
 import hashlib
 import os
 import subprocess
+import tempfile
 import unittest
+from collections import Counter
 from unittest import mock
 
-from playbot import checks, dagsdash as D, expert, fuzz, monkey, sweep
+from playbot import checks, dagsdash as D, expert, fuzz, monkey, shots, sweep
 
 
 def level(width=60, rows=None, id='T-1', **settings):
@@ -38,7 +40,10 @@ class Expert(unittest.TestCase):
         self.assertTrue(expert.solve(ok)[0].ok)
         got, _ = expert.solve(too_wide, budget=400)
         self.assertFalse(got.ok)
-        self.assertLess(got.best_x / D.T, 34)
+        self.assertTrue(got.spans)
+        w = D.play(D.start(too_wide), got.spans)       # how it got to its furthest can be played again
+        self.assertEqual(D.column(w), D.column(got.w))
+        self.assertTrue(10 < D.column(w) <= 34 and not D.finished(w))
 
     def test_a_whole_tour_can_be_played_again_errand_after_errand(self):
         got, _ = expert.solve('1-1', 'mittens')
@@ -81,12 +86,24 @@ class Careless(unittest.TestCase):
     def test_a_wide_gap_is_a_hot_spot_where_it_is(self):
         L = level(80, rows={13: ground(80, (40, 45)), 14: ground(80, (40, 45))})
         spots = sweep.hot_spots(fuzz.danger(L, expert.solve(L)[0].spans, tries=24))
-        for col, _, why, _ in spots:
+        for col, _, why, *_ in spots:
             self.assertTrue(38 <= col <= 46 and why == 'fell', spots)
 
-    def test_everybody_hurt_in_one_place_is_a_hot_spot(self):
-        places = [('main', c, 1.0, {(20, 'hit'): 24}, c * 6) for c in range(6, 20, 4)]
-        self.assertEqual([(c, s, w) for c, s, w, _ in sweep.hot_spots(places)], [(20, 1.0, 'hit')])
+    def test_the_share_is_of_those_who_came_by_and_there_are_buttons_to_see_it(self):
+        def places(*ns):
+            return [fuzz.Place('main', c, c * 6, 96, {(at, 'hit'): n}, {(at, 'hit'): [[2, c]]}) for c, at, n in ns]
+        got = sweep.hot_spots(places((26, 40, 90), (32, 40, 90), (38, 40, 90)))
+        self.assertEqual([(c, round(share, 2), why, how) for c, share, why, _, how in got], [(40, .94, 'hit', [[2, 26]])])
+        # somebody who starts beyond the spot has not come by it
+        self.assertEqual(sweep.hot_spots(places((26, 40, 48), (32, 40, 48), (38, 40, 48), (41, 42, 96))), [])
+
+    def test_the_buttons_of_a_careless_player_end_in_harm(self):
+        run = expert.solve('1-4')[0].spans
+        found = sweep.hot_spots(fuzz.danger('1-4', fuzz.cut(run, 750), tries=96))
+        self.assertTrue(found)
+        for col, _, _, p, how in found:
+            w = D.play(D.start('1-4'), fuzz.cut(run, p.frame) + how)
+            self.assertTrue(w.hits and abs(w.hits[-1][2] - col) <= 2, (col, w.hits))
 
 
 class Chaos(unittest.TestCase):
@@ -99,7 +116,8 @@ class Chaos(unittest.TestCase):
 
     def test_a_pit_with_no_way_out_is_a_dead_end(self):
         L = level(rows={y: '.' * 8 + 'S' for y in range(2, 13)})
-        self.assertIn('dead-end', self.kinds(L, tries=6, length=200))
+        with mock.patch.object(fuzz, 'PATIENCE', ((300, 8, 4),)):
+            self.assertIn('dead-end', self.kinds(L, tries=3, length=200))
 
     def test_a_crash_in_the_rules_is_caught_with_the_buttons_that_did_it(self):
         def bump(w, *a, **k):
@@ -109,6 +127,33 @@ class Chaos(unittest.TestCase):
             found, _ = fuzz.chaos(L, (), tries=4)
             self.assertTrue(found and found[0].kind == 'crash' and 'bump' in found[0].text, found)
             with self.assertRaises(KeyError):
+                D.play(D.start(L), found[0].spans)
+
+    def test_a_crash_never_ends_the_search_or_the_report(self):
+        real = D.World.bump_tile
+
+        def bump(w, tx, *a, **k):
+            if tx > 14:
+                raise KeyError('oops')
+            return real(w, tx, *a, **k)
+        with mock.patch.object(D.World, 'bump_tile', bump):
+            L, broken = level(rows={9: '.' * 12 + 'B' * 12}), []
+            got, _ = expert.solve(L, mishaps=broken)
+            self.assertTrue(got.ok and broken)
+            fuzz.danger(L, got.spans, tries=6, mishaps=broken)
+            for m in (broken[0], broken[-1]):
+                self.assertEqual(m.sig.split(':')[1], 'bump')
+                with self.assertRaises(KeyError):
+                    D.play(D.start(L), m.spans)
+            self.assertTrue(shots.strip(D.start(L), broken[-1].spans, os.path.join(tempfile.mkdtemp(), 'x.png'), sum(n for _, n in broken[-1].spans)))
+
+    def test_a_crash_on_the_way_home_can_be_played_again(self):
+        L = level()
+        run = expert.solve(L)[0].spans
+        with mock.patch.object(D.World, 'walk_home', side_effect=ZeroDivisionError('home')), mock.patch.object(fuzz, 'anything', lambda r: [D.RIGHT | D.RUN | r.choice((0, D.JUMP)), 15]):
+            found, _ = fuzz.chaos(L, run, tries=2)
+            self.assertEqual({m.kind for m in found}, {'crash'})
+            with self.assertRaises(ZeroDivisionError):
                 D.play(D.start(L), found[0].spans)
 
     def test_the_checks_see_what_they_are_for(self):
@@ -134,7 +179,15 @@ class Monkey(unittest.TestCase):
         from game import scenes
         with mock.patch.object(scenes.SlotScene, 'update', side_effect=ZeroDivisionError('menu')):
             out, _, _ = monkey.play(1, 3000)
-        self.assertEqual({(k, s) for k, _, s, *_ in out}, {('crash', 'SlotScene')})
+        self.assertEqual({(k, s) for k, _, _, s, *_ in out}, {('crash', 'SlotScene')})
+
+    def test_a_round_goes_the_same_by_itself_as_after_others(self):
+        os.environ['DAGSDASH_DATA'] = os.path.join(os.environ['DAGSDASH_DATA'], 'playbot-monkey-test')
+        alone, after = Counter(), Counter()
+        n = monkey.one_round(3, 1, 1500, seen=alone)
+        monkey.one_round(3, 0, 1500)
+        self.assertEqual(monkey.one_round(3, 1, 1500, seen=after), n)
+        self.assertEqual(alone, after)
 
     def test_it_never_clears_away_anybody_elses_saves(self):
         with mock.patch('game.paths.data_dir', return_value='/home/somebody/dagsdash'), mock.patch('shutil.rmtree') as rm:

@@ -3,6 +3,7 @@
 Nothing in here (or anywhere in playbot) writes into dags_dash/. Saves go to a throwaway folder.
 """
 import copy
+import math
 import os
 import sys
 import tempfile
@@ -31,7 +32,7 @@ def start(L, checkpoint=False, guest=False, **run):
     w = World(L, dict({'lives': 3, 'gems': 0, 'score': 0, 'size': 0}, **run), checkpoint)
     w.teachers = []         # (Bestefar only talks)
     w.hits = []             # what hurt Dag: (frame, 'hurt' or 'died', column, area, why)
-    w.solo = not guest
+    w.begun = (L.id, dict(run, checkpoint=True) if checkpoint else run)     # to start it the same way again
     if guest:
         w.add_player()
     return w
@@ -69,7 +70,7 @@ def twin(w):
 
 
 def column(w):
-    return round(w.P.x / T)
+    return round(w.P.x / T) if math.isfinite(w.P.x) else 0
 
 
 def alive(w):

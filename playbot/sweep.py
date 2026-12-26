@@ -1,16 +1,18 @@
 """One run of the whole bot over some levels: play, look, and say what was found."""
 import os
-from collections import Counter, defaultdict
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 
-from . import dagsdash as D, expert, fuzz
+from . import checks, dagsdash as D, expert, fuzz
 from .feedback import NEAR
 
 KITS = {'small': {}, 'big': {'size': 1}, 'snowball': {'size': 2}, 'cloak': {'size': 2, 'form': 'cloak'}, 'horns': {'size': 2, 'form': 'horns'},
         'mouse': {'size': 0, 'form': 'mouse'}, 'goat': {'goat': True}}
-QUIET_SHARE, QUIET_COLUMNS = 0.1, 30        # careless tries that may still come to harm, and how long it must last
+QUIET_SHARE, QUIET_COLUMNS = 0.12, 30       # careless tries that may still come to harm, and how long it must last
 HOT_SHARE = 0.6         # of the careless tries that come near, how many must be hurt right there
-PASSING = 60            # tries that must have been through a place before it is judged
+PASSING = 200           # tries that must have been through a place before it is judged
+SEEDS, TRIES = 4, 24     # careless tries from each place: enough that another seed would say the same
+ENDS = {'secret': 'secret', 'tunnel': 'warp'}       # how a level should end; anything else is 'cleared'
 
 
 def errands(lid):
@@ -35,16 +37,30 @@ def solve(job):
     start = dict(KITS[kit])
     if what == 'checkpoint':
         start['checkpoint'] = True
-    got, log = expert.solve(lid, 'flag' if what == 'checkpoint' else what, **start)
-    end = D.see_out(D.twin(got.w)) if got.ok else None
-    return job, {'ok': got.ok, 'end': end, 'spans': got.spans, 'frames': got.w.frame, 'log': log, 'best': round(got.best_x / D.T), 'start': start}
+    broken = []
+    got, log = expert.solve(lid, 'flag' if what == 'checkpoint' else what, mishaps=broken, **start)
+    end, spans = None, got.spans
+    if got.ok:
+        w, spans = D.twin(got.w), spans + [[0, 3000]]
+        try:
+            end = D.see_out(w)
+        except Exception as e:
+            broken.append(checks.mishap(e, w, spans))
+    return job, {'ok': got.ok, 'end': end, 'spans': got.spans, 'to_the_end': spans, 'frames': got.w.frame, 'log': log, 'best': D.column(got.w),
+                 'start': start, 'mishaps': few(broken)}
+
+
+def few(mishaps, most=20):
+    """One of each: the search meets the same crash a thousand times."""
+    return list({(m.kind, m.sig, m.column): m for m in mishaps}.values())[:most]
 
 
 def look(job):
     """The careless and the chaotic, along a run the expert found."""
     what, lid, start, spans, seed, tries = job
     if what == 'danger':
-        return job, fuzz.danger(lid, spans, seed, tries, **start)
+        broken = []
+        return job, (fuzz.danger(lid, spans, seed, tries, broken, **start), few(broken))
     return job, fuzz.chaos(lid, spans, seed, tries, guest=what == 'two', **start)
 
 
@@ -68,22 +84,26 @@ def run(levels, workers=None, tries=25, monkey_minutes=16, say=print):
         apes = [pool.submit(monkeys, n, monkey_minutes * 3600 // 4) for n in range(4 if monkey_minutes else 0)]
         for (lid, what, kit), got in pool.map(solve, [(lid, *e) for lid in levels for e in errands(lid)]):
             s.solved[lid, what, kit] = got
+            s.mishaps += got['mishaps']
         say('the expert is done')
         jobs = []
         for lid in levels:
             for kit, start in KITS.items():
                 got = s.solved[lid, 'flag', kit]
                 if kit == 'small':
-                    jobs.append(('danger', lid, start, got['spans'], 0, 24))
+                    jobs += [('danger', lid, start, got['spans'], seed, TRIES) for seed in range(SEEDS)]
                 jobs.append(('one', lid, start, got['spans'], 0, tries))
                 if kit in ('small', 'big', 'snowball'):
                     jobs.append(('two', lid, start, got['spans'], 0, tries))
+        seen_by = {}
         for job, got in pool.map(look, jobs):
             if job[0] == 'danger':
-                s.danger[job[1]] = got
+                seen_by.setdefault(job[1], []).append(got[0])
+                s.mishaps += got[1]
             else:
                 s.mishaps += got[0]
                 s.frames += got[1]
+        s.danger = {lid: fuzz.pooled(runs) for lid, runs in seen_by.items()}
         say('the careless and the chaotic are done')
         for a in apes:
             out, seen, n = a.result()
@@ -110,8 +130,17 @@ def expert_says(s):
                 out.append(comment('no-way-' + what, 'bug', lid, g['best'], 100 if what == 'flag' else 80, f'No way found to {name}',
                                    f"The expert never got to {name}; the furthest it came was column {g['best']}.",
                                    'Try it by hand first: the bot may be missing a trick. If nobody can, the level needs a way.', 'the expert', replay=g))
-            elif g and g['ok'] and g['end'] is None:
-                out.append(comment('no-end', 'bug', lid, 0, 100, 'The level does not end after the goal', f'{name} was reached, but the level never finished.', 'Look at the end of the level.', 'the expert', replay=g))
+        wrong = [(what, k, g) for (at, what, k), g in s.solved.items() if at == lid and g['ok'] and g['end'] != ENDS.get(what, 'cleared') and not g['mishaps']]
+        if wrong:
+            what, _, g = wrong[0]
+            out.append(comment('no-end', 'bug', lid, 0, 100, 'The level does not end as it should after the goal',
+                               f"It ended as {g['end'] or 'nothing at all'}, not {ENDS.get(what, 'cleared')} ({', '.join(sorted({f'{a}, {b}' for a, b, _ in wrong}))}).",
+                               'Look at the end of the level.', 'the expert', replay=dict(g, spans=g['to_the_end'])))
+        tours = [got('mittens', k)['log'] for k in ('small', 'big') if got('mittens', k)]
+        for name in (n for n, *_ in (tours[0] if tours else ()) if n[:6] != 'mitten' and n != 'flag'):
+            if not any(ok for log in tours for n, _, ok in log if n == name):
+                out.append(comment('no-way-in', 'bug', lid, 0, 80, f'No way found: {name}', 'The bonus room or sky garden could not be got into or out of, so the mittens after it were not tried.',
+                                   'Try it by hand first: the bot may be missing a trick.', 'the expert, small and big', sig=name.replace(' ', '-')))
         cannot = [k for k, w in ways.items() if not w['ok']]
         if cannot and len(cannot) < len(ways):
             g = ways[cannot[0]]
@@ -137,10 +166,10 @@ def expert_says(s):
 def stretches(places):
     """[(first column, last column)] of the long parts where the careless come to no harm."""
     out, here = [], None
-    calm = [sum(p[2] for p in places[max(0, i - 1):i + 2]) / len(places[max(0, i - 1):i + 2]) for i in range(len(places))]
-    for (area, col, *_), share in zip(places + [('end', 0)], calm + [1]):
-        if area == 'main' and share <= QUIET_SHARE:
-            here = (min(here[0], col), max(here[1], col)) if here else (col, col)
+    calm = [average(places[max(0, i - 2):i + 3]) for i in range(len(places))] + [1]
+    for p, share in zip(places + [None], calm):
+        if p and p.area == 'main' and share <= QUIET_SHARE:
+            here = (min(here[0], p.column), max(here[1], p.column)) if here else (p.column, p.column)
         else:
             if here and here[1] - here[0] >= QUIET_COLUMNS:
                 out.append(here)
@@ -148,32 +177,47 @@ def stretches(places):
     return out
 
 
-def hot_spots(places):
-    """[(column, share hurt there of those who came by, why, frame)] where most careless players come to grief."""
-    hits, why = Counter(), defaultdict(Counter)
-    for area, _, _, where, _ in places:
-        if area == 'main':
-            for (col, cause), n in where.items():
-                hits[col] += n
-                why[col][cause] += n
+def hot_spots(places, way=1):
+    """[(column, share hurt there of those who came by, why, a Place to see it from, the buttons)] where most
+    careless players come to grief. way is -1 in a level that runs to the left."""
+    places = [p for p in places if p.area == 'main']
+    hits = Counter()
+    for p in places:
+        for (col, _), n in p.harmed.items():
+            hits[col] += n
     out = []
     while hits:
-        col = max(hits, key=lambda c: (sum(hits[c + d] for d in range(-2, 3)), -c))
-        near = [c for c in range(col - 2, col + 3) if hits[c]]
-        n = sum(hits[c] for c in near)
-        # whoever started a little before it came by, unless they were stopped before they got there
-        by = [p for p in places if p[0] == 'main' and 0 <= (col - p[1]) <= 16]
-        came = sum(24 for _ in by) - sum(k for p in by for (c, _), k in p[3].items() if c < col - 2)
-        if came >= PASSING and n / came >= HOT_SHARE:
-            cause = sum((why[c] for c in near), Counter()).most_common(1)[0][0]
-            out.append((col, min(1.0, n / came), cause, min(by, key=lambda p: abs(col - 6 - p[1]))[4]))
+        col = max(hits, key=lambda c: (sum(hits.get(c + d, 0) for d in range(-2, 3)), -c))
+        # those who started a little before it came by, unless they were stopped before they got there
+        by = [p for p in places if 0 <= (col - p.column) * way <= 16]
+        came = sum(p.tries - sum(n for (c, _), n in p.harmed.items() if (col - c) * way > 2) for p in by)
+        here = Counter()
+        for p in by:
+            here.update({at: n for at, n in p.harmed.items() if abs(at[0] - col) <= 2})
+        if came >= PASSING and sum(here.values()) / came >= HOT_SHARE:
+            why = Counter()
+            for (_, cause), n in here.items():
+                why[cause] += n
+            cause = why.most_common(1)[0][0]
+            # to show it: from as far back as anyone who was caught this way
+            p, at = next((p, at) for p in sorted(by, key=lambda p: (p.column - col) * way) for at in p.how if abs(at[0] - col) <= 2 and at[1] == cause)
+            out.append((col, sum(here.values()) / came, cause, p, p.how[at]))
         for c in range(col - NEAR, col + NEAR + 1):
             hits.pop(c, None)
     return out
 
 
 def average(places):
-    return sum(p[2] for p in places) / max(1, len(places))
+    return sum(p.share for p in places) / max(1, len(places))
+
+
+def before(lid):
+    """The level that comes before this one in its world, or None."""
+    for levels in D.WORLDS.values():
+        order = [n for n in levels if n[-1].isdigit()]
+        if lid in order[1:]:
+            return order[order.index(lid) - 1]
+    return None
 
 
 def careless_say(s):
@@ -182,16 +226,18 @@ def careless_say(s):
         L = D.level_mod.load(lid)
         goal, run = L.arena if L.boss else L.flag, s.solved[lid, 'flag', 'small']
         for a, b in stretches(places):
-            at = next(p[4] for p in places if p[1] >= a)
+            at = next(p.frame for p in places if p.column >= a)
             out.append(comment('quiet', 'too easy', lid, (a + b) // 2, min(60, 20 + (b - a) // 2), f'Nothing much threatens Dag from column {a} to {b}',
                                f'{b - a} columns ({100 * (b - a) // goal}% of the way) where about one careless player in ten, or fewer, comes to harm.' + (' It runs up to the flag.' if b > goal - 12 else ''),
                                'A breather is good after a hard part. If it is longer than that, one or two enemies or a gap would keep it awake.', 'the careless player, small', replay=run, frame=at + 60))
-        for col, share, cause, at in hot_spots(places):
+        for col, share, cause, p, how in hot_spots(places, -1 if L.backwards else 1):
             out.append(comment('hot', 'possibly too hard', lid, col, round(30 + 40 * share), f'A spot that catches people out, at column {col}',
-                               f"{100 * share:.0f}% of the careless players who came by were stopped here, mostly {'by falling' if cause == 'fell' else 'by an enemy or hazard'}. The expert passes unhurt.",
-                               'See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.', 'the careless player, small', replay=run, frame=at + 60))
-    order = [lid for lid in s.levels if lid in s.danger and lid[-1].isdigit()]
-    for a, b in zip(order, order[1:]):
+                               f"{100 * share:.0f}% of the careless players who came by were stopped here, mostly {'by falling' if cause == 'fell' else 'by an enemy or hazard'}. The pictures show one of them.",
+                               'See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.', 'the careless player, small',
+                               replay=dict(run, spans=fuzz.cut(run['spans'], p.frame) + how + [[0, 45]]), frame=p.frame + sum(n for _, n in how)))
+    for a, b in ((before(lid), lid) for lid in s.levels):
+        if not all(n in s.danger and s.solved[n, 'flag', 'small']['ok'] for n in (a, b)):
+            continue            # a level half seen can't be compared
         x, y = average(s.danger[a]), average(s.danger[b])
         if y > x + .2 or y < x - .12:
             up = y > x
@@ -204,20 +250,19 @@ def careless_say(s):
 def chaotic_say(s):
     out = []
     for m in s.mishaps:
-        same = next((c for c in out if c['kind'] == m.kind and c['level'] == m.level and abs(c['column'] - m.column) <= NEAR), None)
+        same = next((c for c in out if (c['kind'], c['level'], c['sig']) == (m.kind, m.level, m.sig) and abs(c['column'] - m.column) <= NEAR), None)
         if same:
             same['times'] += 1
             continue
-        two = m.hers is not None
         out.append(comment(m.kind, 'bug', m.level, m.column, 95 if m.kind in ('crash', 'dead-end', 'no-end') else 75, m.text[0].upper() + m.text[1:], '',
-                           'Replay it to see it happen.', 'random buttons, two players' if two else 'random buttons', area=m.area, times=1,
+                           'Replay it to see it happen.', 'any of the players' if m.hers is None else 'random buttons, two players', area=m.area, times=1, sig=m.sig,
                            replay={'start': m.start, 'spans': m.spans, 'hers': m.hers}, frame=sum(n for _, n in m.spans)))
     for c in out:
-        c['what'] = f"{c['title']}. Seen {c['times']} time{'s' * (c['times'] > 1)} in {s.frames // 3600} minutes of random play."
-    for kind, text, screen, seed, n, f in s.monkey:
-        if not any(c['kind'] == 'menu-' + kind and c['level'] == screen and text in c['what'] for c in out):
+        c['what'] = f"{c['title']}. Seen {c['times']} time{'s' * (c['times'] > 1)}, with {s.frames // 3600} minutes of random play."
+    for kind, text, sig, screen, seed, n, f in s.monkey:
+        if not any((c['kind'], c['level'], c['sig']) == ('menu-' + kind, screen, sig) for c in out):
             out.append(comment('menu-' + kind, 'bug', screen, 0, 95 if kind == 'crash' else 60, f"{screen}: {'a crash' if kind == 'crash' else 'no way off the screen'}",
-                               f'{text}. After {f} frames of round {n}, seed {seed}.', f'See it again: python3 -m playbot monkey {seed} {n}', 'random keys through the whole game'))
+                               f'{text}. After {f} frames of round {n}, seed {seed}.', f'See it again: python3 -m playbot monkey {seed} {n}', 'random keys through the whole game', sig=sig))
     return out
 
 
@@ -251,5 +296,6 @@ def summary(s, commit):
     for lid in s.levels:
         f, m = s.solved[lid, 'flag', 'small'], s.solved.get((lid, 'mittens', 'small'))
         got = [ok for n, _, ok in m['log'] if n.startswith('mitten')] if m else []
-        out.append(f"| {lid} | {f['frames'] / 60:.0f} s{'' if f['ok'] else ' (not finished)'} | {f'{sum(got)} of {len(got)}' if m else '-'} | {100 * average(s.danger[lid]):.0f}% |")
+        harm = f'{100 * average(s.danger[lid]):.0f}%' if f['ok'] else '-'
+        out.append(f"| {lid} | {f['frames'] / 60:.0f} s{'' if f['ok'] else ' (not finished)'} | {f'{sum(got)} of {len(got)}' if m else '-'} | {harm} |")
     return '\n'.join(out + ['', '"Careless" is someone who only runs forward and jumps at random, tried from every half second of the expert\'s run for two seconds each. It compares places; it is not a clear rate.'])

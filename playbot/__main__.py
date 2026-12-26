@@ -13,6 +13,7 @@ import os
 import subprocess
 import sys
 import time
+import traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'feedback')
@@ -52,10 +53,11 @@ def update(levels, dry=False):
     if os.path.exists(NOTES):
         with open(NOTES, encoding='utf-8') as f:
             opinions = [dict(o, opinion=True) for o in json.load(f)]
-    kinds = {o['kind'] for o in opinions}
 
     def covered(c):
-        return c.level in levels or c.kind.startswith('menu-') or c.kind in kinds
+        if 'an opinion, from the pictures' in c.body or c.kind.startswith('menu-'):
+            return True
+        return c.level in levels and (c.kind != 'curve' or sweep.before(c.level) in levels)
     if not dry:
         # numbers first, so a picture carries the number of its comment
         for f, c in zip(found, feedback.merge(old, found, now, covered)):
@@ -100,10 +102,14 @@ def show(id):
         g.renderer.draw_world(g.screen, v)
         pygame.display.flip()
         clock.tick(D.FPS)
-    if run['hers']:
-        run_pair(w, frames(run['spans']), frames(run['hers']), each)
-    else:
-        D.play(w, run['spans'], each)
+    try:
+        if run['hers']:
+            run_pair(w, frames(run['spans']), frames(run['hers']), each)
+        else:
+            D.play(w, run['spans'], each)
+    except Exception:
+        print('The game crashes here:')
+        traceback.print_exc()
     return 0
 
 
@@ -112,14 +118,14 @@ def main(argv):
         return show(argv[1])
     from . import dagsdash as D
     if argv[:1] == ['monkey'] and len(argv) == 3:
-        from collections import Counter
         from . import monkey
         os.environ['DAGSDASH_DATA'] = os.path.join(os.environ['DAGSDASH_DATA'], 'playbot-monkey')
-        print(monkey.one_round(monkey.open_game(), int(argv[1]), int(argv[2]), monkey.ROUND, 15, Counter()))
+        print(monkey.one_round(int(argv[1]), int(argv[2])))
         return 0
     levels = [a for a in argv if not a.startswith('-')] or D.WORLDS['1']
-    if any(lid not in D.campaign.LEVELS for lid in levels) or any(a.startswith('-') and a != '--dry' for a in argv):
-        print(__doc__)
+    known = [lid for world in D.WORLDS.values() for lid in world]
+    if any(lid not in known for lid in levels) or any(a.startswith('-') and a != '--dry' for a in argv):
+        print(__doc__ + '\nThe levels it can play so far: ' + ', '.join(known))
         return 2
     update(levels, '--dry' in argv)
     return 0
