@@ -74,12 +74,11 @@ class Classics:
         self.ring = Body(x * T - 2, y * T - 6, 20, 28)
 
     def update_ring(self):
-        P = self.P
         ring = self.ring
         if not ring or ring.dead:
             return
         if not self.ring_t:
-            if P.overlaps(ring):
+            if any(P.overlaps(ring) for P in self.players):
                 self.ring_t = RING_TIME
                 for b in self.berries:
                     b.dead = False
@@ -87,7 +86,7 @@ class Classics:
                 self.events.append(('banner', 'EIGHT ROWAN BERRIES!'))
             return
         for b in self.berries:
-            if not b.dead and P.overlaps(b):
+            if not b.dead and self.toucher(b):
                 b.dead = True
                 got = self.berries_got()
                 self.sfx('ding')
@@ -96,7 +95,9 @@ class Classics:
                 self.parts.append(Body(b.x, b.y, 0, 0, k='txt', vy=-0.6, t=45, text=str(got)))
                 if got == len(self.berries):
                     self.ring_done(b)
+                    self.P = self.main
                     return
+        self.P = self.main
         self.ring_t -= 1
         if not self.ring_t:
             self.sfx('swoop')           # too late: but the ring is back
@@ -220,8 +221,9 @@ class Classics:
         if e.dead:
             return
         e.dead = True
-        if self.P.carry is e:
-            self.P.carry = None
+        for p in self.players:
+            if p.carry is e:
+                p.carry = None
         x, y = e.x + e.w / 2, e.y + e.h / 2
         self.sfx('boom')
         self.feel('smash')
@@ -246,8 +248,9 @@ class Classics:
                 self.flip_kill(o, 0)
                 self.award(SHELL_POINTS, n, o.x, o.y)
                 n += 1
-        b, P = self.boss, self.P
+        b = self.boss
         if b and b.vulnerable() and math.hypot(b.x + b.w / 2 - x, b.y + b.h / 2 - y) < BLAST + b.w / 2:
             b.hit(self, 1)
-        if self.state == 'play' and math.hypot(P.x + P.w / 2 - x, P.y + P.h / 2 - y) < BLAST:
-            self.hurt()
+        for P in self.each():
+            if self.state == 'play' and math.hypot(P.x + P.w / 2 - x, P.y + P.h / 2 - y) < BLAST:
+                self.hurt()

@@ -94,11 +94,11 @@ class Creatures:
         if e.t == KETTLE_CYCLE - KETTLE_STEAM:
             self.sfx('hiss')
         if self.steaming(e) and e.state != 'flip':
-            P = self.P
-            if self.state == 'play' and not P.climb and P.x + P.w > e.x + 1 and P.x < e.x + e.w - 1 and e.y - STEAM_H < P.y + P.h <= e.y + 2:
-                P.vy, P.on, P.pound = max(P.vy - 1.4, STEAM_LIFT), False, 0
-                self.P.riding = None
-                self.left_ground()
+            for P in self.each():
+                if self.state == 'play' and not P.climb and P.x + P.w > e.x + 1 and P.x < e.x + e.w - 1 and e.y - STEAM_H < P.y + P.h <= e.y + 2:
+                    P.vy, P.on, P.pound = max(P.vy - 1.4, STEAM_LIFT), False, 0
+                    P.riding = None
+                    self.left_ground()
 
     @staticmethod
     def steaming(e):

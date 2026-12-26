@@ -2,8 +2,9 @@
 
 ## Two-player co-op: Dag and his sister
 
-**Status:** step 1 is built: what belongs to a player is kept on the player, and a dozen recorded
-runs (`tests/test_same_play.py`) prove that one-player play stays the same. The rest is not built.
+**Status:** steps 1 and 2 are built: the rules work for two (`World.add_player`,
+`tests/test_two_players.py`), and a dozen recorded runs (`tests/test_same_play.py`) prove that
+one-player play stays the same. Nobody can join yet: that is step 3.
 
 A friend picks up a second controller and joins as Dag's sister, **Dagny**, on the same screen.
 
@@ -29,14 +30,12 @@ A friend picks up a second controller and joins as Dag's sister, **Dagny**, on t
 | Time trials, villages | One player. The Winter Games already have their own two-player play. |
 
 ### What has to change
-1. **One player becomes a list.** `World.P` is read in nearly every rule. Add `World.players`, keep
-   `P` as "the player being updated", and run `update_player` once for each. What belongs to a
-   player already lives on the player, except `mount` and `held` (a surprise that has Dag on its
-   back or in its hand), which go with the surprises.
-2. **Who is meant.** Every use of `P` by enemies, giants and hazards is one of three things:
-   "anyone touching me" (loop), "my target" (the nearest), or "the one who did this" (pass it in).
-   There are well over a hundred, so this is the real work. Do it one file at a time, with the
-   one-player tests passing after each.
+1. **One player becomes a list** (built). `World.players` holds them, Dag first. `World.P` is the
+   player a rule is about just now, and goes back to `World.main` in between.
+2. **Who is meant** (built). Creatures, giants and hazards turn to the nearest player before they
+   decide anything; then everyone touching them is tried in turn. What is still simple for now:
+   when either one falls, both are down (snow globes are step 4), when either one touches the flag
+   the other just comes to rest, a box gives one power-up, and giants are no tougher.
 3. **Two sets of buttons.** `controls.py` merges every pad and key into one. Give each pad its own
    `Input`, with the keyboard joined to the first. Menus keep listening to everybody.
 4. **The camera**, as above, and in a boss arena only once both are in (the late one is brought).
@@ -49,7 +48,7 @@ A friend picks up a second controller and joins as Dag's sister, **Dagny**, on t
 | Step | What | Size |
 |---|---|---|
 | 1 | Player state moved onto the player, with no change in play (**done**) | Medium |
-| 2 | `players` list; enemies and hazards | Large |
+| 2 | `players` list; enemies and hazards (**done**) | Large |
 | 3 | Controllers and joining | Small |
 | 4 | Camera, snow globes, dying | Medium |
 | 5 | Dagny's art | Medium |

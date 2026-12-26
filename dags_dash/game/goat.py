@@ -45,7 +45,6 @@ class Goats:
         self.collide_y(g)
 
     def update_goats(self):
-        P = self.P
         for g in self.goats:
             if g.rest:
                 g.rest -= 1
@@ -55,6 +54,7 @@ class Goats:
                     g.dead = True
                     continue
             elif g.state == 'home':     # after Dag, to the hut
+                P = self.main
                 far = P.x - g.x
                 g.vx = 0.0 if P.hidden or abs(far) < 20 else 1.2 if far > 0 else -1.2
             else:
@@ -64,13 +64,15 @@ class Goats:
             self.goat_physics(g)
             if g.y > H + 16:
                 g.dead = True
-            elif self.state == 'play' and self.can_mount(g):
-                self.get_on(g)
+            else:
+                for _ in self.each():
+                    if self.state == 'play' and not g.dead and self.can_mount(g):
+                        self.get_on(g)
         self.goats = [g for g in self.goats if not g.dead]
 
     def can_mount(self, g):
         P = self.P
-        return not (P.goat or g.rest or P.on or self.P.carry or self.mount or self.held or P.climb) and P.form != 'mouse' \
+        return not (P.goat or g.rest or P.on or self.P.carry or self.P.mount or self.P.held or P.climb) and P.form != 'mouse' \
             and P.vy > 0 and P.overlaps(g) and P.y + P.h - g.y < 11
 
     def get_on(self, g):

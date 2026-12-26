@@ -124,8 +124,9 @@ class Boss(Body):
         if not world.slow:
             self.t -= 1
             self.think(world)
-        if world.state == 'play' and self.shown and world.P.overlaps(self):
-            self.touch(world)
+        for P in world.each():
+            if world.state == 'play' and self.shown and P.overlaps(self):
+                self.touch(world)
 
     def touch(self, world):
         P = world.P
@@ -276,9 +277,10 @@ class GlimmerMole(Boss):
                 self.face_dag(world)
                 world.shake = 10
                 world.sfx('break')
-                if P.overlaps(self) and world.state == 'play':
-                    world.hurt()
-                    P.vy = -5
+                for Q in world.each():
+                    if Q.overlaps(self) and world.state == 'play':
+                        world.hurt()
+                        Q.vy = -5
         elif self.state == 'up':
             if self.t <= 0:
                 self.state, self.t, self.count = 'throw', 22, 4 if fast else 3

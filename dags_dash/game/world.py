@@ -179,6 +179,8 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         if from_checkpoint and self.run['size'] == 0:
             self.run['size'] = 1    # starting again at the checkpoint, Dag has his strength back
         self.P = self.new_player(sx, self.run['size'])
+        self.players = [self.P]     # Dag, and whoever has joined him (see each, below)
+        self.main = self.P          # who self.P goes back to: Dag, or whoever is ending the level or going through a door
         self.gate = False
         self.way = -1 if level.backwards else 1     # which way the flag is
         self.cam = max(0.0, self.P.x - ((W - self.P.w) / 2 - self.LOOK * self.way))
@@ -223,7 +225,6 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         if self.boss and easy:      # one stomp less
             self.boss.hp_max -= 2
             self.boss.hp = self.boss.hp_max
-        self.mount = self.held = None   # the surprise that has Dag on its back, or in its hand
         self.surprise = self.place_surprise(level)
         self.look = self.LOOK * self.way    # how far ahead the camera looks: + right, - left
         self.cp_raise = 1.0 if from_checkpoint else 0.0     # how far up the checkpoint pennant is
@@ -368,6 +369,9 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         """Up (d = 1) off the top of a tower's floor, or down (-1) off the bottom of one."""
         P = self.P
         self.storeys[self.storey] = self.save_area()
+        for p in self.players:
+            if p is not P and p.carry:
+                p.carry.state, p.carry.t, p.carry = 'shell', SHELL_TIME, None
         shell = self.P.carry
         if shell:
             self.enemies.remove(shell)
@@ -380,6 +384,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
             self.enemies.append(shell)
         self.snowballs, self.parts, self.P.riding = [], [], None
         self.end_switch()
+        self.gather()
         self.sfx('swoop')
 
     def save_area(self):
@@ -439,7 +444,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
     def offer(self):
         """The button that would take Dag somewhere from where he stands, or None."""
         P = self.P
-        if self.state != 'play' or self.trans or self.mount or self.held:
+        if self.state != 'play' or self.trans or self.P.mount or self.P.held:
             return None
         if self.door_here(P):
             return 'UP'
@@ -599,10 +604,80 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                 self.trans = None
 
     # ---------- helpers ----------
-    def new_player(self, tx, size):
-        form = self.run.setdefault('form', '')
-        if (size, form) not in ((2, 'cloak'), (2, 'horns'), (0, 'mouse')):
-            form = self.run['form'] = ''
+    # ---------- who is meant ----------
+    # self.P is the player a rule is about just now. In turn it is each player, while they move;
+    # the one nearest to a creature, a giant or a hazard, while that decides what to do; and each
+    # one touching it. In between it is self.main. Rules only need to ask for self.P.
+    def add_player(self):
+        """Somebody joins Dag, in the air just over his head."""
+        p = self.new_player(0, 0, '')
+        D = self.players[0]
+        p.x, p.y, p.face = D.x, max(0, D.y - p.h - 4), D.face
+        p.inv = 60
+        self.players.append(p)
+        return p
+
+    def each(self):
+        """Every player in turn, as self.P."""
+        was = self.P
+        try:
+            for p in self.players:
+                self.P = p
+                yield p
+        finally:
+            self.P = was if self.state == 'play' else self.main
+
+    def nearest(self, o):
+        return self.nearest_to(o.x + o.w / 2) if len(self.players) > 1 else self.players[0]
+
+    def nearest_to(self, x):
+        return min(self.players, key=lambda p: abs(p.x + p.w / 2 - x))
+
+    def toucher(self, o):
+        """The first player touching this, who is self.P from here on; or None."""
+        for p in self.players:
+            if p.overlaps(o):
+                self.P = p
+                return p
+        return None
+
+    def buttons(self, inp):
+        """What self.P is pressing: inp is Dag's."""
+        return inp if self.P is self.players[0] else self.P.inp
+
+    def keep(self, what, value):
+        """Remember something about Dag for the next level. (A guest's things are not saved.)"""
+        if self.P is self.players[0]:
+            self.run[what] = value
+
+    def gather(self):
+        """Where one goes, all go: the others are set down where self.P is."""
+        P = self.P
+        for p in self.players:
+            if p is not P:
+                p.x, p.y = P.x, P.y + P.h - p.h
+                p.vx, p.vy, p.on, p.face, p.hidden = 0.0, P.vy, P.on, P.face, P.hidden
+                p.climb, p.pound, p.riding, p.coyote, p.jump_buffer = False, 0, None, 0, 0
+                p.inv = max(p.inv, P.inv)
+
+    def coast(self, p, hop=False):
+        """Nobody is steering: he slows down, and comes to rest on whatever is under him."""
+        p.vx *= 0.8
+        p.vy = min(p.vy + 0.6, 5.5)
+        if hop and p.on:
+            p.vy = -5
+        p.x += p.vx
+        self.collide_x(p)
+        bottom = p.y + p.h
+        p.y += p.vy
+        self.collide_y(p)
+        self.land_on_platforms(p, bottom)
+
+    def new_player(self, tx, size, form=None):
+        if form is None:
+            form = self.run.setdefault('form', '')
+            if (size, form) not in ((2, 'cloak'), (2, 'horns'), (0, 'mouse')):
+                form = self.run['form'] = ''
         h = 21 if size else MOUSE_H if form == 'mouse' else 14
         return Body(tx * T + 2, 13 * T - h, 12, h, face=1, size=size, inv=0, anim=0.0, skid=False, freeze=0,
                     hidden=False, star=0, crouch=False, climb=False, unclimb=0, pound=0, squash=0.0, tilt=0.0,
@@ -612,6 +687,8 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                     riding=None,        # what he is standing on, if it moves
                     combo=0, star_chain=0,      # enemies stomped without landing, and knocked out by this Selbu star
                     coyote=0, jump_buffer=0,    # frames a late jump, and an early one, still count for
+                    mount=None, held=None,      # the surprise that has him on its back, or in its hand
+                    inp=Input(),        # what he is pressing (Dag's own is handed to step)
                     down_was=False, up_was=False)       # held last frame (a pound and a door need a fresh press)
 
     def sfx(self, name):
@@ -724,8 +801,9 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
             p.crouch = True         # no room to stand up big here, so he grows crouching
         self.set_height(14 if n == 0 or p.crouch else 21)
         p.size = n
-        p.form = self.run['form'] = ''
-        self.run['size'] = n
+        p.form = ''
+        self.keep('form', '')
+        self.keep('size', n)
 
     def headroom(self, p, h):
         """Could Dag's box be h tall here without poking into a solid tile?"""
@@ -875,7 +953,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
 
     def hurt(self):
         p = self.P
-        if p.inv > 0 or p.star > 0 or self.state != 'play' or self.mount or self.held:
+        if p.inv > 0 or p.star > 0 or self.state != 'play' or self.P.mount or self.P.held:
             return
         self.drop_shell()
         if p.goat:
@@ -897,7 +975,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
             self.kill(False)
 
     def kill(self, pit):
-        p = self.P
+        p = self.main = self.P
         self.state = 'dying'
         self.drop_shell()
         p.pound = 0
@@ -912,7 +990,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         p.size = 0
         p.star = 0
         self.warping = False
-        self.mount = self.held = None
+        p.mount = p.held = None
         self.trans, self.trans_t = None, 0      # out of time mid-hatch: no fade left behind
         p.vx = 0
         p.vy = 0 if pit else -6.5
@@ -984,9 +1062,9 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
     def update_storm(self):
         """Lightning: the air crackles over the spot where Dag is, and a moment later the bolt
         comes down there. Anything solid overhead is shelter."""
-        P = self.P
         if not self.bolt_t:
             if self.L.storm and self.frame % BOLT_EVERY == 0:
+                P = self.players[self.frame // BOLT_EVERY % len(self.players)]      # each in turn
                 self.bolt_x, self.bolt_t = P.x + P.w / 2, BOLT_WARN + BOLT_LAST
                 self.sfx('crackle')
             return
@@ -997,8 +1075,9 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
             self.shake = max(self.shake, 12)
         if 0 < self.bolt_t <= BOLT_LAST:
             strike = Body(self.bolt_x - 7, -64, 14, self.bolt_foot(self.bolt_x) + 64)
-            if P.overlaps(strike):
-                self.hurt()
+            for P in self.each():
+                if P.overlaps(strike):
+                    self.hurt()
             for e in self.enemies:
                 if e.type == 'sheep' and e.overlaps(strike):
                     e.t = SHEEP_CYCLE - SHEEP_SPARKS        # struck, it crackles all the more
@@ -1030,6 +1109,13 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         if not self.L.wind:
             return 0.0
         return self.L.wind * max(0.0, math.sin(self.frame * TAU / 300))
+
+    def pulled(self, p):
+        """How the Kraken drags this player towards its mouth."""
+        if self.pull and len(self.players) > 1:
+            b = self.boss
+            return abs(self.pull) * sign(b.x + b.w / 2 - p.x - p.w / 2)
+        return self.pull
 
     def update_player(self, inp):
         p = self.P
@@ -1124,8 +1210,8 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
             p.vy = min(p.vy, 5.5 * math.sqrt(g))
             self.update_wall(p, inp, d)
             self.update_glide(p, inp)
-        if p.size == 2 and not p.form and not self.L.skis and not p.goat and inp.run_pressed and len(self.snowballs) < 2 and not p.crouch:
-            ball = Body(p.x + p.w if p.face > 0 else p.x - 6, p.y + 5, 6, 6, t=0, bounces=0)
+        if p.size == 2 and not p.form and not self.L.skis and not p.goat and inp.run_pressed and sum(f.by is p for f in self.snowballs) < 2 and not p.crouch:
+            ball = Body(p.x + p.w if p.face > 0 else p.x - 6, p.y + 5, 6, 6, t=0, bounces=0, by=p)
             ball.vx, ball.vy = p.face * 3.4, 1.0
             self.snowballs.append(ball)
             self.sfx('snowball')
@@ -1134,7 +1220,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
             p.x += p.riding.dx
             p.y += p.riding.dy
         old_vx = p.vx
-        p.vx += self.gust() + self.belt(p) + self.pull + (self.L.current if wet else 0)
+        p.vx += self.gust() + self.belt(p) + self.pulled(p) + (self.L.current if wet else 0)
         p.x += p.vx
         if self.collide_x(p):
             if abs(old_vx) > 2.2 and self.plough(p, old_vx):
@@ -1455,7 +1541,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                     row[tx] = 'C'
                 elif c == 'C':
                     cell = Body(tx * T, ty * T, T, T)
-                    if self.P.overlaps(cell):
+                    if any(p.overlaps(cell) for p in self.players):
                         row[tx] = ' '           # never wall Dag in
                         continue
                     row[tx] = 'B'
@@ -1583,7 +1669,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                 return
 
     def land_on_platforms(self, p, bottom_before):
-        self.P.riding = None
+        p.riding = None
         if p.vy < 0:
             return
         for pl in self.platforms:
@@ -1593,7 +1679,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                 p.y = pl.y - p.h
                 p.vy = 0
                 p.on = True
-                self.P.riding = pl
+                p.riding = pl
                 return
 
     PLANK_BACK = 240    # frames before a fallen plank comes back
@@ -1622,13 +1708,13 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
 
     def home_clear(self, *planks):
         """Is Dag out of the way of these planks' home spots, so they can come back?"""
-        return not any(self.P.overlaps(Body(pl.ox, pl.oy - 4, pl.w, pl.h + 4)) for pl in planks)
+        return not any(p.overlaps(Body(pl.ox, pl.oy - 4, pl.w, pl.h + 4)) for pl in planks for p in self.players)
 
     def update_falling(self, pl):
         """A plank that drops soon after Dag lands on it, and later comes back."""
         pl.dx = pl.dy = 0.0
         if pl.state == 'still':
-            if self.P.riding is pl:
+            if any(p.riding is pl for p in self.players):
                 pl.state, pl.t = 'shake', 18
                 self.sfx('creak')
         elif pl.state == 'shake':
@@ -1653,7 +1739,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         b = a.mate
         a.dx = b.dx = 0.0
         if a.state == 'rope':
-            load = (1 if self.P.riding is a else 0) - (1 if self.P.riding is b else 0)
+            load = sum((p.riding is a) - (p.riding is b) for p in self.players)
             if load:
                 a.v = max(-1.5, min(1.5, a.v + 0.06 * load))
             else:
@@ -1685,9 +1771,22 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         b.state = a.state
 
     # ---------- everything else ----------
+    def meet(self, e, inp):
+        """Whoever is touching this enemy finds out what that does, one after the other, until it
+        has changed (stomped into a shell by one, it is not kicked by the next)."""
+        for p in self.players:
+            if self.state != 'play' or e.dead:
+                return
+            if p.overlaps(e):
+                self.P = p
+                was = e.state
+                self.touch_enemy(e, self.buttons(inp))
+                if e.state != was:
+                    return
+
     def update_enemies(self, inp):
-        P = self.P
         for e in self.enemies:
+            P = self.P = self.nearest(e)
             if not e.active:
                 if self.cam - 24 < e.x + e.w and e.x < self.cam + W + 24:
                     e.active = True
@@ -1716,20 +1815,18 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                 continue
             if e.type == 'salmon':
                 self.update_salmon(e)
-                if self.state == 'play' and P.overlaps(e):
-                    self.touch_enemy(e, inp)
+                self.meet(e, inp)
                 continue
             if e.type in ('fox', 'fish', 'gull', 'shade', 'garm') or e.type in FREE:
                 getattr(self, 'update_' + e.type)(e)
-                if not e.dead and e.state != 'hide' and self.state == 'play' and P.overlaps(e):
-                    self.touch_enemy(e, inp)
+                if e.state != 'hide':
+                    self.meet(e, inp)
                 continue
             if e.type == 'jelly':
                 # bobs from where it was placed up to three tiles higher, and back
                 e.t += 1
                 e.y = e.oy - 24 * (1 - math.cos(e.t * TAU / 240))
-                if self.state == 'play' and P.overlaps(e):
-                    self.touch_enemy(e, inp)
+                self.meet(e, inp)
                 continue
             if e.type in WALKERS:
                 self.prepare(e)
@@ -1774,8 +1871,8 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                 if self.boss and not e.dead and self.boss.vulnerable() and e.overlaps(self.boss):
                     self.boss.hit(self, 1)
                     e.dead = True
-            if self.state == 'play' and not e.dead and P.overlaps(e):
-                self.touch_enemy(e, inp)
+            self.meet(e, inp)
+        self.P = self.main
         self.update_kegs()
         en = self.enemies
         for i, a in enumerate(en):
@@ -1852,8 +1949,8 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
     def update_cannons(self):
         """Cannons on screen fire a dried cod toward Dag every few seconds, but never at point
         blank (so he can always get past), and never more than two at a time."""
-        P = self.P
         for c in self.cannons:
+            P = self.nearest(c)
             c.shots = [f for f in c.shots if not f.dead]
             if not self.cam - T < c.x < self.cam + W:
                 continue
@@ -1914,7 +2011,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
     def touch_enemy(self, e, inp):
         P = self.P
         stomp = P.vy > 0 and (P.y + P.h - e.y) < 10
-        if self.mount or self.held or e.type == 'garm' and e.state == 'free':
+        if self.P.mount or self.P.held or e.type == 'garm' and e.state == 'free':
             return
         if P.star > 0:
             # nothing stands up to a Selbu star
@@ -2020,7 +2117,6 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                 self.hurt()
 
     def update_items(self):
-        P = self.P
         for it in self.items:
             if it.rise > 0:
                 it.y -= 0.5
@@ -2069,11 +2165,17 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                 if it.y > H + 16:
                     it.dead = True
             if it.type == 'gem':
-                if P.overlaps(it):
+                if self.toucher(it):
                     it.dead = True
                     self.add_gem()
                 continue
-            if P.overlaps(it) and self.can_grow():
+            for P in self.players:
+                self.P = P
+                if P.overlaps(it) and self.can_grow():
+                    break
+            else:
+                P = None
+            if P:
                 it.dead = True
                 if it.type == 'life':
                     self.one_up(it.x, it.y)
@@ -2100,6 +2202,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                     if P.size:
                         self.store(self.worn(), it.x, it.y)     # what he had goes in the lunchbox
                     self.set_size(2)
+        self.P = self.main
         self.items = [i for i in self.items if not i.dead]
 
     SNOWBALL_BOUNCES = 6
@@ -2161,11 +2264,11 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         self.parts.append(Body(f.x + 3, f.y + 3, 0, 0, k='puff', t=10))
 
     def update_hazards(self):
-        P = self.P
         for h in self.hazards:
+            self.P = self.nearest(h)
             if h.kind == 'icicle':
                 if h.state == 'hang':
-                    if abs(P.x + P.w / 2 - (h.x + h.w / 2)) < 30 and P.y > h.y:
+                    if any(abs(P.x + P.w / 2 - (h.x + h.w / 2)) < 30 and P.y > h.y for P in self.players):
                         h.state = 'shake'
                         h.t = 30
                         self.sfx('crack')
@@ -2180,12 +2283,15 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                         h.dead = True
                         self.parts.append(Body(h.x + 4, h.y + h.h - 2, 0, 0, k='puff', t=10))
                         self.sfx('crack')
-                if h.state != 'hang' and self.state == 'play' and P.overlaps(h):
-                    self.hurt()
+                if h.state == 'hang':
+                    continue
             else:
                 h.update(self)
-                if not h.dead and self.state == 'play' and P.overlaps(h):
-                    h.touch(self)
+            for P in self.players:
+                if P.overlaps(h) and self.state == 'play' and (h.kind == 'icicle' or not h.dead):
+                    self.P = P
+                    self.hurt() if h.kind == 'icicle' else h.touch(self)
+        self.P = self.main
         self.hazards = [h for h in self.hazards if not h.dead]
 
     def update_parts(self):
@@ -2257,7 +2363,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         if not f or self.area != 'main':
             return
         if not self.risen:
-            if (self.P.x - f[0] * T) * self.way < 0:
+            if all((p.x - f[0] * T) * self.way < 0 for p in self.players):
                 return
             self.sfx('rumble')
             self.events.append(('banner', 'THE WATER IS RISING!'))
@@ -2285,7 +2391,9 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         if self.L.scroll and self.area == 'main':
             if self.state == 'play':
                 self.cam = min(self.cam + self.L.scroll * self.pace, self.max_cam())
-                self.squeeze()
+                for _ in self.each():
+                    if self.state == 'play':
+                        self.squeeze()
             return
         x = P.x
         if abs(P.vx) > 1:
@@ -2311,14 +2419,15 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
 
     # ---------- the goal ----------
     def start_flag(self):
-        P = self.P
+        for _ in self.each():
+            self.drop_shell()
+        P = self.main = self.P
         self.state = 'flag'
         self.goal_frame = self.frame
         self.flag_phase = 0
         if P.goat:
             self.get_off('home')
             self.run['goat'] = True     # he comes along to the next level
-        self.drop_shell()
         P.pound = 0
         P.climb = False
         if P.crouch:
@@ -2410,12 +2519,16 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         self.goal_frame = self.frame
         self.pull = 0.0
         self.bolt_t = 0
-        self.P.climb = False
+        for p in self.players:
+            p.climb = False
         self.won_t = frames
         self.hazards = [h for h in self.hazards if h.kind == 'press' or h.kind == 'icicle' and h.state == 'hang']
 
     # ---------- one frame ----------
-    def step(self, inp):
+    def step(self, inp, *others):
+        """One frame. inp is what Dag's player is pressing; others, what those who joined him are."""
+        for i, p in enumerate(self.players[1:]):
+            p.inp = others[i] if i < len(others) else Input()
         self.frame += 1
         if self.shake > 0:
             self.shake -= 1
@@ -2431,7 +2544,12 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                     self.kill(False)
             if self.trans and self.state == 'play':
                 # going through a hatch or door: only the clock keeps going
+                early = self.trans in ('down', 'climb', 'dark') or self.trans == 'pipe' and self.trans_t < self.HATCH_T
                 self.update_transition()
+                if not early and self.state == 'play':
+                    self.gather()
+                if not self.trans and self.state == 'play':
+                    self.main = self.P = self.players[0]
                 self.update_parts()
                 return
             self.update_platforms()
@@ -2439,20 +2557,31 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
             self.update_vines()
             self.update_switch()
             self.update_surprise(inp)
-            if self.mount or self.held:
-                self.player_tail(self.P)
-            else:
-                self.update_player(inp)
-                self.update_thin_ice()
+            for i, p in enumerate(self.players):
+                if i and (self.state != 'play' or self.trans):
+                    break               # somebody fell, reached the flag or went through a door
+                self.P = p
+                if p.mount or p.held:
+                    self.player_tail(p)
+                else:
+                    self.update_player(self.buttons(inp))
+                    self.update_thin_ice()
+            if self.trans:
+                self.main = self.P      # the one the others follow
+            self.P = self.main
             self.update_flood()
             self.update_goats()
             if self.state == 'play':
                 self.update_ring()
-            self.update_carry(inp)
-            if self.state == 'play' and self.boss:
-                self.ram_boss(self.P)
+            for p in self.each():
+                self.update_carry(self.buttons(inp))
+            if self.boss:
+                for p in self.each():
+                    if self.state == 'play':
+                        self.ram_boss(p)
             if self.state == 'play' and self.chase:
                 self.chase.update(self)
+                self.P = self.main
             if self.state in ('play', 'dying'):
                 self.update_cannons()
                 self.update_enemies(inp)
@@ -2461,7 +2590,9 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                 self.update_hazards()
                 self.update_storm()
                 if self.boss:
+                    self.P = self.nearest(self.boss)
                     self.boss.update(self)
+                    self.P = self.main
                 if self.state == 'play' and self.fight_over():
                     self.celebrate(190)
             self.update_parts()
@@ -2480,22 +2611,16 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         elif self.state == 'flag':
             self.update_goats()
             self.update_flag()
+            for p in self.players:
+                if p is not self.P:
+                    self.coast(p)
         elif self.state == 'won':
             # the boss is beaten: Dag celebrates with a few hops, then the stage is cleared
-            P = self.P
             self.update_platforms()
             if self.boss:
                 self.boss.update(self)
-            P.vx *= 0.8
-            P.vy = min(P.vy + 0.6, 5.5)
-            if P.on and self.won_t % 40 == 0 and self.won_t < 160:
-                P.vy = -5
-            P.x += P.vx
-            self.collide_x(P)
-            bottom = P.y + P.h
-            P.y += P.vy
-            self.collide_y(P)
-            self.land_on_platforms(P, bottom)
+            for p in self.players:
+                self.coast(p, hop=self.won_t % 40 == 0 and self.won_t < 160)
             self.update_parts()
             self.won_t -= 1
             if self.won_t <= 0:

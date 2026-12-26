@@ -67,7 +67,8 @@ class Moves:
             self.set_height(MOUSE_H)
         elif form:
             self.set_size(2)
-        p.form = self.run['form'] = form
+        p.form = form
+        self.keep('form', form)
         p.charge = 0
 
     def can_grow(self):
@@ -315,10 +316,10 @@ class Chase:
         self.t = 0
 
     def update(self, w):
-        P = w.P
+        P = w.P = min(w.players, key=lambda p: p.x)        # the one furthest behind
         self.t += 1
         if not self.going:
-            if abs(P.x - self.start) > 2 * T or self.t > 180 and not w.easy:       # (the relaxed way, it waits for him)
+            if any(abs(p.x - self.start) > 2 * T for p in w.players) or self.t > 180 and not w.easy:       # (the relaxed way, it waits for him)
                 self.going = True
                 w.events.append(('banner', 'RUN!'))
                 w.sfx('thunder')
@@ -340,5 +341,5 @@ class Chase:
 
     def danger(self, w):
         """How close it is, 0 (far) to 1 (upon him)."""
-        return 0.0 if self.done or not self.going else max(0.0, min(1.0, 1 - (w.P.x - self.x) / self.FAR))
+        return 0.0 if self.done or not self.going else max(0.0, min(1.0, 1 - (min(p.x for p in w.players) - self.x) / self.FAR))
 

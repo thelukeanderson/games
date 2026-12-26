@@ -53,7 +53,7 @@ def hero_pose(w, k):
         pose, i = 'swim', k // 7
     elif w.state == 'dying' or (not P.on and not P.goat and w.state not in ('flag',)):
         pose, i = 'jump', k // 6
-    elif w.mount or w.L.cart or P.goat:
+    elif P.mount or w.L.cart or P.goat:
         pose, i = 'stand', int(k / 3.14)
     elif w.L.skis:
         pose, i = ('crouch' if P.tuck and P.size else 'skid' if P.skid else 'stand'), 0

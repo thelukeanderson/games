@@ -89,6 +89,7 @@ class Surprise:
         self.spec = SURPRISES[name]
         self.state = 'wait'     # wait, on, done
         self.t = 0
+        self.who = None         # the player who set it off
         self.actors = []        # Body: x, y is the middle of its feet
         self.greeted = 0
         self.placed = []        # the gem tiles a picture put up
@@ -129,9 +130,14 @@ class Surprises:
         return s
 
     def update_surprise(self, inp):
-        s, P = self.surprise, self.P
+        s = self.surprise
         if s is None or s.state == 'done' or self.area != 'main':
             return
+        P = self.P = s.who or self.nearest_to(s.x)
+        self.surprise_step(s, P, self.buttons(inp))
+        self.P = self.main
+
+    def surprise_step(self, s, P, inp):
         s.t += 1
         px = P.x + P.w / 2
         if s.state == 'wait':
@@ -139,7 +145,7 @@ class Surprises:
             low = s.kind in ('ride', 'launch', 'lift') and P.y + P.h < s.ground - 64 and s.ground < H
             if abs(px - s.x) > near or low or P.climb or self.trans:
                 return
-            s.state, s.t = 'on', 0
+            s.state, s.t, s.who = 'on', 0, P
             self.events.append(('banner', s.spec.text))
             self.sfx('surprise')
             getattr(self, 'start_' + s.kind)(s)
@@ -156,7 +162,7 @@ class Surprises:
     def start_ride(self, s):
         self.drop_shell()
         self.get_off()
-        self.mount = s
+        self.P.mount = s
         self.P.pound = self.P.charge = self.P.spin = 0
         self.P.glide = False
         self.P.riding = None
@@ -164,7 +170,7 @@ class Surprises:
 
     def do_ride(self, s, inp):
         a, P = s.actors[0], self.P
-        if self.mount is not s:         # he is off: away it goes
+        if self.P.mount is not s:         # he is off: away it goes
             a.x += 3.5
             if a.x > self.cam + W + 60 or s.t > RIDE_TIME + 240:
                 self.surprise_over(s)
@@ -187,7 +193,7 @@ class Surprises:
         ground = all(self.floor_y(a.x + d) is not None for d in range(-8, 73, 16))     # nowhere near a gap
         over = s.t > RIDE_TIME or a.x > (self.L.flag - 9) * T
         if clear and (inp.jump_pressed and s.t > 15 or over and ground):
-            self.mount = None
+            self.P.mount = None
             P.vy, P.on = -5.6, False
             P.vx = 1.2 if over else P.vx
             P.inv = max(P.inv, 50)
@@ -242,8 +248,8 @@ class Surprises:
         s.actors = [Body(x + i * PARADE_GAP, s.ground, 0, 0, left=True, met=False, hop=0.0) for i in range(PARADE)]
 
     def do_parade(self, s, inp):
-        P = self.P
         for a in s.actors:
+            P = self.nearest(a)
             a.x -= 1.5
             floor = self.floor_y(a.x)
             if floor is not None:
@@ -328,18 +334,18 @@ class Surprises:
     # ---------- a long throw ----------
     def start_launch(self, s):
         self.drop_shell()
-        self.held = s
+        self.P.held = s
         self.P.pound = self.P.charge = 0
         self.P.riding = None
 
     def do_launch(self, s, inp):
         a, P = s.actors[0], self.P
-        if self.held is s:
+        if self.P.held is s:
             P.vx = P.vy = 0.0
             P.x, P.y = a.x - P.w / 2, a.y - 30 - P.h + (6 if s.t > HOLD - 10 else 0)
             P.on = False
             if s.t >= HOLD:
-                self.held = None
+                self.P.held = None
                 P.vx, P.face = THROW[0], 1
                 P.vy = THROW[1] * math.sqrt(self.L.gravity)
                 P.inv = max(P.inv, 100)

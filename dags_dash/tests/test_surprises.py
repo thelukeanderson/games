@@ -44,10 +44,10 @@ class Everywhere(unittest.TestCase):
                     w.step(inp(right=s.kind in ('catch', 'parade')))
                     if s.state == 'done' or w.state != 'play':
                         break
-                    if not (w.mount or w.held):
+                    if not (w.P.mount or w.P.held):
                         self.assertFalse(stuck(w), (lid, n))
-                self.assertIsNone(w.mount, lid)
-                self.assertIsNone(w.held, lid)
+                self.assertIsNone(w.P.mount, lid)
+                self.assertIsNone(w.P.held, lid)
                 self.assertIn(w.state, ('play', 'flag') if s.kind not in ('lift', 'catch', 'parade') else ('play', 'flag', 'dying'), lid)
                 self.assertGreater(s.t, 0, lid)
 
@@ -57,7 +57,7 @@ class Everywhere(unittest.TestCase):
                 w, s = arrive(lid)
                 for n in range(when + 40):
                     w.step(inp(jump_pressed=n > when, jump=n > when))
-                    if n > 1 and not w.mount:
+                    if n > 1 and not w.P.mount:
                         self.assertFalse(stuck(w), (lid, when))
                         break
 
@@ -92,7 +92,7 @@ class Kinds(unittest.TestCase):
 
     def test_nothing_hurts_him_on_a_ride_and_it_pays(self):
         w, s = self.on('1-1')
-        self.assertIs(w.mount, s)
+        self.assertIs(w.P.mount, s)
         x = w.P.x
         for _ in range(120):
             w.step(inp())
@@ -106,7 +106,7 @@ class Kinds(unittest.TestCase):
         for _ in range(30):
             w.step(inp())
         w.step(inp(jump=True, jump_pressed=True))
-        self.assertIsNone(w.mount)
+        self.assertIsNone(w.P.mount)
         self.assertLess(w.P.vy, 0)
 
     def test_greeting_the_whole_parade_gives_a_life(self):
