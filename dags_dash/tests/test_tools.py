@@ -42,7 +42,7 @@ class CheckLevels(unittest.TestCase):
     def test_with_no_names_it_checks_them_all(self):
         with mock.patch.object(levelcheck, 'problems', return_value=[]):
             code, out = quietly(check_levels.main, [])
-        self.assertEqual((code, out.count(': ok')), (0, len(campaign.LEVELS) + 3))
+        self.assertEqual((code, out.count(': ok')), (0, len(campaign.LEVELS) + 4))
 
     def test_a_missing_level_and_a_bad_one_are_told_and_the_rest_still_checked(self):
         with mock.patch.object(levelcheck, 'problems', side_effect=[['a pit too wide', 'no flag'], []]):

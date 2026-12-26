@@ -75,6 +75,27 @@ class Fight(unittest.TestCase):
             L = level_mod.load(troll.fight)
             self.assertEqual((levelcheck.problems(L), L.len, L.fight), ([], 20, True), name)
 
+    def test_every_troll_has_an_arena_of_its_own(self):
+        fights = [t.fight for t in trolls.TROLLS.values()]
+        self.assertEqual(len(set(fights)), len(fights))
+
+    def test_on_the_ice_three_stay_at_their_posts_and_all_must_fall(self):
+        w = world(level_mod.load('fight-4'))
+        w.P.inv = 99999
+        foes = [e for e in w.enemies if e.type == 'thrower']
+        self.assertEqual(len(foes), 3)
+        for _ in range(900):
+            w.P.inv = 99999
+            w.step(inp())
+            for e in foes:
+                self.assertLess(abs(e.x - e.home), trolls.POST + 4)
+        self.assertEqual([e.state for e in foes], ['walk'] * 3)
+        for e in foes:
+            self.assertEqual(w.state, 'play')
+            w.flip_kill(e)
+            run(w, 2)
+        self.assertEqual(w.state, 'won')
+
     def test_a_fight_needs_somebody_to_fight(self):
         with self.assertRaises(LevelError):
             flat_level(extra='fight = yes\n')
@@ -188,11 +209,12 @@ class OnTheMap(unittest.TestCase):
         self.assertEqual((s['trolls'], s['reserve']), (['moss'], 1))
 
     def test_the_relaxed_way_there_is_one_to_a_fight(self):
-        for easy, n in ((False, 2), (True, 1)):
-            self.g.slot['easy'] = easy
-            f = scenes.FightScene(self.g, 'grus', '2-1', '2-3')
-            self.assertEqual(sum(e.type == 'thrower' for e in f.world.enemies), n)
-            self.assertEqual(f.L.theme, 'cave')
+        for name, road, n, theme in (('grus', ('2-1', '2-3'), 2, 'cave'), ('ur', ('5-1', '5-2'), 3, 'snow')):
+            for easy in (False, True):
+                self.g.slot['easy'] = easy
+                f = scenes.FightScene(self.g, name, *road)
+                self.assertEqual(sum(e.type == 'thrower' for e in f.world.enemies), 1 if easy else n)
+                self.assertEqual(f.L.theme, theme)
 
     def test_he_never_sets_off_into_one_by_himself(self):
         s = self.g.slot

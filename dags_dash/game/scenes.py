@@ -590,7 +590,7 @@ class FightScene(PlayScene):
         L = level_mod.load(trolls.TROLLS[name].fight)
         L.id = ''               # not a stop on the map
         L.theme = campaign.world_of(start).theme
-        if game.slot['easy']:   # one troll fewer, if there are two
+        if game.slot['easy']:   # only one troll, however many there are
             foes = [e for e in L.ents if e[0] == 'thrower']
             L.ents = [e for e in L.ents if e not in foes[1:]]
         super().__init__(game, L)

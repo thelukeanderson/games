@@ -85,7 +85,7 @@ lead back, and some are not doors at all: they go up in smoke and let a gjengang
 troll tunnel to Jotunheimen. Beyond it lies **the restless crypt** (8-5), where the walls themselves move:
 some rise out of the floor and lift Dag, others come down from the ceiling, and all of them shake first.
 
-**Trolls on the roads.** Stone-throwing trolls wander the map, one in each of four realms, and move each
+**Trolls on the roads.** Stone-throwing trolls wander the map, one in each of four realms, each with an arena of its own, and move each
 time Dag clears a new level. Walk into one and it is a fight on one screen: knock out every thrower and it
 drops something for the lunchbox. Lose three times and it gets bored and leaves. The whole map (B) shows where they are. They turn up in some
 late levels too, and in **the trolls' armoury** (10-5, beyond the mine cart) with their powder, drums,
