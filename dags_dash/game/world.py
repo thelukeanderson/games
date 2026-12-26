@@ -18,6 +18,7 @@ from .doors import Doors
 from .trolls import Throwers
 from .walls import Walls
 from .surprises import Surprises
+from .together import Together
 from .moves import Chase, Moves, MOUSE_H, SKI_BASH
 
 TAU = math.pi * 2
@@ -134,7 +135,7 @@ class Press(Body):
             w.hurt()
 
 
-class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls):
+class World(Together, Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls):
     def __init__(self, level, run=None, from_checkpoint=False, mittens_known=(), mittens_taken=(), hard=False, easy=False):
         self.L = level
         self.rows = self.harden([list(r) for r in level.rows]) if hard else [list(r) for r in level.rows]
@@ -179,7 +180,11 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         if from_checkpoint and self.run['size'] == 0:
             self.run['size'] = 1    # starting again at the checkpoint, Dag has his strength back
         self.P = self.new_player(sx, self.run['size'])
-        self.players = [self.P]     # Dag, and whoever has joined him (see each, below)
+        self.dag = self.P
+        self.guest = None           # Dagny, while she is playing along (together.py)
+        self.tougher = False
+        self.players = [self.P]     # whoever is up and about, Dag first (see each, below)
+        self.globes = []            # whoever is not
         self.main = self.P          # who self.P goes back to: Dag, or whoever is ending the level or going through a door
         self.gate = False
         self.way = -1 if level.backwards else 1     # which way the flag is
@@ -608,15 +613,6 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
     # self.P is the player a rule is about just now. In turn it is each player, while they move;
     # the one nearest to a creature, a giant or a hazard, while that decides what to do; and each
     # one touching it. In between it is self.main. Rules only need to ask for self.P.
-    def add_player(self):
-        """Somebody joins Dag, in the air just over his head."""
-        p = self.new_player(0, 0, '')
-        D = self.players[0]
-        p.x, p.y, p.face = D.x, max(0, D.y - p.h - 4), D.face
-        p.inv = 60
-        self.players.append(p)
-        return p
-
     def each(self):
         """Every player in turn, as self.P."""
         was = self.P
@@ -625,7 +621,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                 self.P = p
                 yield p
         finally:
-            self.P = was if self.state == 'play' else self.main
+            self.P = was if self.state == 'play' and not was.globe else self.main
 
     def nearest(self, o):
         return self.nearest_to(o.x + o.w / 2) if len(self.players) > 1 else self.players[0]
@@ -643,17 +639,17 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
 
     def buttons(self, inp):
         """What self.P is pressing: inp is Dag's."""
-        return inp if self.P is self.players[0] else self.P.inp
+        return inp if self.P is self.dag else self.P.inp
 
     def keep(self, what, value):
         """Remember something about Dag for the next level. (A guest's things are not saved.)"""
-        if self.P is self.players[0]:
+        if self.P is self.dag:
             self.run[what] = value
 
     def gather(self):
         """Where one goes, all go: the others are set down where self.P is."""
         P = self.P
-        for p in self.players:
+        for p in self.players + self.globes:
             if p is not P:
                 p.x, p.y = P.x, P.y + P.h - p.h
                 p.vx, p.vy, p.on, p.face, p.hidden = 0.0, P.vy, P.on, P.face, P.hidden
@@ -688,6 +684,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                     combo=0, star_chain=0,      # enemies stomped without landing, and knocked out by this Selbu star
                     coyote=0, jump_buffer=0,    # frames a late jump, and an early one, still count for
                     mount=None, held=None,      # the surprise that has him on its back, or in its hand
+                    globe=0, away=0,    # frames in a snow globe, and off the screen
                     inp=Input(),        # what he is pressing (Dag's own is handed to step)
                     down_was=False, up_was=False)       # held last frame (a pound and a door need a fresh press)
 
@@ -696,7 +693,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
 
     def feel(self, what):
         """Something worth feeling: the scene may hold the picture for a moment, or shake the pad."""
-        self.events.append(('feel', what))
+        self.events.append(('feel', what) if self.P is self.dag else ('feel', what, 'guest'))
 
     def solid_at(self, tx, ty):
         if ty < 0 or ty >= ROWS:
@@ -844,12 +841,10 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                 rows[ty][tx] = 'U'
         elif c == 'P':
             rows[ty][tx] = 'U'
-            self.items.append(Body(tx * T + 1, ty * T + 1, 14, 14, type='berry' if self.P.size == 0 else 'crystal', rise=16))
-            self.sfx('appear')
+            self.box_items(tx, ty, ['crystal' if p.size else 'berry' for p in self.players])
         elif c in FORM_BOX:
             rows[ty][tx] = 'U'
-            self.items.append(Body(tx * T + 1, ty * T + 1, 14, 14, type=FORM_BOX[c], rise=16))
-            self.sfx('appear')
+            self.box_items(tx, ty, [FORM_BOX[c]] * len(self.players))
         elif c in 'LH':
             rows[ty][tx] = 'U'
             self.items.append(Body(tx * T + 1, ty * T + 1, 14, 14, type='life', rise=16))
@@ -903,11 +898,14 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
             self.rows[ty - 1][tx] = ' '
             self.coin_pop(tx, ty - 1)
 
+    @staticmethod
+    def item(x, y, kind):
+        return Body(x, y, 14, 14, type=kind, rise=16)
+
     def open_stash(self, tx, ty):
         """A stamp on a stash: the crack splits and a power-up climbs out of the ground."""
         self.rows[ty][tx] = 'G'
-        self.items.append(Body(tx * T + 1, ty * T + 1, 14, 14, type='berry' if self.P.size == 0 else 'crystal', rise=16))
-        self.sfx('appear')
+        self.box_items(tx, ty, ['crystal' if p.size else 'berry' for p in self.players])
         self.burst(tx * T + 8, ty * T)
 
     ICE_HOLDS = 45          # frames thin ice bears weight before it gives way
@@ -974,8 +972,14 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         else:
             self.kill(False)
 
-    def kill(self, pit):
-        p = self.main = self.P
+    def kill(self, pit, everyone=False):
+        p = self.P
+        if len(self.players) > 1 and not everyone:
+            self.set_size(0)            # the other one is still up: into a globe
+            self.feel('hurt')
+            self.globe(p)
+            return
+        self.main = p
         self.state = 'dying'
         self.drop_shell()
         p.pound = 0
@@ -2122,7 +2126,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                 it.y -= 0.5
                 it.rise -= 0.5
                 if it.rise <= 0 and it.type in ('berry', 'life'):
-                    it.vx = 1.1
+                    it.vx = 1.1 * getattr(it, 'roll', 1)
                 elif it.rise <= 0 and it.type == 'star':
                     it.vx = 1.3
                 continue
@@ -2171,12 +2175,14 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                 continue
             for P in self.players:
                 self.P = P
-                if P.overlaps(it) and self.can_grow():
+                if P.overlaps(it) and self.can_grow() and not (getattr(it, 'taken', None) is P and len(self.players) > 1):
                     break
             else:
                 P = None
             if P:
                 it.dead = True
+                for o in getattr(it, 'others', ()):
+                    o.taken = P         # the other one is for the other player
                 if it.type == 'life':
                     self.one_up(it.x, it.y)
                     continue
@@ -2387,7 +2393,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         """Show a little more of the level ahead of Dag. When he turns, the look-ahead swings
         round slowly, and only while he keeps running the new way, so a quick turn barely
         moves the view."""
-        P = self.P
+        P = self.P if self.state != 'play' or self.trans else self.lead()
         if self.L.scroll and self.area == 'main':
             if self.state == 'play':
                 self.cam = min(self.cam + self.L.scroll * self.pace, self.max_cam())
@@ -2406,12 +2412,19 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         elif x - self.cam < spot - self.CAM_SLACK:
             target = x - spot + self.CAM_SLACK
         limit = max(3.0, abs(P.vx) + 1.5)
+        lo, hi = x - (W - self.CAM_EDGE - P.w), x - self.CAM_EDGE
+        if self.guest and not lo <= self.cam <= hi:
+            limit = max(limit, 6.0)     # the other one is in front now: swing over there, but don't jump
         self.cam += max(-limit, min(limit, target - self.cam))
-        self.cam = max(x - (W - self.CAM_EDGE - P.w), min(x - self.CAM_EDGE, self.cam))
+        if not self.guest:
+            self.cam = max(lo, min(hi, self.cam))
         self.cam = max(self.min_cam(), min(self.cam, self.max_cam()))
         if self.L.boss and not self.gate and self.arena_locked():
             # a stone wall rises just off the left of the screen, shutting Dag in with the boss
             self.gate = True
+            for p in self.players[:]:
+                if p.x < self.L.arena * T and len(self.players) > 1:
+                    self.globe(p)       # nobody is shut out
             for y in range(13):
                 self.rows[y][self.L.arena - 1] = 'S'
             self.shake = 12
@@ -2422,6 +2435,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         for _ in self.each():
             self.drop_shell()
         P = self.main = self.P
+        self.free_all()
         self.state = 'flag'
         self.goal_frame = self.frame
         self.flag_phase = 0
@@ -2519,6 +2533,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         self.goal_frame = self.frame
         self.pull = 0.0
         self.bolt_t = 0
+        self.free_all()
         for p in self.players:
             p.climb = False
         self.won_t = frames
@@ -2526,9 +2541,9 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
 
     # ---------- one frame ----------
     def step(self, inp, *others):
-        """One frame. inp is what Dag's player is pressing; others, what those who joined him are."""
-        for i, p in enumerate(self.players[1:]):
-            p.inp = others[i] if i < len(others) else Input()
+        """One frame. inp is what Dag is pressing, and after it what Dagny is."""
+        if self.guest:
+            self.guest.inp = others[0] if others else Input()
         self.frame += 1
         if self.shake > 0:
             self.shake -= 1
@@ -2541,10 +2556,10 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                     self.events.append(('banner', 'HURRY!'))
                 if self.time <= 0:
                     self.time = 0
-                    self.kill(False)
+                    self.kill(False, everyone=True)
             if self.trans and self.state == 'play':
                 # going through a hatch or door: only the clock keeps going
-                early = self.trans in ('down', 'climb', 'dark') or self.trans == 'pipe' and self.trans_t < self.HATCH_T
+                early = self.leaving
                 self.update_transition()
                 if not early and self.state == 'play':
                     self.gather()
@@ -2565,10 +2580,16 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                     self.player_tail(p)
                 else:
                     self.update_player(self.buttons(inp))
-                    self.update_thin_ice()
-            if self.trans:
+                    if not p.globe:
+                        self.update_thin_ice()
+                        if i or len(self.players) > 1:
+                            self.hop_off_head(p, self.buttons(inp))
+            if self.trans and not self.P.globe:
                 self.main = self.P      # the one the others follow
             self.P = self.main
+            if self.guest and self.state == 'play' and not self.trans:
+                self.update_globes(inp)
+                self.fetch_behind()
             self.update_flood()
             self.update_goats()
             if self.state == 'play':

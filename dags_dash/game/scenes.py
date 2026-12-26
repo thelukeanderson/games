@@ -13,6 +13,7 @@ from . import campaign, demo, lessons, level as level_mod, looks, results, saves
 from .body import Body
 from .looks import UI
 from .consts import H, MAX_SCALE, T, W
+from .controls import DAG, FRIEND
 from .render import frame_of
 from .teaching import Teaching, bubble
 from .ui import Bar, Choice, Menu, Scene, mitten_row
@@ -338,6 +339,9 @@ FEEL = {'stomp': (3, 0.3, 60), 'pound': (3, 0.6, 130), 'hurt': (6, 0.8, 200), 'd
         'knock': (2, 0.25, 50), 'smash': (5, 0.7, 150), 'charge': (0, 0.3, 80), 'wall': (0, 0.15, 40)}
 
 
+PRESSES = ('jump_pressed', 'run_pressed', 'a_pressed')
+
+
 class PlayScene(Scene):
     def __init__(self, game, L, from_checkpoint=False, taken=()):
         super().__init__(game)
@@ -353,12 +357,17 @@ class PlayScene(Scene):
         self.teaching = Teaching(self)
         game.log.note('level', level=L.id, checkpoint=bool(from_checkpoint), round=slot['round'], easy=slot['easy'])
 
+    TOGETHER = True         # a friend can play along
+
     def begin(self, world):
         self.world = world
+        if self.TOGETHER and self.c.friend is not None:
+            world.add_player(*self.game.friend_kit)
         self.banner = None
         self.banner_t = 0
         self.hold = 0           # frames the picture still holds after a blow
         self.kept = set()       # buttons pressed while it held, for the world's next step
+        self.hers_kept = set()
 
     def song(self):
         """The music that fits the moment: the level's song (faster once the clock says
@@ -389,7 +398,21 @@ class PlayScene(Scene):
             return float(w.chase.danger(w) > 0.35)
         return float((w.L.skis or w.L.cart) and (abs(w.P.vx) > 4.6 or w.P.x > w.L.flag * 16 * 0.75))
 
+    def friend_joins(self):
+        """The controls know who the friend is (joining.py, or a press of A on a second pad)."""
+        if not self.world.guest:
+            self.world.add_player()
+            self.banner, self.banner_t = 'DAGNY IS HERE!', 150
+
+    def friend_leaves(self):
+        self.c.part()
+        self.game.friend_kit = (0, '')
+        if self.world.guest:
+            self.world.remove_player()
+            self.banner, self.banner_t = 'DAGNY HAS GONE HOME', 150
+
     def enter(self):
+        self.c.claim()
         self.game.audio.music(self.song())
 
     def resume(self):
@@ -454,17 +477,29 @@ class PlayScene(Scene):
             self.sfx('pause')
             self.game.push(PauseScene(self.game, self))
             return
-        now = c.for_world()
-        presses = {k for k in ('jump_pressed', 'run_pressed', 'a_pressed') if getattr(now, k)}
+        if self.TOGETHER and w.state == 'play' and not w.trans:
+            if w.guest and c.friend is None:
+                self.friend_leaves()        # the controller was pulled out
+            elif not w.guest and c.knock() is not None:
+                c.join(c.knock())
+                self.sfx('power')
+                self.friend_joins()
+        now = c.for_world(DAG if w.guest else None)
+        hers = c.for_world(FRIEND) if w.guest else None
+        presses = {k for k in PRESSES if getattr(now, k)}
         if self.hold:
             self.hold -= 1
             self.kept |= presses
+            if hers:
+                self.hers_kept |= {k for k in PRESSES if getattr(hers, k)}
             return
         for k in self.kept:
             setattr(now, k, True)
-        self.kept = set()
+        for k in self.hers_kept if hers else ():
+            setattr(hers, k, True)
+        self.kept, self.hers_kept = set(), set()
         before = lessons.state(w)
-        w.step(now)
+        w.step(now, *[hers] if hers else [])
         if self.teaching:
             self.teaching.update(before)
         for ev in w.take_events():
@@ -481,7 +516,7 @@ class PlayScene(Scene):
                     self.harmed(ev[1])
                 hold, strength, ms = FEEL[ev[1]]
                 self.hold = max(self.hold, hold)
-                c.rumble(strength, ms)
+                c.rumble(strength, ms, FRIEND if len(ev) > 2 else DAG)
             elif ev[0] == 'checkpoint':
                 self.reached_checkpoint()
         if w.state == 'play':
@@ -511,6 +546,7 @@ class PlayScene(Scene):
 
     def done(self):
         w = self.world
+        self.game.friend_kit = (w.guest.size, w.guest.form) if w.guest else (0, '')
         self.game.log.note('cleared', level=self.L.id, how=w.result, secs=w.frame // 60, mittens=len(w.mittens_found))
 
     def died(self):
@@ -704,8 +740,13 @@ class PauseScene(Scene):
     def __init__(self, game, play):
         super().__init__(game)
         self.play = play
-        self.menu = Menu(self, ['RESUME', 'OPEN LUNCHBOX', 'RESTART LEVEL', 'BACK TO MAP', 'OPTIONS',
-                                lambda: 'REALLY QUIT?   A YES' if self.sure else 'QUIT GAME'])
+        self.what = ['resume', 'lunchbox', 'restart', 'map', 'options', 'quit']
+        items = ['RESUME', 'OPEN LUNCHBOX', 'RESTART LEVEL', 'BACK TO MAP', 'OPTIONS',
+                 lambda: 'REALLY QUIT?   A YES' if self.sure else 'QUIT GAME']
+        if play.TOGETHER:
+            self.what.insert(4, 'friend')
+            items.insert(4, lambda: 'PLAY ALONE AGAIN' if play.world.guest else 'PLAY TOGETHER')
+        self.menu = Menu(self, items)
         self.sure = False       # QUIT GAME asks once more before closing the game
 
     def enter(self):
@@ -724,25 +765,32 @@ class PauseScene(Scene):
             self.game.pop()
             return
         chose = self.menu.update()
-        if self.menu.sel != 5:
+        if self.what[self.menu.sel] != 'quit':
             self.sure = False
         if chose:
             g = self.game
-            s = self.menu.sel
-            if s == 5:
+            s = self.what[self.menu.sel]
+            if s == 'quit':
                 if self.sure:
                     g.running = False   # closing saves: the level is given back, as at the map
                 self.sure = True
-            elif s == 0:
+            elif s == 'resume':
                 g.pop()
-            elif s == 2:
+            elif s == 'friend':
+                if self.play.world.guest:
+                    g.pop()
+                    self.play.friend_leaves()
+                else:
+                    from .joining import JoinScene
+                    g.push(JoinScene(g, self.play))
+            elif s == 'restart':
                 self.play.restart()
-            elif s == 3:
+            elif s == 'map':
                 self.play.gave_up('map')
                 self.play.abandon()
                 g.save_slot()
                 g.replace(MapScene(g))
-            elif s == 1:
+            elif s == 'lunchbox':
                 if self.play.world.use_reserve():
                     g.pop()
                 else:

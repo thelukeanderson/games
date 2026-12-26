@@ -53,6 +53,7 @@ class LevelScene(Scene):
 
 
 class TrialScene(PlayScene):
+    TOGETHER = False
     READY = 75              # frames of 3, 2, 1
     LINGER = 80             # frames from the flag to the result
 

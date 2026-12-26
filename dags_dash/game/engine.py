@@ -40,6 +40,7 @@ class Game:
             j = pygame.joystick.Joystick(i)
             j.init()
             self.controls.joysticks[j.get_instance_id()] = j
+        self.friend_kit = (0, '')   # Dagny's size and power-up, from the last level they finished
         self.slot_i = None
         self.slot = None
         self.log = playlog.Off()    # the playtest diary (main.py --playtest)

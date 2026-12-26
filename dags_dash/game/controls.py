@@ -9,6 +9,9 @@ While playing, Up (arrow, W or D-pad) jumps too.
 A joystick's D-pad may report as a hat or as its first two axes; both work. Its buttons are
 numbered differently on every cheap pad, so which number is A, B and START is a setting,
 which the Controller screen in Options can set by asking you to press each one.
+
+A friend can play along as Dagny (together.py) on a controller of their own, or on the left half
+of the keyboard. Menus go on listening to everybody; only for_world tells the two apart.
 """
 import pygame
 
@@ -23,9 +26,41 @@ KEYS = {
     pygame.K_RETURN: 'START', pygame.K_KP_ENTER: 'START', pygame.K_p: 'START',
     pygame.K_ESCAPE: 'BACK',
 }
+# the friend's half of a shared keyboard (Dag keeps the arrows, Z, X, K, J and right Shift)
+FRIEND_KEYS = {pygame.K_w, pygame.K_a, pygame.K_s, pygame.K_d, pygame.K_SPACE, pygame.K_LSHIFT}
+DAG, FRIEND = 0, 1
 REPEAT_DELAY = 18   # frames a direction is held before menus start repeating it
 PAUSE_HOLD = 90     # frames Down + A + B must be held to pause (only on pads with no Start)
 REPEAT_EVERY = 6
+
+
+def pad_id(ev):
+    """Which pad an event came from."""
+    return getattr(ev, 'instance_id', getattr(ev, 'joy', 0))
+
+
+class Side:
+    """What one of the two players is holding and has just pressed."""
+
+    def __init__(self):
+        self.sources = {'keys': set(), 'buttons': set(), 'hat': set(), 'axes': set()}
+        self.pressed = set()
+
+    def held(self, action):
+        return any(action in s for s in self.sources.values())
+
+    def set(self, source, action, down):
+        if down:
+            if not self.held(action):
+                self.pressed.add(action)
+            self.sources[source].add(action)
+        else:
+            self.sources[source].discard(action)
+
+    def clear(self):
+        for s in self.sources.values():
+            s.clear()
+        self.pressed.clear()
 
 
 class Controls:
@@ -33,6 +68,12 @@ class Controls:
         self.pad_map = pad_map          # {'A': button number, ...}
         self.sources = {'keys': set(), 'buttons': set(), 'hat': set(), 'axes': set()}
         self.pressed = set()
+        self.friend = None              # what the friend plays on: a pad's id, 'keys', or nobody there
+        self.dags_pad = None            # the pad Dag is played on, once one has been used
+        self.last_pad = None
+        self.asked = None               # the device A was pressed on this frame, if somebody could join with it
+        self.sides = [Side(), Side()]
+        self.side = DAG                 # whose the event being handled is
         self.keys_down = set()
         self.held_for = {a: 0 for a in ACTIONS}
         self.trio_t = 0
@@ -63,18 +104,57 @@ class Controls:
     def back(self):
         return self.was_pressed('B') or self.was_pressed('BACK')
 
+    # ---------- a friend ----------
+    def join(self, device):
+        """The friend plays on this from now on."""
+        self.friend = device
+        if self.dags_pad == device:
+            self.dags_pad = None        # (Dag has the keyboard, then)
+        self.release_all()
+
+    def claim(self):
+        """A level begins: the pad that was used to choose it is Dag's."""
+        if self.friend is None and self.last_device == 'pad' and self.last_pad is not None:
+            self.dags_pad = self.last_pad
+
+    def part(self):
+        self.friend = None
+        self.release_all()
+
+    def whose(self, ev):
+        if self.friend is None:
+            return DAG
+        if ev.type in (pygame.KEYDOWN, pygame.KEYUP):
+            return FRIEND if self.friend == 'keys' and ev.key in FRIEND_KEYS else DAG
+        return FRIEND if pad_id(ev) == self.friend else DAG
+
+    def knock(self):
+        """A pad that is nobody's had its A pressed: its id, or None."""
+        ask = self.asked
+        return ask if self.friend is None and ask not in (None, 'keys', self.dags_pad) and self.dags_pad is not None else None
+
     # ---------- feeding it ----------
     def _set(self, source, action, down):
         s = self.sources[source]
+        self.sides[self.side].set(source, action, down)
         if down:
             if not self.held(action):
                 self.pressed.add(action)
             s.add(action)
-        else:
+        elif not any(action in side.sources[source] for side in self.sides):
             s.discard(action)
 
     def handle(self, ev):
         t = ev.type
+        self.side = self.whose(ev)
+        if t == pygame.JOYBUTTONDOWN or t == pygame.JOYHATMOTION and any(ev.value):
+            self.last_pad = pad_id(ev)
+            if self.dags_pad is None and pad_id(ev) != self.friend:
+                self.dags_pad = pad_id(ev)
+        if t == pygame.JOYBUTTONDOWN and ev.button == self.pad_map.get('A'):
+            self.asked = pad_id(ev)
+        elif t == pygame.KEYDOWN and ev.key == pygame.K_SPACE:
+            self.asked = 'keys'
         if t == pygame.KEYDOWN and ev.key in KEYS:
             self.keys_down.add(ev.key)
             self._set('keys', KEYS[ev.key], True)
@@ -83,7 +163,7 @@ class Controls:
             self.keys_down.discard(ev.key)
             action = KEYS[ev.key]
             # another key for the same action (Z and Space are both A) may still be down
-            if not any(KEYS[k] == action for k in self.keys_down):
+            if not any(KEYS[k] == action and (self.friend != 'keys' or (k in FRIEND_KEYS) == (ev.key in FRIEND_KEYS)) for k in self.keys_down):
                 self._set('keys', action, False)
         elif t == pygame.JOYBUTTONDOWN:
             self.last_device = 'pad'
@@ -117,13 +197,23 @@ class Controls:
                 pass
         elif t == pygame.JOYDEVICEREMOVED:
             self.joysticks.pop(ev.instance_id, None)
+            if self.friend == ev.instance_id:
+                self.friend = None      # pulled out, or its battery is flat: the friend is gone
+            if self.dags_pad == ev.instance_id:
+                self.dags_pad = None
+            if self.last_pad == ev.instance_id:
+                self.last_pad = None
             for s in ('buttons', 'hat', 'axes'):
                 self.sources[s].clear()
+                for side in self.sides:
+                    side.sources[s].clear()
 
     def release_all(self):
         """Forget held keys, e.g. when the window loses focus and key-ups would be missed."""
         for s in self.sources.values():
             s.clear()
+        for side in self.sides:
+            side.clear()
         self.keys_down.clear()
 
     def begin_frame(self):
@@ -133,7 +223,7 @@ class Controls:
         # keyboard has Enter, so it never needs this.
         trio = ('DOWN', 'A', 'B')
         no_start = self.pad_map.get('START') is None and self.pad_map.get('SELECT') is None
-        if all(self.held(a) for a in trio) and no_start and self.last_device == 'pad':
+        if any(all(side.held(a) for a in trio) for side in self.sides) and no_start and self.last_device == 'pad':
             self.trio_t += 1
             if self.trio_t == PAUSE_HOLD:
                 self.pressed.add('START')
@@ -153,27 +243,33 @@ class Controls:
 
     def end_frame(self):
         self.pressed.clear()
+        self.asked = None
+        for side in self.sides:
+            side.pressed.clear()
 
-    def for_world(self):
-        """The player's controls in the shape the World wants."""
+    def for_world(self, who=None):
+        """The controls in the shape the World wants: everybody's together, or DAG's or the FRIEND's."""
         from .world import Input
+        held, pressed = (self.held, self.pressed) if who is None else (self.sides[who].held, self.sides[who].pressed)
         i = Input()
-        i.left, i.right = self.held('LEFT'), self.held('RIGHT')
-        i.up, i.down = self.held('UP'), self.held('DOWN')
+        i.left, i.right = held('LEFT'), held('RIGHT')
+        i.up, i.down = held('UP'), held('DOWN')
         # Up jumps as well as A, on the keyboard and the D-pad
-        i.jump = self.held('A') or self.held('UP')
-        i.run = self.held('B')
-        i.jump_pressed = self.was_pressed('A') or self.was_pressed('UP')
-        i.run_pressed = self.was_pressed('B')
-        i.a_pressed = self.was_pressed('A')
+        i.jump = held('A') or held('UP')
+        i.run = held('B')
+        i.jump_pressed = 'A' in pressed or 'UP' in pressed
+        i.run_pressed = 'B' in pressed
+        i.a_pressed = 'A' in pressed
         return i
 
-    def rumble(self, strength, ms):
+    def rumble(self, strength, ms, who=DAG):
         """Shake the pad, if it can (cheap ones can't, and pygame before 2.0.2 doesn't know how).
-        strength is 0 to 1. Only while the pad is what's being played on."""
-        if self.last_device != 'pad':
+        strength is 0 to 1. Only while the pad is what's being played on, and not the other one's."""
+        if self.last_device != 'pad' and who == DAG:
             return
-        for j in self.joysticks.values():
+        for n, j in self.joysticks.items():
+            if self.friend is not None and (n == self.friend) != (who == FRIEND):
+                continue
             try:
                 j.rumble(strength * 0.6, strength, ms)
             except (AttributeError, pygame.error):

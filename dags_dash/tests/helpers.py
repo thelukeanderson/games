@@ -74,7 +74,9 @@ def game():
     _game.scenes = []
     _game.slot = None
     _game.slot_i = None
-    _game.controls.release_all()
+    _game.controls.part()
+    _game.controls.dags_pad = _game.controls.last_pad = _game.controls.asked = None
+    _game.friend_kit = (0, '')
     _game.controls.pressed.clear()
     return _game
 

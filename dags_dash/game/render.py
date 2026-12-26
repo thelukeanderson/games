@@ -38,13 +38,14 @@ def cut_strips(surf, width):
     return strips
 
 
+FRIEND_COLOUR = (120, 230, 200)          # Dagny's mark
 # tiles drawn as shared sprites (the same in every look)
 HEROES = ('hero_small', 'hero_big', 'hero_frost')       # by Dag's size
 
 
-def hero_pose(w, k):
-    """How Dag looks at frame k: (pose, frame of it, facing left)."""
-    P = w.P
+def hero_pose(w, k, P=None):
+    """How Dag (or P) looks at frame k: (pose, frame of it, facing left)."""
+    P = P or w.P
     if P.climb:         # the jumping pose, turning side to side as he goes
         return 'jump', 0, (P.face < 0) != bool(int(P.y // 6) % 2)
     if P.crouch or (P.pound and P.size) or P.charge and P.on:
@@ -437,7 +438,7 @@ class Renderer:
             self.shadow = pygame.Surface((16 * R, 4 * R), pygame.SRCALPHA)
             for j in range(4):
                 pygame.draw.ellipse(self.shadow, (0, 0, 0, 28), (j * 2 * R, j * R // 2, (16 - j * 4) * R, (4 - j) * R))
-        bodies = [w.P] if w.P.on and not w.P.hidden and w.state != 'dying' else []
+        bodies = [p for p in w.players if p.on and not p.hidden] if w.state != 'dying' else []
         bodies += [e for e in w.enemies if e.active and e.on and e.state not in ('flip', 'wait', 'hide')]
         bodies += [it for it in w.items if it.on]
         for b in bodies:
@@ -501,6 +502,8 @@ class Renderer:
             surf.set_clip(None)
         else:
             self.player(surf, w, cam, k)
+        if w.guest:
+            self.others(surf, w, cam, k)
         self.fx(surf, w, cam, k)
         if w.chase:
             self.chase(surf, w, cam, k)
@@ -871,8 +874,57 @@ class Renderer:
         self.sprite(surf, name, i, x + (yoff if name.startswith('moose') else 0),
                     b.y + b.h + (yoff if name.startswith('mound') else 0), face < 0)
 
-    def player(self, surf, w, cam, k):
-        P = w.P
+    def others(self, surf, w, cam, k):
+        """The one self.player did not draw, whoever is in a snow globe, and a mark over Dagny."""
+        if w.state != 'dying' and (not w.trans or w.leaving):
+            for P in w.players:
+                if P is not w.P:
+                    self.player(surf, w, cam, k, P)
+        for P in w.globes:
+            x, y = P.x + P.w / 2 - cam, P.y + P.h / 2 + math.sin(P.globe * 0.07) * 2
+            self.dot(surf, x, y, 16, (190, 225, 255, 70))
+            at, P.x, P.y = (P.x, P.y), x + cam - P.w / 2, y + 7 - P.h / 2
+            self.player(surf, w, cam, k, P)
+            P.x, P.y = at
+            for i in range(9):          # the snow in it
+                a = i * 2.4 + P.globe * 0.03
+                d = (i * 37 % 13)
+                self.dot(surf, x + math.cos(a) * d, y + (P.globe * 0.3 + i * 5) % 22 - 11, 0.8, (255, 255, 255, 230))
+            for i in range(max(1, self.R // 2)):
+                pygame.gfxdraw.aacircle(surf, self.px(x) + self.ox, self.px(y) + self.oy, self.px(16) - i, (235, 248, 255, 255))
+            self.dot(surf, x - 7, y - 8, 2.2, (255, 255, 255, 190))
+        G = w.guest
+        if G.hidden or w.state != 'play' or w.trans:
+            return
+        for P in w.players:             # off the screen: an arrow at the edge shows where
+            side = -1 if P.x + P.w < cam else 1 if P.x > cam + W else 0
+            if side:
+                self.arrow(surf, 8 if side < 0 else W - 8, max(40, min(P.y + 6, H - 20)), side, FRIEND_COLOUR if P is G else (255, 224, 90))
+        if G in w.players and k % 240 < 200:
+            x, y = self.px(G.x + G.w / 2 - cam), self.px(G.y - 12)
+            s = self.px(3)
+            pygame.draw.polygon(surf, (24, 16, 50), [(x - s - self.R, y - self.R), (x + s + self.R, y - self.R), (x, y + s + self.R)])
+            pygame.draw.polygon(surf, FRIEND_COLOUR, [(x - s, y), (x + s, y), (x, y + s)])
+
+    def arrow(self, surf, x, y, side, col):
+        for s, c in ((6.5, (24, 16, 50)), (4.5, col)):
+            pygame.draw.polygon(surf, c, [(self.px(x + side * s), self.px(y)), (self.px(x - side * s * 0.6), self.px(y - s)), (self.px(x - side * s * 0.6), self.px(y + s))])
+
+    def player(self, surf, w, cam, k, P=None):
+        P = P or w.P
+        if P is w.guest:
+            # a stand-in until Dagny has pictures of her own: Dag's, in other colours
+            was = self.outfit
+            look = 'selbu' if P.size == 2 and not P.form else 'aurora'      # (black and white: she has snowballs)
+            self.outfit = 'royal' if look == was else look
+            try:
+                self.figure(surf, w, cam, k, P)
+            finally:
+                self.outfit = was
+        else:
+            self.figure(surf, w, cam, k, P)
+
+    def figure(self, surf, w, cam, k, P):
         if P.hidden or (P.inv > 0 and (k // 3) % 2):
             return
         if P.star > 0 and w.state == 'play':
@@ -881,8 +933,8 @@ class Renderer:
                 self.sprite(surf, 'glow_gold', 0, P.x + P.w / 2 - cam, P.y + P.h / 2,
                             alpha=round((0.65 + 0.3 * math.sin(k * 0.4)) * 255))
 
-        pose, i, left = hero_pose(w, k)
-        base = 'hero_big' if P.form in ('cloak', 'horns') else HEROES[P.size]
+        pose, i, left = hero_pose(w, k, P)
+        base = 'hero_big' if P.form in ('cloak', 'horns') or P is w.guest and P.size else HEROES[P.size]
         if P.form == 'mouse':
             self.small(surf, f'{base}_{pose}', i, P.x + P.w / 2 - cam, P.y if w.state == 'dying' else P.y + P.h, left)
             return
@@ -1229,8 +1281,9 @@ class Renderer:
             h = self.hole(r)
             d.blit(h, (self.px(x - r), self.px(y - r)), special_flags=pygame.BLEND_RGBA_SUB)
         P = w.P
-        if not P.hidden:
-            light(P.x + P.w / 2 - cam, P.y + P.h / 2, 76)
+        for P in w.players + w.globes:
+            if not P.hidden:
+                light(P.x + P.w / 2 - cam, P.y + P.h / 2, 76)
         x0 = int(cam // T)
         for ty in range(ROWS):
             for tx in range(x0, min(w.L.len, x0 + W // T + 2)):

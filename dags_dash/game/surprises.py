@@ -133,7 +133,7 @@ class Surprises:
         s = self.surprise
         if s is None or s.state == 'done' or self.area != 'main':
             return
-        P = self.P = s.who or self.nearest_to(s.x)
+        P = self.P = s.who if s.who and not s.who.globe else self.nearest_to(s.x)
         self.surprise_step(s, P, self.buttons(inp))
         self.P = self.main
 

@@ -196,6 +196,8 @@ class DayScene(Scene):
 class DailyScene(PlayScene):
     """One of the three, on the attempt's own slot."""
 
+    TOGETHER = False
+
     def __init__(self, game, attempt, from_checkpoint=False):
         Scene.__init__(self, game)
         self.a = attempt

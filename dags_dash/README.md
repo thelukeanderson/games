@@ -145,6 +145,13 @@ wall, and 10, 25, 45, 70, 95 and all 117 of them each earn Dag an outfit.
 each with its table of the five best scores and their three letters. A game costs 10 gems, and
 today's challenge is free once a day: the same game and the same layout for everyone that day.
 
+**Two can play.** Dag's sister Dagny joins in the middle of any level: press A on a second controller, or
+choose PLAY TOGETHER in the pause menu (with one controller the friend takes that or half the keyboard;
+the screen shows the keys). PLAY ALONE AGAIN lets her go home. Whoever falls while the other is up drifts
+in a snow globe until the other touches it; only when both are down is a life lost. Fall too far behind and a
+globe fetches you. A power-up box has one for each, landing on the other's head is a way to jump higher, and
+giants stand two hits more. Lives, gems, mittens and the save are Dag's. Time trials and Today's Three are for one.
+
 **Leave the title alone** for twenty seconds and the game plays itself, a different level each time. Press
 anything to go back.
 
@@ -272,6 +279,7 @@ main.py              start here
 game/
   world.py           one level being played: physics, enemies, blocks, items (no drawing)
   body.py            anything that moves;  moves.py: power-ups, walls, skis, the cart and what chases Dag
+  together.py        two players in one world: snow globes, sharing;  joining.py: the screen where a friend joins
   creatures.py       the outer realms' creatures;  surprises.py: each level's own surprise
   classics.py        the thunder drum, the rowan ring, the gjenganger, Garm, powder kegs and music blocks
   goat.py            Bukken the goat, and riding him

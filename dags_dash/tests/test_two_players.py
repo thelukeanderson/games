@@ -140,8 +140,7 @@ class Two(unittest.TestCase):
         w, A, B = two(flat_level(120, chase='avalanche'), a=60, b=40)
         w.chase.going, w.chase.x = True, B.x - 3
         go(w, 4)
-        self.assertEqual(w.state, 'dying')
-        self.assertIs(w.P, B)
+        self.assertEqual((w.state, w.players, w.globes), ('play', [A], [B]))
 
     # ---------- the level ----------
     def test_a_plank_feels_them_both(self):
@@ -238,14 +237,176 @@ class Two(unittest.TestCase):
             self.assertEqual(w.result, 'cleared')
             self.assertEqual(q.y + q.h, 13 * T, 'the other one has landed')
 
-    def test_a_fall_is_shown_where_it_happened(self):
-        w, A, B = two()
+    def test_when_both_have_fallen_a_life_is_lost_and_the_last_one_is_shown(self):
+        w, A, B = two(b=40)
+        A.y = 400
+        go(w)
+        self.assertEqual((w.state, w.P), ('play', B))
         B.y = 400
         go(w)
         self.assertEqual(w.state, 'dying')
         self.assertIs(w.P, B)
         go(w, 200)
         self.assertEqual(w.result, 'died')
+
+    def test_out_of_time_both_are_down(self):
+        w, A, B = two()
+        w.time = 1
+        go(w, 24)
+        self.assertEqual((w.state, w.globes), ('dying', []))
+
+    # ---------- snow globes ----------
+    def test_the_other_one_bursts_the_globe(self):
+        w, A, B = two()
+        self.size(w, B, 2)
+        B.y = 400
+        go(w)
+        self.assertEqual((w.globes, B.size, w.run['lives']), ([B], 0, 3))
+        n = 0
+        while w.globes:
+            go(w)
+            n += 1
+            self.assertLess(n, 900, 'it comes by itself, even if nobody moves')
+        self.assertGreater(n, 40)
+        self.assertEqual(w.players, [A, B])
+        self.assertGreater(B.inv, 0)
+        go(w, 120)
+        self.assertEqual((w.state, B.y + B.h), ('play', 13 * T))
+
+    def test_dag_in_a_globe_leaves_the_rest_to_her(self):
+        w, A, B = two(b=30)
+        A.y = 400
+        go(w)
+        self.assertEqual((w.P, w.players, w.globes), (B, [B], [A]))
+        at = B.x
+        go(w, 20, inp(left=True), inp(right=True))
+        self.assertGreater(B.x, at, 'his buttons steer the globe, hers steer her')
+        self.assertLess(A.vx, 0)
+        w.burst_globe(A, B)
+        self.assertEqual(w.players, [A, B], 'Dag first again')
+        go(w)
+        self.assertIs(w.P, A)
+
+    def test_nothing_sees_whoever_is_in_a_globe(self):
+        w, A, B = two(b=30)
+        w.globe(B)
+        w.enemies = [critter(B.x, B.y)]
+        w.enemies[0].vx = 0
+        w.items = [Body(B.x, B.y, 14, 14, type='life', rise=0)]
+        go(w, 3)
+        self.assertEqual((w.globes, w.run['lives'], len(w.enemies)), ([B], 3, 1))
+
+    def test_a_globe_burst_inside_a_wall_lets_go_beside_the_other(self):
+        w, A, B = two()
+        w.globe(B)
+        B.x, B.y = 20 * T, 13 * T + 4
+        w.burst_globe(B, A)
+        self.assertEqual((B.x, B.y + B.h), (A.x, A.y + A.h))
+
+    def test_the_one_left_behind_is_fetched_and_loses_nothing(self):
+        w, A, B = two(flat_level(120))
+        self.size(w, B, 1)
+        A.x, w.cam = 60 * T, 50.0 * T
+        go(w, 100)
+        self.assertEqual(w.globes, [])
+        go(w, 40)
+        self.assertEqual((w.globes, B.size), ([B], 1))
+        self.assertGreater(B.x, w.cam)
+
+    def test_nobody_is_shut_out_of_a_giants_hall(self):
+        w = world(level_mod.load('1-B'))
+        B, A = w.add_player(), w.dag
+        A.x = w.L.arena * T + 170
+        w.cam = float(w.L.arena * T)
+        go(w, 5)
+        self.assertTrue(w.gate)
+        self.assertEqual(w.globes, [B])
+
+    def test_a_shell_and_a_ride_are_let_go_of(self):
+        w, A, B = two()
+        e = critter(B.x, B.y, 'snail')
+        w.enemies = [e]
+        w.P = B
+        w.pick_up(e)
+        w.P = A
+        w.globe(B)
+        self.assertEqual((B.carry, e.state), (None, 'shell'))
+
+    # ---------- the camera ----------
+    def test_the_camera_goes_with_the_one_in_front_and_never_jumps(self):
+        w, A, B = two(flat_level(160), a=60, b=70)
+        w.cam = 55.0 * T
+        for f in range(300):
+            was = w.cam
+            go(w, 1, inp(), inp(right=True, run=True))
+            self.assertLessEqual(abs(w.cam - was), 6.01)
+        self.assertTrue(w.cam < B.x < w.cam + 320)
+        A.x, B.y = w.cam + 10, 400              # and now the one in front falls
+        A.y, A.vy = 13 * T - A.h, 0
+        w.players, w.globes, A.globe = [A, B], [], 0
+        for f in range(120):
+            was = w.cam
+            go(w)
+            self.assertLessEqual(abs(w.cam - was), 6.01)
+        self.assertTrue(w.cam <= A.x < w.cam + 320)
+
+    # ---------- helping ----------
+    def test_landing_on_the_others_head_is_a_way_up(self):
+        tops = []
+        for hold in (False, True):
+            w, A, B = two(a=12, b=12)
+            B.y, B.vy, B.on = A.y - B.h - 2, 3, False
+            top = 999
+            for _ in range(60):
+                go(w, 1, inp(), inp(jump=hold))
+                top = min(top, B.y)
+            tops.append(top)
+        self.assertLess(tops[1], tops[0] - 20)
+        self.assertLess(tops[0], 13 * T - 40)
+
+    def test_a_box_has_one_for_each_and_nobody_gets_both(self):
+        w, A, B = two()
+        self.size(w, A, 1)
+        w.rows[9][8] = 'P'
+        w.bump_tile(8, 9)
+        self.assertEqual(sorted(it.type for it in w.items), ['berry', 'crystal'])
+        for it in w.items:
+            it.rise, it.x, it.y, it.vx = 0, A.x, A.y, 0
+        w.update_items()
+        self.assertEqual(len(w.items), 1)
+        w.update_items()
+        self.assertEqual(len(w.items), 1, 'the other one is not for him')
+        w.items[0].x, w.items[0].y = B.x, B.y
+        w.update_items()
+        self.assertEqual(w.items, [])
+        self.assertGreater(B.size, 0)
+
+    def test_alone_a_box_has_one(self):
+        w = world()
+        w.rows[9][8] = 'P'
+        w.bump_tile(8, 9)
+        self.assertEqual([(it.type, it.x) for it in w.items], [('berry', 8 * T + 1)])
+
+    def test_a_giant_is_tougher_against_two_but_only_once(self):
+        w = world(level_mod.load('1-B'))
+        hp = w.boss.hp
+        w.add_player()
+        w.remove_player()
+        w.add_player()
+        self.assertEqual((w.boss.hp, w.boss.hp_max), (hp + 2, hp + 2))
+
+    # ---------- going home ----------
+    def test_she_can_leave_at_any_moment(self):
+        w, A, B = two(b=30)
+        A.y = 400
+        go(w)
+        w.remove_player()                       # with Dag in a globe
+        self.assertEqual((w.players, w.globes, w.guest, w.P), ([A], [], None, A))
+        self.assertLess(A.y, 13 * T)
+        go(w, 60)
+        self.assertEqual(w.state, 'play')
+        w.remove_player()                       # nobody there: nothing happens
+        self.assertEqual(w.players, [A])
 
     def test_a_giant_faces_the_nearer_and_either_can_beat_it(self):
         w = world(level_mod.load('1-B'))
