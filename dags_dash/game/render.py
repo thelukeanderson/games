@@ -588,7 +588,7 @@ class Renderer:
                 if c == 'G':
                     v = (tx * 7 + ty * 13) % 3
                     above = rows[ty - 1][tx] if ty > 0 else ' '
-                    img = tiles['G' if above in ('G', 'I', '/', '\\', 'W') else 'Gtop'][v]
+                    img = tiles['G' if above in ('G', 'I', '/', '\\', 'W', '$') else 'Gtop'][v]
                 elif c in '?PL':
                     img = tiles['Q'][qf]
                 elif c in 'MN':
@@ -956,7 +956,7 @@ class Renderer:
             return self.made_tile('drift', (tx * 5 + ty * 3) % 2)
         if c == 'W':
             above = w.rows[ty - 1][tx] if ty > 0 else ' '
-            ground = tiles['G' if above in ('G', 'I', '/', '\\', 'W') else 'Gtop'][(tx * 7 + ty * 13) % 3]
+            ground = tiles['G' if above in ('G', 'I', '/', '\\', 'W', '$') else 'Gtop'][(tx * 7 + ty * 13) % 3]
             return self.made_tile('stash', w.L.theme, ground, k % 150 < 12)
         P = w.P
         near = abs(P.x + P.w / 2 - tx * T - 8) < 2.5 * T and abs(P.y + P.h / 2 - ty * T - 8) < 2.5 * T
