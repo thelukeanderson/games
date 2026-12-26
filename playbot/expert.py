@@ -13,39 +13,112 @@ from .dagsdash import DOWN, JUMP, LEFT, RIGHT, RUN, T, UP
 from game import levelcheck
 
 NOWHERE = 4000.0         # as far as it gets: no way known from here
+WAIT = 40
+LIVED = 4
 CHUNK = 8               # frames a choice is held
 HURT = 400              # frames of detour a blow is worth to the expert
+STROKE = 13             # frames to swim a tile
+CEILING = 500           # frames held against a jump there seems to be no room for
+DOOR = 60               # frames to go through a door
 RUN_UP = 3              # columns further than levelcheck allows, for a jump at full speed
 GREED = 1.6             # above 1 it settles for a good run instead of proving the best one
 
 
-# when nothing is found: hurry on without looking for the best way; then finer steps, for the tightest jumps
-AGAIN = ((CHUNK, 5, 1), (CHUNK // 2, 2, 2), (CHUNK // 2, 6, 2))
+# when nothing is found: hurry on without looking for the best way; then bigger steps, for a long wait; then finer steps, for the tightest jumps
+AGAIN = ((CHUNK, 5, 1), (2 * CHUNK, 2, 1), (CHUNK // 2, 2, 2), (CHUNK // 2, 6, 2))
+
+
+def open_to(L, x, way, top, y):
+    """The last column that way before one that is walled off all the way from his feet to as high as he jumps."""
+    for c in range(x + way, x + way * int(8 / L.gravity + 3 + RUN_UP), way):
+        if not 0 <= c < L.len or all(L.rows[r][c] in D.SOLID and L.rows[r][c] not in 'B%TQ' for r in range(top, y + 1)):
+            return c - way
+    return c
+
+
+def climbs(L):
+    """up(x, y, x2, y2): is there room for a jump from one tile to a higher one? Up in one of the columns
+    between them, then across. (levelcheck, which this grew out of, looks at no ceilings.)"""
+    solid = [[c in D.SOLID and c not in '%/\\' for c in r] for r in L.rows]
+    top = {}                # how high it is open above each tile
+
+    def open_above(x, y):
+        if (x, y) not in top:
+            y2 = y
+            while y2 > 0 and not solid[y2 - 1][x]:
+                y2 -= 1
+            top[x, y] = y2 if y2 else -9
+        return top[x, y]
+
+    def up(x, y, x2, y2):
+        way = 1 if x2 >= x else -1
+        for c in range(x, x2 + way, way):
+            if solid[y][c]:
+                return False
+            if open_above(c, y) <= y2 and not any(solid[y2][k] for k in range(c, x2 + way, way)):
+                return True
+        return False
+    return up
+
+
+_ways = {}
+
+
+def ways(L):
+    """(every tile he can stand on, {tile: [(a tile he can come from, frames)]}) of a map. Kept: it takes a while."""
+    key = id(L)
+    if key not in _ways or _ways[key][0] is not L:
+        if len(_ways) > 40:
+            _ways.clear()
+        _ways[key] = L, _find_ways(L)
+    return _ways[key][1]
+
+
+def _find_ways(L):
+    stand, up = levelcheck.standable(L), climbs(L)
+    high = levelcheck.jump_height(L)
+    springs = levelcheck.spring_cells(L)
+    far_jump = 1 / L.gravity
+    quick = 3 if L.skis else 1 if L.cart else 0
+    cells = [(x, y) for x in range(L.len) for y in range(len(L.rows) - 1) if stand(x, y)]
+    there = set(cells)
+    back = {c: [] for c in cells}
+    sill = {x: max(y for y, r in enumerate(L.rows) if r[x] == 'D') for ab in L.doors.items() for x in ab}
+    for a, b in L.doors.items():
+        if (b, sill[b]) in there and (a, sill[a]) in there:
+            back[b, sill[b]].append(((a, sill[a]), DOOR))
+    for x, y in cells:
+        if levelcheck.wet(L, x, y):
+            # swimming: a tile at a time, any way that is open
+            for x2, y2 in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                if (x2, y2) in there and levelcheck.wet(L, x2, y2):
+                    back[x2, y2].append(((x, y), STROKE))
+            if levelcheck.wet(L, x, y - 1):
+                continue            # only from the surface can he hop out
+        boost = 4 if (x, y) in springs else 0
+        top = max(0, y - high - boost)
+        left, right = (open_to(L, x, way, top, y) for way in (-1, 1))
+        for y2 in range(top, len(L.rows) - 1):
+            rise = y - y2
+            reach = 4 if rise >= high - 1 + boost else 5 if rise > 0 else 5 + min(2, -rise // 2)
+            reach = int((reach + quick) * far_jump)
+            for x2 in range(max(left, x - reach - RUN_UP), min(right, x + reach + RUN_UP) + 1):
+                if (x2, y2) in there:
+                    cost = 40 if abs(x2 - x) > reach else 0     # only with a run-up: not the first thing to try
+                    if rise > 0 and not up(x, y, x2, y2) or rise < 0 and not up(x2, y2, x, y):
+                        cost += CEILING
+                    back[x2, y2].append(((x, y), cost + max(abs(x2 - x) * T / D.RUN_SPEED, 22 if rise > 0 else 6 * abs(rise))))
+    return cells, back
 
 
 class Field:
     """How many frames, roughly, from anywhere on a map to a goal: over the tiles he can stand on."""
 
-    def __init__(self, L, near):
-        """near(x, y) -> frames from that tile to the goal, or None if the goal is not in reach of it."""
+    def __init__(self, L, near, map=None):
+        """near(x, y) -> frames from that tile to the goal, or None if the goal is not in reach of it.
+        map: the same level with other tiles in it (under a troll switch's spell)."""
         self.L = L
-        stand = levelcheck.standable(L)
-        high = levelcheck.jump_height(L)
-        springs = levelcheck.spring_cells(L)
-        cells = [(x, y) for x in range(L.len) for y in range(len(L.rows) - 1) if stand(x, y)]
-        there = set(cells)
-        back = {c: [] for c in cells}
-        for x, y in cells:
-            boost = 4 if (x, y) in springs else 0
-            top = max(0, y - high - boost)
-            left, right = (self.open_to(L, x, way, top, y) for way in (-1, 1))
-            for y2 in range(top, len(L.rows) - 1):
-                rise = y - y2
-                reach = 4 if rise >= high - 1 + boost else 5 if rise > 0 else 5 + min(2, -rise // 2)
-                for x2 in range(max(left, x - reach - RUN_UP), min(right, x + reach + RUN_UP) + 1):
-                    if (x2, y2) in there:
-                        far = 40 if abs(x2 - x) > reach else 0      # only with a run-up: not the first thing to try
-                        back[x2, y2].append(((x, y), far + max(abs(x2 - x) * T / D.RUN_SPEED, 22 if rise > 0 else 6 * abs(rise))))
+        cells, back = ways(map or L)
         self.dist, q = {}, []
         for c in cells:
             d = near(*c)
@@ -63,24 +136,26 @@ class Field:
         for (x, y), d in self.dist.items():
             self.columns.setdefault(x, []).append((y, d))
 
-    @staticmethod
-    def open_to(L, x, way, top, y):
-        """The last column that way before one that is walled off all the way from his feet to as high as he jumps."""
-        for c in range(x + way, x + way * (8 + RUN_UP), way):
-            if not 0 <= c < L.len or all(L.rows[r][c] in D.SOLID and L.rows[r][c] not in 'B%TQ' for r in range(top, y + 1)):
-                return c - way
-        return c
-
     def __call__(self, w):
-        if w.L is not self.L:
+        if w.whole is not self.L if w.storeys else w.L is not self.L:
             return NOWHERE           # on the other map
-        P = w.P
-        tx, ty = int((P.x + P.w / 2) // T), int((P.y + P.h - 1) // T)
-        best = None
-        for x in range(tx - 3, tx + 4):
+        P, y0 = w.P, D.height(w)
+        tx, ty = int((P.x + P.w / 2) // T), int((y0 + P.h - 1) // T)
+        best, low = None, 2 if P.on else .5         # (going up is no way back, in a jump)
+        if self.L.water is not None and w.in_water(P):
+            for x in range(tx - 1, tx + 2):
+                for y, d in self.columns.get(x, ()):
+                    if abs(y - ty) <= 1:
+                        d += (abs(P.x + P.w / 2 - x * T - T / 2) + abs(y0 + P.h / 2 - y * T - T / 2)) * STROKE / T
+                        best = d if best is None else min(best, d)
+            if best is not None:
+                return best
+            low = 0                 # high water, over what is dry land on the map: it carries him
+        wide = 3 if P.on else 9     # in the middle of a long jump: what he may still come down on
+        for x in range(tx - wide, tx + wide + 1):
             for y, d in self.columns.get(x, ()):
                 if y >= ty:
-                    d += abs(P.x + P.w / 2 - x * T - T / 2) / D.RUN_SPEED + (y - ty) * 2
+                    d += abs(P.x + P.w / 2 - x * T - T / 2) / D.RUN_SPEED + (y - ty) * low
                     if best is None or d < best:
                         best = d
         if best is None:            # no way known: towards the nearest place that has one, all the same
@@ -90,8 +165,46 @@ class Field:
 
     def knows(self, w):
         """Is there a way from the very tiles he stands on?"""
-        P, y = w.P, int((w.P.y + w.P.h + 1) // T) - 1
+        P, y = w.P, int((D.height(w) + w.P.h + 1) // T) - 1
         return any((x, y) in self.dist for x in range(int(P.x // T), int((P.x + P.w - 0.01) // T) + 1))
+
+
+_spells = {}
+
+
+def under_spell(L):
+    if id(L) not in _spells or _spells[id(L)][0] is not L:
+        _spells[id(L)] = L, levelcheck.switched(L)
+    return _spells[id(L)][1]
+
+
+class Spells:
+    """A Field for a level with troll switches: some ways are only there while a switch's spell lasts."""
+
+    def __init__(self, L, near):
+        self.L = L
+        self.plain = Field(L, near)
+        self.under = Field(L, near, under_spell(L))
+        self.ways = []          # (a Field to a switch, how far it is from there under the spell)
+        for kind, x, y in L.ents:
+            on = min((self.under.dist[x2, y] for x2 in (x - 1, x, x + 1) if (x2, y) in self.under.dist), default=None)
+            if kind == 'switch' and on is not None:
+                self.ways.append((Field(L, lambda cx, cy, x=x, y=y: abs(cx - x) * 6 if abs(cx - x) <= 1 and cy == y else None), on + 30))
+
+    def __call__(self, w):
+        plain = self.plain(w)
+        if w.L is not self.L:
+            return plain
+        if w.switch_t > 0:
+            return min(plain, self.under(w))
+        return min([plain] + [to(w) + on for to, on in self.ways])
+
+    def knows(self, w):
+        return self.plain.knows(w) or w.switch_t > 0 and self.under.knows(w) or any(to.knows(w) for to, _ in self.ways)
+
+
+def field(L, near):
+    return (Spells if any(e[0] == 'switch' for e in L.ents) else Field)(L, near)
 
 
 class Errand:
@@ -104,16 +217,37 @@ class Errand:
 
 def to_flag(L, secret=None):
     """secret: the column of the second flag, when L is the room it stands in."""
+    if L.fight:
+        return to_last_thrower(L)
     flag = secret or L.flag
     way = -1 if L.backwards else 1
     return Errand('secret flag' if secret else 'flag', D.finished,
-                  Field(L, lambda x, y: 0 if (x - flag) * way >= -1 else None), race=True)
+                  field(L, lambda x, y: 0 if (x - flag) * way >= -1 and y < D.ROWS else None), doing(L), race=True)
+
+
+def doing(L):
+    """What else a level needs besides running and jumping."""
+    return ((UP,) if L.doors else ()) + ((DOWN, 0) if L.water is not None else ())
+
+
+def to_last_thrower(L):
+    """A level without a flag: it is over when the last stone-thrower is knocked out."""
+    ways = {}
+    for kind, x, y in L.ents:
+        if kind == 'thrower':
+            ways[x, y] = field(L, lambda cx, cy, x=x, y=y: abs(cx - x) * 6 + 6 * abs(cy - y) if abs(cx - x) <= 2 and -4 <= cy - y <= 1 else None)
+
+    def far(w):
+        left = [e for e in w.enemies if e.type == 'thrower' and e.state != 'flip' and not e.dead]
+        # each belongs to the nearest place one started from
+        return min((min(ways.items(), key=lambda f: abs(f[0][0] * T - e.x) + abs(f[0][1] * T - e.y))[1](w) for e in left), default=0) + 1500 * len(left)
+    return Errand('last thrower', D.finished, far)
 
 
 def to_mitten(L, idx, x, y):
     high = levelcheck.jump_height(L)
     return Errand(f'mitten {idx + 1}', lambda w: idx in w.mittens_found,
-                  Field(L, lambda cx, cy: abs(cx - x) * 6 + 12 * max(0, cy - y) if abs(cx - x) <= 2 and cy - high <= y <= cy + 1 else None))
+                  field(L, lambda cx, cy: abs(cx - x) * 6 + 12 * max(0, cy - y) if abs(cx - x) <= 2 and cy - high <= y <= cy + 1 else None), doing(L))
 
 
 def tiles(L, ch):
@@ -125,13 +259,13 @@ def way_in(L):
     out = []
     if L.room and L.room.sky:
         x, y = tiles(L, 'V')[0]
-        out.append(Errand('vine box', lambda w: bool(w.vines), Field(L, lambda cx, cy: abs(cx - x) * 6 if abs(cx - x) <= 1 and y + 2 <= cy <= y + 5 else None)))
-        onto = Field(L, lambda cx, cy: 0 if (cx, cy) == (x, y - 1) else None)
+        out.append(Errand('vine box', lambda w: bool(w.vines), field(L, lambda cx, cy: abs(cx - x) * 6 if abs(cx - x) <= 1 and y + 2 <= cy <= y + 5 else None)))
+        onto = field(L, lambda cx, cy: 0 if (cx, cy) == (x, y - 1) else None)
         out.append(Errand('up the vine', lambda w: w.area == 'room' and not w.trans,
                           lambda w: 0 if w.area == 'room' else max(0, w.P.y) if w.P.climb else 250 + onto(w), (UP, UP | JUMP)))
     elif L.room:
         x, y = tiles(L, 'K')[0]
-        onto = Field(L, lambda cx, cy: 0 if (cx, cy) == (x, y - 1) else None)
+        onto = field(L, lambda cx, cy: 0 if (cx, cy) == (x, y - 1) else None)
         out.append(Errand('down the hatch', lambda w: w.area == 'room' and not w.trans, lambda w: 0 if w.trans or w.area == 'room' else onto(w), (DOWN,)))
     return out
 
@@ -139,7 +273,7 @@ def way_in(L):
 def way_out(R):
     doors = tiles(R, 'D')
     x, y = max(doors, key=lambda c: c[1])
-    to_door = Field(R, lambda cx, cy: abs(cx - x) * 6 if abs(cx - x) <= 1 and cy <= y else None)
+    to_door = field(R, lambda cx, cy: abs(cx - x) * 6 if abs(cx - x) <= 1 and cy <= y else None)
     return Errand('out again', lambda w: w.area == 'main' and not w.trans, lambda w: 0 if w.trans or w.area == 'main' else to_door(w))
 
 
@@ -149,7 +283,7 @@ def tour(L, what='flag'):
         return way_in(L) + [to_flag(L.room, L.secret_flag)]
     if what == 'tunnel':
         x, y = tiles(L, 'Z')[0]
-        return [Errand('troll tunnel', lambda w: w.warping or w.result == 'warp', Field(L, lambda cx, cy: 0 if (cx, cy) == (x, y - 1) else None), (DOWN,))]
+        return [Errand('troll tunnel', lambda w: w.warping or w.result == 'warp', field(L, lambda cx, cy: 0 if (cx, cy) == (x, y - 1) else None), (DOWN,))]
     out = []
     if what == 'mittens':
         spots = [(x, y) for kind, x, y in L.ents if kind == 'mitten']
@@ -167,16 +301,16 @@ def tour(L, what='flag'):
 
 def holds(w, was, mask, CHUNK=CHUNK):
     """What to hold for one choice. A jump from the ground needs the button let go of first."""
-    if mask & JUMP and was & JUMP and (w.P.on or w.P.riding):
-        return [[mask & ~JUMP, 1], [mask, CHUNK - 1]]
+    if mask & JUMP and was & JUMP and (w.P.on or w.P.riding or w.in_water(w.P)) or mask & UP and was & UP and w.L.doors:
+        return [[mask & ~(JUMP | UP), 1], [mask, CHUNK - 1]]
     return [[mask, CHUNK]]
 
 
-def moment(w):
-    """Two moments that look the same here are taken for the same."""
+def moment(w, clock=40):
+    """Two moments that look the same here, within this many frames, are taken for the same."""
     P = w.P
-    return (w.area, w.trans, w.trans_t // 4, P.x // 6, P.y // 8, round(P.vx), round(P.vy / 2), P.on, P.size, P.form, P.climb, bool(P.goat),
-            w.frame // 40, len(w.vines))
+    return (w.area, w.switch_t > 0, w.trans, w.trans_t // 4, P.x // 6, P.y // 8, round(P.vx), round(P.vy / 2), P.on, P.size, P.form, P.climb, bool(P.goat),
+            w.frame // clock, len(w.vines), w.storey, sum(e.dead or e.state == 'flip' for e in w.enemies if e.type == 'thrower') if w.L.fight else 0)
 
 
 def unroll(chain):
@@ -203,22 +337,31 @@ def seek(w, errand, spans=(), budget=6000, chunk=CHUNK, greed=GREED, mishaps=Non
     begun, hurt0 = w.frame, len(w.hits)
     was = spans[-1][0] if spans else 0
     n = 0
-    heap = [(greed * errand.far(w), n, w, was, None)]      # the last is a chain: (hold, its parent)
-    seen, tried = {moment(w)}, 0
+    heap = [(greed * errand.far(w), n, w, was, None, None)]     # a chain is (hold, its parent); the last is where it stands: see safe()
+    clock = 40 if greed < 5 else 160        # in a hurry, the same place a little later is nothing new
+    seen, tried = {moment(w, clock)}, 0
     nearest = ((errand.far(w), -w.P.x * w.way), w, None)      # (where no way is known, further on is nearer)
+
+    def safe(here):
+        """Somewhere to go on from: only when he was still alive a few choices later. here: (how near, world, chain, where from)."""
+        nonlocal nearest
+        for _ in range(LIVED):
+            here = here and here[3]
+        if here and here[0] < nearest[0] and (here[1].P.on or here[1].P.riding or here[1].P.climb or here[1].in_water(here[1].P)):
+            nearest = here[:3]
     while heap and tried < budget:
-        _, _, v, was, chain = heapq.heappop(heap)
+        _, _, v, was, chain, place = heapq.heappop(heap)
         if errand.done(v):
             return Found(v, list(spans) + unroll(chain), tried, True, errand.name)
-        for mask in masks:
+        for mask in masks + [None] * bool(v.P.on or v.P.riding):
             u = D.twin(v)
-            hold = holds(u, was, mask, chunk)
+            hold = holds(u, was, mask, chunk) if mask is not None else [[0, WAIT]]       # for a wall to rise, or a lift to come
             last, held, over = was, [], False       # held: what was really held, so that a replay is the same run
             tried += 1
             try:
                 for m, frames in hold:
                     held.append([m, 0])
-                    while held[-1][1] < frames and not over:
+                    while held[-1][1] < frames and not over and not u.trans:
                         held[-1][1] += 1
                         D.step(u, m, last)
                         last = m
@@ -235,18 +378,18 @@ def seek(w, errand, spans=(), budget=6000, chunk=CHUNK, greed=GREED, mishaps=Non
             hold = [h for h in held if h[1]]
             if not D.alive(u) or u.result and not errand.done(u):
                 continue
-            key = moment(u)
+            key = moment(u, clock)
             if key in seen and not errand.done(u):
                 continue
             seen.add(key)
             if errand.done(u) and not errand.race:
                 return Found(u, list(spans) + unroll((hold, chain)), tried, True, errand.name)
             far = 0 if errand.done(u) else errand.far(u)
-            if (far, -u.P.x * u.way) < nearest[0]:
-                nearest = ((far, -u.P.x * u.way), u, (hold, chain))
+            here = (far, -u.P.x * u.way), u, (hold, chain), place
+            safe(here)
             n += 1
             g = u.frame - begun + HURT * (len(u.hits) - hurt0)
-            heapq.heappush(heap, (g + greed * far, n, u, last, (hold, chain)))
+            heapq.heappush(heap, (g + greed * far, n, u, last, (hold, chain), here))
     (far, _), u, chain = nearest
     return Found(u, list(spans) + unroll(chain), tried, False, errand.name, far)
 
@@ -293,22 +436,67 @@ def fight(w, spans=(), seed=0, beam=36, longest=60 * 150, mishaps=None):
     return Found(u, list(spans) + unroll(chain), tried, False, 'giant', u.boss.hp)
 
 
+STAGE = 2500            # tries from one place, when a level is played bit by bit
+STAGES = 40
+BACK = 100              # frames to step back
+
+
+def by_stages(w, errand, spans, mishaps=None, stages=STAGES, first=None):
+    """A long or awkward way, bit by bit: go on from the furthest place found, and step back when that leads
+    nowhere. first: what a search has found already."""
+    path = [(w, spans, 0, errand.far(w))]       # (the world, the buttons, how often tried from there, how far it is)
+    best = first or Found(w, list(spans), 0, False, errand.name, errand.far(w))
+    if first:
+        path.append((first.w, first.spans, 0, first.far))
+    begun, back = sum(n for _, n in spans), 0
+    for _ in range(stages):
+        v, so_far, tried, far = path.pop()
+        chunk, greed, share = AGAIN[tried % len(AGAIN)]
+        got = seek(v, errand, so_far, STAGE * share, chunk, greed, mishaps)
+        if got.ok:
+            return got
+        if got.far < best.far - 30:
+            back = 0
+        if got.far < best.far:
+            best = got
+        if tried + 1 < len(AGAIN):
+            path.append((v, so_far, tried + 1, far))
+        if got.far < far - 30:
+            path.append((got.w, got.spans, 0, got.far))
+        elif tried:
+            # it may have been too late already, where he stood: from a little earlier in the best run
+            back += BACK
+            cut, left = [], sum(n for _, n in best.spans) - back
+            if left > begun:
+                for m, n in best.spans:
+                    if left > 0:
+                        cut.append([m, min(n, left)])
+                    left -= n
+                u = D.play(D.start(w.whole, **w.begun[1]), cut)
+                path.append((u, cut, 0, errand.far(u)))
+        if not path:
+            break
+    return best
+
+
 def solve(L, what='flag', budget=6000, mishaps=None, **start):
     """Play a whole level. Returns (the last Found, [(errand, frame it was done, ok)]). Every errand is in the
     list, also those it never got as far as."""
     w = D.start(L, **start)
-    L = w.L
+    L = w.whole
     if L.boss:
-        got = fight(w, mishaps=mishaps)
+        for seed, beam in ((0, 36), (1, 60), (2, 100)):
+            got = fight(w, seed=seed, beam=beam, mishaps=mishaps)
+            if got.ok:
+                break
         return got, [('giant', got.w.frame, got.ok)]
     log, spans = [], []
     todo = tour(L, what)
     for i, errand in enumerate(todo):
         got = seek(w, errand, spans, budget, mishaps=mishaps)
-        for chunk, greed, share in AGAIN:
-            if not got.ok:
-                more = seek(w, errand, spans, budget * share, chunk, greed, mishaps)
-                got = more if more.ok or more.far < got.far else got
+        if not got.ok:
+            more = by_stages(w, errand, spans, mishaps, STAGES if budget > STAGE else 2, got)
+            got = more if more.ok or more.far < got.far else got
         log.append((errand.name, got.w.frame, got.ok))
         if got.ok:
             w, spans = got.w, got.spans

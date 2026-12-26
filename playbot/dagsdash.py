@@ -2,9 +2,11 @@
 
 Nothing in here (or anywhere in playbot) writes into dags_dash/. Saves go to a throwaway folder.
 """
+import collections
 import copy
 import math
 import os
+import random
 import sys
 import tempfile
 
@@ -23,13 +25,16 @@ from game.world import Input, World  # noqa: E402
 LEFT, RIGHT, UP, DOWN, JUMP, RUN = (1 << n for n in range(6))
 NAMES = ('left', 'right', 'up', 'down', 'jump', 'run')
 RUN_SPEED = 2.7         # units a frame, flat out
-WORLDS = {'1': ['1-1', '1-2', '1-3', '1-4', '1-S', '1-B']}
+# every level there is, by world: the ordinary ones in order, then the hidden one, the odd ones out (skis, a cart, a chase), the giant
+WORLDS = {str(w.num): w.levels + [n for n in [*campaign.SECRETS, *campaign.RUNS] if n.split('-')[0] == str(w.num)] + ([w.boss] if w.boss else [])
+          for w in campaign.ALL_WORLDS}
 
 
 def start(L, checkpoint=False, guest=False, **run):
     """A fresh try at a level (an id, or a Level already read)."""
     L = level_mod.load(L) if isinstance(L, str) else L
     w = World(L, dict({'lives': 3, 'gems': 0, 'score': 0, 'size': 0}, **run), checkpoint)
+    w.whole = L             # (w.L is only the map he is on: a floor of a tower, a bonus room)
     w.teachers = []         # (Bestefar only talks)
     w.hits = []             # what hurt Dag: (frame, 'hurt' or 'died', column, area, why)
     w.begun = (L.id, dict(run, checkpoint=True) if checkpoint else run)     # to start it the same way again
@@ -56,9 +61,43 @@ def step(w, mask, was=0, *hers):
             w.hits.append((w.frame, 'died' if ev[1] == 'die' else 'hurt', column(w), w.area, why))
 
 
+PLAIN = {int, float, bool, str, type(None), bytes, type(level_mod.load), type}      # never copied: they cannot change
+
+
+def _copy(o, memo):
+    """copy.deepcopy for the kinds of things a world is made of, several times as fast."""
+    kind = o.__class__
+    if kind in PLAIN:
+        return o
+    known = memo.get(id(o))
+    if known is not None:
+        return known
+    if kind is list:
+        out = memo[id(o)] = []
+        out.extend([x if x.__class__ in PLAIN else _copy(x, memo) for x in o])
+    elif kind is dict:
+        out = memo[id(o)] = {}
+        for k, v in o.items():
+            out[k if k.__class__ in PLAIN else _copy(k, memo)] = v if v.__class__ in PLAIN else _copy(v, memo)
+    elif kind is tuple:
+        out = tuple([x if x.__class__ in PLAIN else _copy(x, memo) for x in o])
+        memo[id(o)] = out
+    elif kind is random.Random:
+        out = memo[id(o)] = random.Random.__new__(random.Random)
+        out.setstate(o.getstate())
+    elif kind in (set, frozenset, collections.Counter, collections.deque) or not hasattr(o, '__dict__') or hasattr(kind, '__slots__') or hasattr(kind, '__deepcopy__'):
+        out = copy.deepcopy(o, memo)
+    else:
+        out = memo[id(o)] = kind.__new__(kind)
+        mine = out.__dict__
+        for k, v in o.__dict__.items():
+            mine[k] = v if v.__class__ in PLAIN else _copy(v, memo)
+    return out
+
+
 def twin(w):
     """A copy to try things out in. The level itself is never changed by play, so it is shared."""
-    memo = {}
+    memo = {id(o): o for o in (w.whole, *w.whole.storeys)}
     for a in (w.__dict__, w.other or {}, *(s for s in w.storeys if isinstance(s, dict))):
         L, rows = a.get('L'), a.get('rows')
         for o in (L, L and L.room, *(L.storeys if L else ())):
@@ -66,7 +105,12 @@ def twin(w):
                 memo[id(o)] = o
         if rows is not None:
             memo[id(rows)] = [r[:] for r in rows]
-    return copy.deepcopy(w, memo)
+    return _copy(w, memo)
+
+
+def height(w):
+    """How far down the whole map he is: in a tower, the floors above him count."""
+    return w.P.y + (H * (len(w.storeys) - 1 - w.storey) if w.storeys else 0)
 
 
 def column(w):

@@ -16,7 +16,7 @@ import random
 from collections import namedtuple
 
 from . import checks, dagsdash as D, expert
-from .dagsdash import JUMP, LEFT, RIGHT, RUN, T, W
+from .dagsdash import JUMP, LEFT, RIGHT, RUN, T, UP, W
 from .fuzz import frames, squeezed
 
 # react: frames from seeing to doing. jitter: how far off a press is, in frames (one standard deviation).
@@ -98,6 +98,10 @@ class Player:
         if w.boss:              # towards the giant, or away from it
             way, back = (RIGHT, LEFT) if w.boss.x > w.P.x else (LEFT, RIGHT)
         out = [[[way, long]], [[way | JUMP, 24], [way, long]], [[way | RUN, long]], [[0, 20], [way, long]]]
+        if w.in_water(w.P):
+            return self.strokes(r, way, back, was)
+        if w.L.doors and w.area == 'main' and w.door_here(w.P):
+            out.append([[0, 2], [UP, 4], [0, 30]])
         while len(out) < t.ideas:
             go = way | RUN * (r.random() < (.8 if self.running else .3))
             hold = r.randrange(5, 30)
@@ -123,6 +127,18 @@ class Player:
         if was & JUMP:          # the button has to come up before it can go down again
             out = [[[p[0][0] & ~JUMP, 3]] + p if p[0][0] & JUMP else p for p in out]
         return out
+
+    def strokes(self, r, way, back, was):
+        """Things to do in the water: every press is a stroke up, and without one he sinks."""
+        out = [[[way, 30]], [[0, 24]], [[back, 24], [way, 10]]]
+        while len(out) < self.type.ideas:
+            go, plan = r.choice((way, way, way, way, 0, back)), []
+            if r.random() < .4:
+                plan.append([go, r.randrange(6, 30)])
+            for _ in range(r.randrange(1, 5)):
+                plan += [[go | JUMP, r.randrange(3, 9)], [go, r.randrange(4, 22)]]
+            out.append(plan + [[way, 20]])
+        return [[[p[0][0] & ~JUMP, 3]] + p if was & p[0][0] & JUMP else p for p in out]
 
     @staticmethod
     def to_the_edge(w, lead, go, r, was):
@@ -157,7 +173,7 @@ class Player:
         v, hits, size, had = D.twin(w), len(w.hits), w.P.size, w.run['lives']
         asleep, hp = bool(w.boss) and w.boss.state == 'wait', w.boss.hp if w.boss else 0
         for n, m in enumerate(masks):
-            if n >= follow and (v.P.on or v.P.riding or n >= follow + LANDING):
+            if n >= follow and not v.trans and (v.P.on or v.P.riding or v.in_water(v.P) or n >= follow + LANDING):
                 break
             lives = imagine(v, m, was)
             if lives is None:
@@ -168,7 +184,7 @@ class Player:
             if D.finished(v) or v.result:
                 return DEATH - n
         good = -BLOW * (len(v.hits) - hits) + STRONGER * (max(0, v.P.size - size) + max(0, v.run['lives'] - had))
-        if v.P.y > D.H:
+        if v.P.y > D.H and not v.storey:
             return good - DEATH
         if v.boss:
             b = v.boss
@@ -179,9 +195,10 @@ class Player:
         return good - self.far(v) - (v.frame - w.frame)
 
     def far(self, w):
-        if id(w.L) not in self.field:
-            self.field[id(w.L)] = expert.to_flag(w.L).far if w.area == 'main' else expert.way_out(w.L).far
-        return self.field[id(w.L)](w)
+        inside = w.area == 'room'
+        if inside not in self.field:
+            self.field[inside] = (expert.way_out(w.L) if inside else expert.to_flag(w.whole)).far
+        return self.field[inside](w)
 
     def clumsy(self, w):
         """How far off a press is here: less where they have died before."""

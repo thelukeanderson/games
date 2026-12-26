@@ -230,8 +230,7 @@ def average(places):
 
 def before(lid):
     """The level that comes before this one in its world, or None."""
-    for levels in D.WORLDS.values():
-        order = [n for n in levels if n[-1].isdigit()]
+    for order in (w.levels for w in D.campaign.ALL_WORLDS):
         if lid in order[1:]:
             return order[order.index(lid) - 1]
     return None
