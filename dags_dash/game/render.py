@@ -52,7 +52,7 @@ def hero_pose(w, k, P=None):
         pose, i = 'crouch', 0
     elif w.state == 'play' and not P.on and w.in_water(P) and not P.goat:
         pose, i = 'swim', k // 7
-    elif w.state == 'dying' or (not P.on and not P.goat and w.state not in ('flag',)):
+    elif w.state == 'dying' or (not P.on and not P.goat and (w.state != 'flag' or P is w.late)):
         pose, i = 'jump', k // 6
     elif P.mount or w.L.cart or P.goat:
         pose, i = 'stand', int(k / 3.14)
@@ -894,7 +894,10 @@ class Renderer:
                 pygame.gfxdraw.aacircle(surf, self.px(x) + self.ox, self.px(y) + self.oy, self.px(16) - i, (235, 248, 255, 255))
             self.dot(surf, x - 7, y - 8, 2.2, (255, 255, 255, 190))
         G = w.guest
-        if G.hidden or w.state != 'play' or w.trans:
+        if w.late:                      # seconds left to get to the flag
+            P = w.late
+            self.text(surf, str(-(-w.late_t // 60)), max(10, min(P.x + P.w / 2 - cam, W - 10)), max(34, P.y - 32), UI.GOLD, 'center', 14)
+        if G.hidden or w.state != 'play' and not w.late or w.trans:
             return
         for P in w.players:             # off the screen: an arrow at the edge shows where
             side = -1 if P.x + P.w < cam else 1 if P.x > cam + W else 0

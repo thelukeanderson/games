@@ -2,7 +2,7 @@
 
 ## Two-player co-op: Dag and his sister
 
-**Status:** steps 1 to 4 are built, and it can be played: `game/together.py` and `game/joining.py`,
+**Status:** steps 1 to 6 are built, and it can be played: `game/together.py`, `game/partners.py` and `game/joining.py`,
 `tests/test_two_players.py` and `tests/test_joining.py`. Dagny has pictures of her own
 (step 5: `drawHero` in `tools/art.js`, with plaits), and a dozen recorded runs (`tests/test_same_play.py`) prove that
 one-player play stays the same.
@@ -25,9 +25,9 @@ A friend picks up a second controller and joins as Dag's sister, **Dagny**, on t
 | Lives, gems, mittens, score | Shared. The save stays Dag's. |
 | Power-ups | Each has their own. A box gives two when two are playing. The lunchbox is shared. |
 | Bumping into each other | They pass through. Jumping on a head gives a higher jump. |
-| Carrying | Hold Run next to your partner to carry and throw them, as with a snail's shell. |
+| Carrying | Down and Run next to your partner lifts them; let go of Run to throw. (Run alone would lift them all the time.) |
 | Bosses | Two more hits to beat. A boss goes for the nearer one. |
-| Flag | The first to touch it ends the level; the other has five seconds for a bonus. |
+| Flag | The first to touch it ends the level; the other has five seconds for a bonus: twice the points. |
 | Chase levels | The avalanche goes by the player who is behind, at a gentler pace. |
 | Time trials, villages | One player. The Winter Games already have their own two-player play. |
 
@@ -35,8 +35,7 @@ A friend picks up a second controller and joins as Dag's sister, **Dagny**, on t
 1. **One player becomes a list** (built). `World.players` holds them, Dag first. `World.P` is the
    player a rule is about just now, and goes back to `World.main` in between.
 2. **Who is meant** (built). Creatures, giants and hazards turn to the nearest player before they
-   decide anything; then everyone touching them is tried in turn. Still to come: when either one touches the flag the
-   other just comes to rest (no five seconds for a bonus), and partners cannot be carried.
+   decide anything; then everyone touching them is tried in turn.
 3. **Two sets of buttons.** `controls.py` merges every pad and key into one. Give each pad its own
    `Input`, with the keyboard joined to the first. Menus keep listening to everybody.
 4. **The camera**, as above, and in a boss arena only once both are in (the late one is brought).
@@ -53,7 +52,7 @@ A friend picks up a second controller and joins as Dag's sister, **Dagny**, on t
 | 3 | Controllers and joining (**done**) | Small |
 | 4 | Camera, snow globes, dying (**done**) | Medium |
 | 5 | Dagny's art (**done**) | Medium |
-| 6 | Carrying each other, a bonus for the second at the flag | Medium |
+| 6 | Carrying each other, a bonus for the second at the flag (**done**) | Medium |
 | 7 | Play it with a real friend, and tune | Needs people |
 
 Step 1 is worth doing even if the rest waits.

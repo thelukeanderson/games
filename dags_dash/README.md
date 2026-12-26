@@ -150,7 +150,10 @@ choose PLAY TOGETHER in the pause menu (with one controller the friend takes tha
 the screen shows the keys). PLAY ALONE AGAIN lets her go home. Whoever falls while the other is up drifts
 in a snow globe until the other touches it; only when both are down is a life lost. Fall too far behind and a
 globe fetches you. A power-up box has one for each, landing on the other's head is a way to jump higher, and
-giants stand two hits more. Lives, gems, mittens and the save are Dag's. Time trials and Today's Three are for one.
+giants stand two hits more. Down and Run together beside the other lifts them overhead: they stay up while Run
+is held, and letting go throws them (forwards, straight up with Up held, set down with Down held). In flight they
+knock out what they hit; held, they can throw snowballs or jump off. When one is at the flag the other has five
+seconds to get there too, for twice the points of that height. Lives, gems, mittens and the save are Dag's. Time trials and Today's Three are for one.
 
 **Leave the title alone** for twenty seconds and the game plays itself, a different level each time. Press
 anything to go back.
@@ -280,6 +283,7 @@ game/
   world.py           one level being played: physics, enemies, blocks, items (no drawing)
   body.py            anything that moves;  moves.py: power-ups, walls, skis, the cart and what chases Dag
   together.py        two players in one world: snow globes, sharing;  joining.py: the screen where a friend joins
+  partners.py        lifting and throwing each other, and the race to the flag
   creatures.py       the outer realms' creatures;  surprises.py: each level's own surprise
   classics.py        the thunder drum, the rowan ring, the gjenganger, Garm, powder kegs and music blocks
   goat.py            Bukken the goat, and riding him

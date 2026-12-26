@@ -364,6 +364,18 @@ class Two(unittest.TestCase):
         self.assertLess(tops[1], tops[0] - 20)
         self.assertLess(tops[0], 13 * T - 40)
 
+    def test_left_alone_she_does_not_bounce_on_his_head_for_ever(self):
+        w = world()
+        stand(w, 5)
+        go(w, 5)
+        B = w.add_player()
+        hops = 0
+        for _ in range(180):
+            go(w)
+            hops += sum(e == ('sfx', 'spring') for e in w.take_events())
+        self.assertLessEqual(hops, 2)
+        self.assertEqual((B.on, B.y + B.h), (True, 13 * T))
+
     def test_a_box_has_one_for_each_and_nobody_gets_both(self):
         w, A, B = two()
         self.size(w, A, 1)

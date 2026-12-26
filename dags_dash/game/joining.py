@@ -41,6 +41,7 @@ class JoinScene(Scene):
             for x, s in zip((52, 104, 164, 224), row):
                 r.text(surf, s, x, 110 + i * 13, UI.SOFT if i == 0 else UI.GOLD if x == 52 else (255, 255, 255), size=7.5)
         for i, line in enumerate(('One in a snow globe? Touch it, and they are back.', 'Only when both are down is a life lost.',
-                                  "Land on the other's head to jump higher.")):
-            r.text(surf, line, W / 2, 160 + i * 12, UI.SOFT, 'center', 8)
+                                  "Land on the other's head to jump higher.",
+                                  'DOWN + RUN beside the other lifts them. Let go of RUN to throw.')):
+            r.text(surf, line, W / 2, 157 + i * 12, UI.SOFT, 'center', 8)
         r.text(surf, 'B BACK', W / 2, 214, UI.GREY, 'center', 7.5)

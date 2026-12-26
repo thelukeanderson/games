@@ -12,6 +12,8 @@ SEALED = 45             # frames before a globe can be burst
 DRIFT, STEER = 0.7, 1.3 # how fast it floats to the other by itself, and with the buttons
 HEAD_HOP, HEAD_LEAP = -4.6, -7.6        # off the other's head: just landing, and with jump held
 
+SIDESTEP = 1.4          # and to the side, for one who does not steer
+
 
 class Together:
     def add_player(self, size=0, form=''):
@@ -40,6 +42,7 @@ class Together:
             if D not in self.players or self.main is p:
                 self.gather()
             self.P = was
+        self.late = None
         s = self.surprise
         if s and s.who is p:
             self.surprise_over(s)
@@ -124,8 +127,10 @@ class Together:
     def hop_off_head(self, p, inp):
         """Coming down on the other's head: a hop, or with jump held a great leap."""
         for q in self.players:
-            if q is not p and p.vy > 0 and p.overlaps(q) and p.y + p.h - q.y < 9 and not (p.pound or q.mount or q.held or p.climb or q.climb):
+            if q is not p and q is not p.load and q is not p.lifted and p.vy > 0 and p.overlaps(q) and p.y + p.h - q.y < 9 and not (p.pound or q.mount or q.held or p.climb or q.climb):
                 p.vy = HEAD_LEAP if inp.jump else HEAD_HOP
+                if not (inp.jump or inp.left or inp.right):     # off to the side, or it would go on for ever
+                    p.vx = SIDESTEP * (-1 if p.x < q.x else 1 if p.x > q.x else p.face)
                 p.on = False
                 p.squash, q.squash = -0.12, -0.2
                 p.coyote = p.jump_buffer = 0

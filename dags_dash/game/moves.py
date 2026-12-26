@@ -84,7 +84,7 @@ class Moves:
     def wall_side(self, p):
         """Which side Dag touches a wall he can slide down: 1, -1 or 0. Ice gives no grip, and nor do
         the edges of the map, or the wall that shuts behind him at a giant's."""
-        if p.on or p.climb or p.pound or p.goat or self.P.carry:
+        if p.on or p.climb or p.pound or p.goat or p.carry or p.load:
             return 0
         if any(self.solid_at(int(x // T), int((p.y + p.h + 10) // T)) for x in (p.x, p.x + p.w - 0.01)):
             return 0                    # nearly down: a press now is a jump off the ground

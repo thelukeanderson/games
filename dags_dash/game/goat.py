@@ -72,7 +72,7 @@ class Goats:
 
     def can_mount(self, g):
         P = self.P
-        return not (P.goat or g.rest or P.on or self.P.carry or self.P.mount or self.P.held or P.climb) and P.form != 'mouse' \
+        return not (P.goat or g.rest or P.on or P.carry or P.load or P.lifted or self.P.mount or self.P.held or P.climb) and P.form != 'mouse' \
             and P.vy > 0 and P.overlaps(g) and P.y + P.h - g.y < 11
 
     def get_on(self, g):
