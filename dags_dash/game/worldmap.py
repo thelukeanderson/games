@@ -11,6 +11,7 @@ from .ui import INK, Scene
 
 WALK = 3.0              # how fast Dag walks the roads, in units a frame
 STEP = 7                # the gap between a road's stones
+PAVE_WAIT, PAVE = 16, 54      # frames before a new road's first stone is laid, and until its last
 HINT = (120, 230, 140)         # the colour of advice: where to go next
 REALM_AT = {cell: num for num, cell in campaign.CELLS.items()}
 REALMS = {w.num: w for w in campaign.ALL_WORLDS}
@@ -141,20 +142,47 @@ class MapScene(Scene):
         self.pop_t = 0
         self.news, self.news_t = news, 300 if news else 0
         self._icons = {}
+        self.paving = {}        # new roads being laid: (a, b) as in ROAD -> does it start at a?
+        self.pave_t = 0
+        self.unlit = set()      # the stops they lead to, which wait for the last stone
         if onward:              # the troll is out of the way: on he goes
             self.walk_to(onward)
         if just_cleared and first_clear:
             self.popped = [found] if found else campaign.newly_open(slot, just_cleared)
-            if self.popped:
-                self.pop_t = 50
-                self.sfx('unlock')
-                self.news_t = 240
-                names = '  ·  '.join(campaign.title(lid) for lid in self.popped[:3])
-                self.news = ('A NEW ROAD: ' if len(self.popped) == 1 else 'NEW ROADS: ') + names
-            # with only one way on, Dag sets off by himself
-            if len(self.popped) == 1 and self.popped[0] in campaign.neighbours(slot, self.at).values() \
-                    and not trolls.in_the_way(slot, self.at, self.popped[0]):
-                self.walk_to(self.popped[0])
+            for to in campaign.new_roads(slot, just_cleared, found):
+                forward = (just_cleared, to) in ROAD
+                self.paving[(just_cleared, to) if forward else (to, just_cleared)] = forward
+                self.unlit.add(to)
+            if not self.paving:
+                self.roads_open()
+
+    def roads_open(self):
+        """The last stone is down: the levels pop up, and with only one way on Dag sets off by himself."""
+        self.paving = {}
+        self.unlit = set()
+        if self.popped:
+            self.pop_t = 50
+            self.sfx('unlock')
+            self.news_t = 240
+            names = '  ·  '.join(campaign.title(lid) for lid in self.popped[:3])
+            self.news = ('A NEW ROAD: ' if len(self.popped) == 1 else 'NEW ROADS: ') + names
+        slot = self.game.slot
+        if len(self.popped) == 1 and self.popped[0] in campaign.neighbours(slot, self.at).values() \
+                and not trolls.in_the_way(slot, self.at, self.popped[0]):
+            self.walk_to(self.popped[0])
+
+    @property
+    def paved(self):
+        """How much of the new roads is laid, 0 to 1."""
+        return max(0.0, min(1.0, (self.pave_t - PAVE_WAIT) / PAVE)) if self.paving else 1.0
+
+    def pave(self):
+        """One more frame of laying roads. Any fresh press skips to the end, and does nothing else."""
+        self.pave_t += 1
+        if self.pave_t > PAVE_WAIT and (self.pave_t - PAVE_WAIT) % 7 == 0:
+            self.sfx('tick')
+        if self.paved >= 1 or any(self.c.was_pressed(b) for b in (*campaign.DIRS, 'A', 'B', 'START', 'BACK')):
+            self.roads_open()
 
     def place(self, stop):
         """Stand Dag at a stop, with the camera on him."""
@@ -195,7 +223,9 @@ class MapScene(Scene):
         slot = self.game.slot
         self.pop_t = max(0, self.pop_t - 1)
         self.news_t = max(0, self.news_t - 1)
-        if self.target:
+        if self.paving:
+            self.pave()
+        elif self.target:
             self.walk()
         else:
             ways = campaign.neighbours(slot, self.at)
@@ -286,7 +316,7 @@ class MapScene(Scene):
             r.sprite(surf, 'thrower_walk', int(self.game.frame / 6) % 6, tx + step - cam, ty + 2 - cam_y, math.cos(self.game.frame * 0.03 + tx) < 0)
         x, y = self.x - cam, self.y - cam_y
         moving = self.target is not None
-        if not moving:
+        if not moving and not self.paving:
             self.signposts(surf, x, y)
         base = 'hero_small_walk' if moving else 'hero_small_stand'
         r.sprite(surf, base, int(self.anim * 2) if moving else int(self.game.frame / 3.14), x, y - 3, self.face < 0)
@@ -329,9 +359,10 @@ class MapScene(Scene):
         for (a, b), pts in ROAD.items():
             if not campaign.known(slot, a, b):
                 continue
-            ends = [campaign.is_open(slot, s) for s in (a, b)]
+            ends = [campaign.is_open(slot, s) and s not in self.unlit for s in (a, b)]
             if not any(ends):
                 continue
+            laid = self.paved * len(pts) if (a, b) in self.paving else 0
             tunnel = campaign.TUNNELS.get(a) == b
             col = (190, 130, 255) if tunnel else (244, 239, 226) if all(ends) else (120, 112, 140)
             n = len(pts) - 1
@@ -340,6 +371,12 @@ class MapScene(Scene):
                 if not (-4 < x < W + 4 and -4 < y < H + 4) or (tunnel and i % 2):
                     continue
                 alpha = 255
+                step = i if self.paving.get((a, b), True) else n - i
+                if step < laid:         # a new stone: it drops into place, and glints
+                    fresh = max(0.0, 1 - (laid - step) / 5)
+                    self.r.dot(surf, x, y + 0.6, 1.9 + fresh, INK + (204,))
+                    self.r.dot(surf, x, y - fresh * 5, 1.5 + fresh * 1.5, ((255, 226, 110) if fresh else (190, 130, 255) if tunnel else (244, 239, 226)) + (255,))
+                    continue
                 if not all(ends):       # a road not open yet runs off into the distance
                     far = i / n if ends[0] else 1 - i / n
                     alpha = round(230 * max(0.0, 1 - far * 1.5))
@@ -359,6 +396,8 @@ class MapScene(Scene):
             if not (-30 < x < W + 30 and -30 < y < H + 30) or campaign.world_of(stop).num not in self.realms:
                 continue
             open_ = campaign.is_open(slot, stop)
+            if stop in self.unlit:
+                open_ = False
             if stop in campaign.SECRETS and not open_:
                 continue
             if stop in campaign.HOUSES:
@@ -382,12 +421,12 @@ class MapScene(Scene):
             rad = 9 if boss else 6.5
             if stop in self.popped and self.pop_t:
                 rad *= 1 + math.sin(self.pop_t / 50 * math.pi) * 0.6
-            col = stop_colour(slot, stop)
+            col = SHUT if stop in self.unlit else stop_colour(slot, stop)
             r.dot(surf, x, y + 1.2, rad + 1.4, INK + (255,))
             r.dot(surf, x, y, rad + 1, INK + (255,))
             r.dot(surf, x, y, rad, col + (255,))
             r.dot(surf, x - rad * 0.3, y - rad * 0.3, rad * 0.35, (255, 255, 255, 140))
-            if self.tip and stop == self.tip[0] and stop != self.at:
+            if self.tip and stop == self.tip[0] and stop != self.at and not self.paving:
                 flag(r, surf, x + rad + 1, y - rad * 0.4, k)
             if boss:
                 if not done:
@@ -491,7 +530,7 @@ class MapScene(Scene):
         r.text(surf, 'A PLAY    B WHOLE MAP', 196, 21, UI.GREY, size=6.5)
         if self.news_t:
             r.text(surf, self.news, W / 2, 226, UI.GOLD, 'center', 7.5)
-        elif not self.target:
+        elif not self.target and not self.paving:
             note, advice = self.note(), self.advice()
             if note:
                 r.text(surf, note, W / 2, 215 if advice else 226, UI.GOLD, 'center', 7)
@@ -517,6 +556,9 @@ def flag(r, surf, x, y, k, size=1.0):
             (x - grow, y - (15 + grow) * size), (x + (10 + grow * 2) * size, y - (11 + wave * 0.6) * size), (x - grow, y - (7 - grow) * size))])
 
 
+SHUT = (110, 104, 130)          # a stop that is not open yet
+
+
 def stop_colour(slot, stop):
     if stop in slot['skipped']:
         return (240, 150, 60)
@@ -525,7 +567,7 @@ def stop_colour(slot, stop):
     if stop in campaign.SECRETS:
         return (190, 130, 255)
     if not campaign.is_open(slot, stop):
-        return (110, 104, 130)
+        return SHUT
     return (255, 90, 90) if campaign.is_boss(stop) else (255, 255, 255)
 
 

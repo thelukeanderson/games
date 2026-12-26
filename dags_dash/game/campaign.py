@@ -268,11 +268,23 @@ def suggest(slot, at):
     return best, ways[best]
 
 
+def without(slot, level_id):
+    """The slot as it was before this level was cleared."""
+    return dict(slot, cleared=[c for c in slot['cleared'] if c != level_id],
+                opened=[o for o in slot['opened'] if level_id not in SECRETS or o != SECRETS[level_id].opens])
+
+
 def newly_open(slot, level_id):
     """The levels that clearing this one, and nothing else, has opened."""
-    before = dict(slot, cleared=[c for c in slot['cleared'] if c != level_id],
-                  opened=[o for o in slot['opened'] if level_id not in SECRETS or o != SECRETS[level_id].opens])
+    before = without(slot, level_id)
     return [lid for lid in LEVELS if is_open(slot, lid) and not is_open(before, lid)]
+
+
+def new_roads(slot, level_id, found=None):
+    """The stops (storehouses and villages too) at the far end of each road that clearing this level has
+    opened; found is a hidden level it led to."""
+    before = without(slot, level_id)
+    return [to for to in linked(level_id) if known(slot, level_id, to) and is_open(slot, to) and (to == found or not is_open(before, to))]
 
 
 def title(level_id):

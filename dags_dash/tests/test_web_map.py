@@ -136,7 +136,10 @@ class Screens(unittest.TestCase):
     def test_with_one_way_on_dag_sets_off_by_himself(self):
         self.g.slot.update(cleared=['6-1', '1-1'], at='6-1', mittens=mittens(12))
         m = self.map('6-1', True)
-        self.assertEqual((m.popped, m.target), (['6-2'], '6-2'))
+        self.assertEqual((m.popped, m.target), (['6-2'], None))        # first the road is laid
+        while m.paving:
+            wait(self.g, 1)
+        self.assertEqual(m.target, '6-2')
         wait(self.g, 120)
         self.assertEqual(self.g.slot['at'], '6-2')
 
