@@ -31,4 +31,4 @@ How hard a level may be depends on its world: the game's own scale (`campaign.DA
 beginners through; from the third step on, regular players are the measure (`DEADLY` and `FINISH` in `sweep.py`).
 
 Where the human-like players mostly give up instead of dying, the file says the bot cannot judge the level. That is the bot's
-weakness, not the level's: the tower (5-4) is one, because of its springboards.
+weakness, not the level's.

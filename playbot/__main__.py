@@ -56,7 +56,7 @@ def update(levels, dry=False):
     opinions = []
     if os.path.exists(NOTES):
         with open(NOTES, encoding='utf-8') as f:
-            opinions = [dict(o, opinion=True) for o in json.load(f)]
+            opinions = [dict({'opinion': True}, **o) for o in json.load(f)]        # ("opinion": false for what was tried out)
 
     def covered(c):
         if 'an opinion, from the pictures' in c.body or c.kind.startswith('menu-'):

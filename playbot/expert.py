@@ -81,6 +81,7 @@ def clears(L):
     return clear
 
 
+BOARDING = 60           # frames more it takes to hop onto a springboard and be thrown up, than to jump
 _ways = {}
 
 
@@ -125,6 +126,8 @@ def _find_ways(L):
             for x2 in range(max(left, x - reach - RUN_UP), min(right, x + reach + RUN_UP) + 1):
                 if (x2, y2) in there:
                     cost = 40 if abs(x2 - x) > reach else 0     # only with a run-up: not the first thing to try
+                    if rise > high:
+                        cost += BOARDING
                     if not clear(x, y, x2, y2, top):
                         cost += CEILING
                     back[x2, y2].append(((x, y), cost + max(abs(x2 - x) * T / D.RUN_SPEED, 14 + 6 * rise if rise > 0 else 6 * abs(rise))))

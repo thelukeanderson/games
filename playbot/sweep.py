@@ -323,6 +323,16 @@ def fares(crowd):
     return sum(c[0].end == 'cleared' for c in crowd) / n, sum(c[-1].end == 'cleared' for c in crowd) / n, sum(map(len, crowd)) / n
 
 
+def puzzled(crowd):
+    """Of those who never cleared it, how many were at a loss for the way on (and not beaten by the level)."""
+    return sum(any(t.end == 'gave up' for t in c) for c in crowd if c[-1].end != 'cleared')
+
+
+def baffling(crowd):
+    """Did most of those who never cleared it lose the way? Then their tries say nothing about how hard it is."""
+    return puzzled(crowd) > sum(c[-1].end != 'cleared' for c in crowd) / 2
+
+
 def people_say(s):
     out = []
     for lid in s.levels:
@@ -344,10 +354,9 @@ def people_say(s):
         crowd, kind = s.people.get((lid, who), []), 'beginners' if who == 'beginner' else 'regular players'
         done = fares(crowd)[1]
         lost = [c for c in crowd if c[-1].end != 'cleared']
-        puzzled = sum(any(t.end == 'gave up' for t in c) for c in lost)
-        if crowd and done < enough and puzzled > len(lost) / 2:     # not beaten by the level, but at a loss
+        if crowd and done < enough and baffling(crowd):     # not beaten by the level, but at a loss
             out.append(comment('at-a-loss', 'observation', lid, 0, 30, f'The bot cannot say how hard this level is for {kind}',
-                               f'{100 * done:.0f}% of them finished it, but {puzzled} of the {len(lost)} who did not were at a loss for the way on, not beaten by it.',
+                               f'{100 * done:.0f}% of them finished it, but {puzzled(crowd)} of the {len(lost)} who did not were at a loss for the way on, not beaten by it.',
                                'Most likely the bot does not see the way on where a person would (the expert does get through, unless another comment says so). Have someone play this one.', 'the human-like players'))
         elif crowd and done < enough:
             out.append(comment('unfinished', 'too hard', lid, 0, round(55 + 30 * (1 - done / enough)), f'Many {kind} do not finish this level',
@@ -367,6 +376,8 @@ def people_say(s):
         both = [[s.people.get((lid, type)) for type in ('regular', 'beginner')] for lid in (a, b)]
         if not all(crowd for two in both for crowd in two):
             continue            # nothing to compare it with
+        if any(baffling(crowd) for two in both for crowd in two):
+            continue            # that is the bot's trouble, not the level's
         x, y = (sum(fares(crowd)[2] for crowd in two) / 2 for two in both)
         if abs(y - x) >= STAIRS:
             up = y > x
@@ -414,8 +425,17 @@ def map_says(levels):
         if L.storeys:
             continue
         up = [(x, c) for y in range(BAR) for x, c in enumerate(L.rows[y]) if c in THINGS] + [(x, '*') for kind, x, y in L.ents if kind == 'mitten' and y < BAR]
-        for x, c in sorted(up):
-            out.append(comment('behind-bar', 'observation', lid, x, 50, f'{THINGS[c].capitalize()} is hidden behind the score bar', f'It is in one of the top {BAR} rows of the map, where the score bar is drawn over it.',
+        rows = []                       # [[the same thing, side by side]]: one comment for each
+        for x, c in sorted(up, key=lambda u: (u[1], u[0])):
+            if rows and rows[-1][-1][1] == c and x - rows[-1][-1][0] <= 2:
+                rows[-1].append((x, c))
+            else:
+                rows.append([(x, c)])
+        for row in sorted(rows):
+            x, c = row[0]
+            what, many = THINGS[c].capitalize(), len(row) > 1
+            out.append(comment('behind-bar', 'observation', lid, x, 50, f'{what} {f"and {len(row) - 1} more like it are" if many else "is"} hidden behind the score bar',
+                               f"{'They are' if many else 'It is'} in the top {BAR} rows of the map, where the score bar is drawn over {'them' if many else 'it'}.",
                                'Move it down a row or two, or fade the bar while Dag is high up. If it is meant as a secret, a hint (a gem trail) would help.', 'anyone'))
     return out
 

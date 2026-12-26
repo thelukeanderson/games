@@ -107,6 +107,25 @@ class Limits(unittest.TestCase):
         p.look(w)
         self.assertIn(id(fox), p.noticed)
 
+    def test_they_know_what_a_springboard_is_for(self):
+        w = D.start('5-4')
+        while w.storey < 3:
+            w.change_storey(1)
+        w.enemies, w.P.x, w.P.y = [], 2 * D.T, 14 * D.T - w.P.h
+        D.play(w, [[0, 3]])
+        top = w.P.y
+        for n in range(20):
+            v = D.twin(w)
+            plan = Player.off_the_board(w, w.springs[0], random.Random(n), 0)
+            self.assertTrue(plan)
+            high = []
+            D.play(v, plan[:-1], lambda v: high.append(v.P.y))
+            self.assertLess(min(high), top - 6 * D.T)       # far higher than he can jump
+        self.assertEqual((w.P.y, w.frame), (top, D.twin(w).frame))
+
+    def test_a_skilled_player_finds_the_way_up_the_tower(self):
+        self.assertEqual(session('5-4', 'skilled', 4, tries=1)[0].end, 'cleared')
+
     def test_fingers_are_off_by_a_little_and_practice_helps(self):
         plan = [[D.RIGHT, 20], [D.RIGHT | D.JUMP, 15], [D.RIGHT, 100]]
         self.assertEqual(Player.fumbled(plan, random.Random(1), 0, [0] * 5), [0] * 5 + fuzz.frames(plan))
@@ -197,6 +216,13 @@ class Saying(unittest.TestCase):
         s = self.sweep('5-4', regular=[[tried('gave up', 7)] * 10] * 24)
         got = self.kinds(s)
         self.assertEqual((got['at-a-loss'], got['unfinished']), (1, 0))
+
+    def test_nor_a_big_step_up(self):
+        s = self.sweep('5-3', '5-4')
+        s.people['5-4', 'beginner'] = [[tried('died', 20 + 30 * n % 80, 'hit') for n in range(10)]] * 12
+        self.assertEqual(self.kinds(s)['curve'], 1)
+        s.people['5-4', 'beginner'] = [[tried('gave up', 7)] * 10] * 12
+        self.assertEqual(self.kinds(s)['curve'], 0)
 
     def test_a_late_world_may_be_harder_than_the_first(self):
         half = [[tried('died', 20 + 15 * n, 'hit') for n in range(10)]] * 12 + [[tried('cleared', hurts=1)]] * 12

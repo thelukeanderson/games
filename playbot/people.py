@@ -36,6 +36,7 @@ PRACTICE = 0.8          # what is left of the clumsiness at a place, for every d
 MOOD = 150              # frames they go on walking, or running, before they may feel otherwise
 UNLIKE = 60             # what running is held against someone who feels like walking, in frames
 PUZZLED = 60            # frames of getting nowhere before they think harder about it
+BOARD = 6               # tiles: a springboard this close gives them ideas
 AFTER = 14              # frames they look past the last thing they mean to do: they will think again by then
 FED_UP = 120            # frames of getting nowhere before they stop worrying and go
 KNOWN = 8               # columns around a death where that counts
@@ -142,6 +143,10 @@ class Player:
                 edge = self.to_the_edge(w, lead, go, r, was)
                 if edge:
                     out.append(edge)
+        if not w.boss and w.P.on:
+            for b in w.springs:
+                if abs(b.x - w.P.x) < BOARD * T and abs(b.y + b.h - w.P.y - w.P.h) < T:
+                    out += [plan for plan in (self.off_the_board(w, b, r, was) for _ in range(t.ideas // 3)) if plan]
         if was & JUMP and (w.P.on or w.P.vy >= 0 or w.P.riding):        # (on the way up he can just go on holding it) the button has to come up before it can go down again
             out = [[[p[0][0] & ~JUMP, 3]] + p if p[0][0] & JUMP else p for p in out]
         return out
@@ -169,6 +174,30 @@ class Player:
             was = m
             if n > sum(k for _, k in lead) + 2 and on and not v.P.on:
                 return lead + [[go, max(2, n - sum(k for _, k in lead) - r.randrange(1, 5))], [go | JUMP, r.randrange(16, 34)], [go, 200]]
+        return None
+
+    @staticmethod
+    def off_the_board(w, b, r, was):
+        """Hop onto a springboard, hold jump to be thrown high, and steer to one side up there: spans, or None."""
+        v, masks = D.twin(w), [0, 0] if was & JUMP else []
+        for m in masks:
+            if not imagine(v, m, was):
+                return None
+            was = m
+        near, up = r.randrange(20, 44), r.randrange(8, 20)
+        for _ in range(150):
+            off = b.x + b.w / 2 - v.P.x - v.P.w / 2 - 5 * v.P.vx        # (he slides on a little)
+            m = 0 if abs(off) < 3 else RIGHT if off > 0 else LEFT
+            if v.P.on and abs(off) < near or not v.P.on and up > 0:
+                m, up = m | JUMP, up - 1
+            elif not v.P.on and v.P.vy > 0:
+                m |= JUMP           # held when he comes down on it
+            if not imagine(v, m, was) or v.result or v.trans:
+                return None
+            masks, was = masks + [m], m
+            if v.P.vy < -6 and len(masks) > 12 and any(s.t > 12 for s in v.springs):
+                side = r.choice((LEFT, RIGHT))
+                return squeezed(masks) + [[JUMP, r.randrange(1, 40)], [side | JUMP, r.randrange(6, 44)], [side ^ LEFT ^ RIGHT, r.randrange(1, 8)], [0, 200]]
         return None
 
     @staticmethod

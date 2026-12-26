@@ -1,5 +1,18 @@
 [
  {
+  "kind": "through-the-floor",
+  "type": "bug",
+  "level": "5-4",
+  "column": 92,
+  "weight": 96,
+  "opinion": false,
+  "title": "With horns or as a mouse, Dag can get stuck for good under the tower's flag",
+  "what": "On the ledge just under the top floor (floor 5, columns 10 to 12), a jump with run held (the horns' charge), or a running jump as a mouse, brings him out inside the ground of the top floor, below the flag pole. The flag counts as reached, he walks into the stone the pole stands on, and the level never ends: the player has to quit. Tried with every power-up; small, big, snowball and cloak did not get stuck.",
+  "suggestion": "In change_storey (game/world.py), do not let him up into a floor where there is ground above him: treat it as a ceiling. Also let the walk to the hut start on top of the stone whatever height the flag was touched at, so no level can hang there. Done, with tests, on the branch dags-dash-tower-flag.",
+  "who": "Claude, after the random player got stuck there; replayed and traced",
+  "place": "floor 5, column 12"
+ },
+ {
   "kind": "same-ending",
   "type": "observation",
   "level": "1-1",
