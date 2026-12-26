@@ -9,7 +9,7 @@ import random
 
 import pygame
 
-from . import campaign, lessons, level as level_mod, looks, results, saves, story, trolls
+from . import campaign, demo, lessons, level as level_mod, looks, results, saves, story, trolls
 from .body import Body
 from .looks import UI
 from .consts import H, MAX_SCALE, T, W
@@ -28,8 +28,12 @@ class TitleScene(Scene):
         super().__init__(game)
         self.world = World(level_mod.load('1-1'))
         self.menu = Menu(self, ['PLAY', 'WINTER GAMES', 'OPTIONS', 'QUIT'])
+        self.idle = 0           # frames since anything was pressed
+        self.demos = demo.load()
+        self.shown = 0          # demos shown so far: they take turns
 
     def enter(self):
+        self.idle = 0
         self.game.audio.music('title')
 
     def resume(self):
@@ -40,7 +44,11 @@ class TitleScene(Scene):
         w = self.world
         w.frame += 1
         w.cam = (self.t * 0.35) % (w.L.len * T - W - 40)
-        if self.menu.update():
+        self.idle = 0 if self.c.any_pressed() else self.idle + 1
+        if self.idle >= demo.IDLE and self.demos:
+            self.game.push(demo.DemoScene(self.game, self.demos[self.shown % len(self.demos)]))
+            self.shown += 1
+        elif self.menu.update():
             choice = self.menu.sel
             if choice == 0:
                 self.game.push(SlotScene(self.game))

@@ -498,6 +498,7 @@ class MapScene(Scene):
         return f'TRY {campaign.title(to)}{where} NEXT: FOLLOW THE GREEN ARROW'
 
     def info(self, surf):
+        from . import daily         # (here, as it needs the scenes, and they need the map)
         r = self.r
         R = r.R
         slot = self.game.slot
@@ -510,7 +511,8 @@ class MapScene(Scene):
         if lid in campaign.VILLAGES:
             line = 'THE WINTER LIGHT SHINES AGAIN' if lid in slot['medals'] else 'THE WINTER LIGHT HAS BEEN STOLEN'
         elif lid == campaign.CABIN:
-            line = 'YOUR MITTENS, AND WHAT THEY HAVE EARNED'
+            day = daily.today()
+            line = 'YOUR MITTENS, AND WHAT THEY HAVE EARNED' if daily.best(slot, day) else f"TODAY'S THREE: {daily.twist_of(day).name}"
         elif lid in slot['skipped']:
             line = 'SKIPPED: IT IS STILL THERE TO BEAT'
         elif lid in campaign.HOUSES:

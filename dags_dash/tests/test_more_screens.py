@@ -324,7 +324,7 @@ class Map(Base):
         g = self.g
         house = next(iter(campaign.HOUSES))
         g.slot.update(cleared=list(campaign.LEVELS), times={'1-1': 1871}, round=2, skipped=['1-2'])
-        for at, words in (('1-1', ('0:31.18', 'ROUND 2')), (house, ('PICK A BARREL',)), ('1-2', ('SKIPPED',)), ('1-V', ('STOLEN',)), (campaign.CABIN, ('YOUR MITTENS',))):
+        for at, words in (('1-1', ('0:31.18', 'ROUND 2')), (house, ('PICK A BARREL',)), ('1-2', ('SKIPPED',)), ('1-V', ('STOLEN',)), (campaign.CABIN, ("TODAY'S THREE",))):
             g.slot['at'] = at
             g.replace(scenes.MapScene(g))
             said = self.words()

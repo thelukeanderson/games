@@ -4,6 +4,7 @@ buttons must lead to exactly the same end, whatever is moved about inside the ru
 
     python3 tools/record_runs.py            # all of them (a few minutes)
     python3 tools/record_runs.py 1-1 1-B    # just these
+    python3 tools/record_runs.py --demos    # what the title shows when it is left alone
 
 Record again only after a change that is MEANT to change how the game plays (or one of these
 levels). The buttons are found by trying: from where Dag is, a few random bits of play, keep the
@@ -17,12 +18,14 @@ import sys
 from concurrent.futures import ProcessPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from game import level, paths  # noqa: E402
-from game.world import Input, World  # noqa: E402
+from game import demo, paths  # noqa: E402
+from game.demo import BUTTONS, step  # noqa: E402
 
 FILE = os.path.join(paths.ROOT, 'tests', 'runs.json')
 BUTTONS = ('left', 'right', 'up', 'down', 'jump', 'run')
 LONGEST = 60 * 90
+# the title's demos (game/demo.py): level -> what Dag comes in with
+DEMOS = {'1-1': {}, '1-4': {'goat': True}, '5-1': {'size': 2}, '3-2': {'size': 2, 'form': 'horns'}}
 EVERY = 30              # frames between the moments a run is checked at
 # level -> what Dag comes in with
 STARTS = {'1-1': {}, '1-2': {'size': 2, 'form': 'cloak'}, '1-4': {'goat': True}, '2-1': {'size': 2}, '3-2': {'size': 2, 'form': 'horns'},
@@ -30,18 +33,7 @@ STARTS = {'1-1': {}, '1-2': {'size': 2, 'form': 'cloak'}, '1-4': {'goat': True},
 
 
 def new_world(lid):
-    return World(level.load(lid), dict({'lives': 3, 'gems': 0, 'score': 0, 'size': 0}, **STARTS[lid]))
-
-
-def step(w, mask, was):
-    """One frame with these buttons held (bits of BUTTONS); a press is a button not held before."""
-    i = Input()
-    for n, name in enumerate(BUTTONS):
-        setattr(i, name, bool(mask >> n & 1))
-    i.jump_pressed = i.a_pressed = i.jump and not was >> 4 & 1
-    i.run_pressed = i.run and not was >> 5 & 1
-    w.step(i)
-    w.take_events()
+    return demo.new_world(lid, STARTS.get(lid) or DEMOS.get(lid, {}))
 
 
 def look(w):
@@ -116,6 +108,53 @@ def find(lid, seed=0):
     return best[1]
 
 
+def show(job):
+    """A demo: a run worth watching. Calm hands: onward, long jumps, and only now and then a wait or a
+    step back. Nothing hurts him, and what he picks up or stomps on the way counts. It need not reach
+    the flag, but it should last a while. Returns (how good it is, the buttons), or None."""
+    lid, seed = job
+    ahead, back = (1 << BUTTONS.index(b) for b in (('left', 'right') if new_world(lid).way < 0 else ('right', 'left')))
+    walk, ahead = ahead, ahead | 1 << BUTTONS.index('run')
+    jump = 1 << BUTTONS.index('jump')
+    r = random.Random(f'{lid}/show/{seed}')
+    path, tried = [(new_world(lid), [])], 0
+    best = path[0]
+    while path[-1][0].result is None and tried < 400:
+        tried += 1
+        w, spans = path[-1]
+        options = []
+        for hold in (0, 6, 12, 18, 26, 12, 20):
+            v, go = copy.deepcopy(w), ahead if r.random() < .75 else walk
+            more = [[go, r.randrange(2, 20)]]
+            if r.random() < .15:
+                more.insert(0, [r.choice((0, back)), r.randrange(10, 26)])
+            if hold:
+                more += [[go | jump, hold], [go, r.randrange(6, 30)]]
+            was = spans[-1][0] if spans else 0
+            for mask, n in more:
+                for _ in range(n):
+                    if not v.result:
+                        step(v, mask, was)
+                    was = mask
+            if v.state != 'dying' and v.result != 'died' and v.P.size >= w.P.size and v.P.goat >= w.P.goat:
+                pace = (progress(v) - progress(w)) / (v.frame - w.frame)
+                options.append((pace * 40 + (v.gems_got - w.gems_got) * 12 + (v.level_score - w.level_score) / 20 + r.random() * 10, v, more))
+        if options and pace_ok(options):
+            _, v, more = max(options, key=lambda o: o[0])
+            path.append((v, spans + more))
+            if v.result or progress(v) > progress(best[0]) and v.state == 'play' and v.P.on:
+                best = path[-1]
+        else:
+            del path[max(1, len(path) - r.randrange(1, 7)):]
+    w, spans = best
+    return (5000 * bool(w.result) + w.P.x + w.gems_got * 20, spans) if w.frame > 60 * 15 else None
+
+
+def pace_ok(options):
+    """False when he is only running on the spot, against a wall."""
+    return any(v.state != 'play' or v.trans or abs(v.P.vx) > 0.5 for _, v, _ in options)
+
+
 def record(lid):
     spans = find(lid)
     seen, end = replay(lid, spans)
@@ -123,6 +162,21 @@ def record(lid):
 
 
 def main(ids):
+    if ids == ['--demos']:
+        with ProcessPoolExecutor(max(1, (os.cpu_count() or 2) - 2)) as pool:
+            jobs = [(lid, seed) for lid in DEMOS for seed in range(8)]
+            found = list(zip(jobs, pool.map(show, jobs)))
+        demos = []
+        for lid in DEMOS:
+            runs = [run for (at, _), run in found if at == lid and run]
+            print(lid, len(runs), 'runs')
+            if runs:
+                demos.append({'level': lid, 'start': DEMOS[lid], 'buttons': max(runs)[1]})
+        for d in demos:
+            print(d['level'], sum(n for _, n in d['buttons']) // 60, 'seconds')
+        with open(demo.FILE, 'w') as f:
+            f.write('[\n' + ',\n'.join(json.dumps(d, separators=(',', ':')) for d in demos) + '\n]\n')
+        return
     try:
         with open(FILE) as f:
             runs = json.load(f)

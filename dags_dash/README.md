@@ -145,6 +145,9 @@ wall, and 10, 25, 45, 70, 95 and all 117 of them each earn Dag an outfit.
 each with its table of the five best scores and their three letters. A game costs 10 gems, and
 today's challenge is free once a day: the same game and the same layout for everyone that day.
 
+**Leave the title alone** for twenty seconds and the game plays itself, a different level each time. Press
+anything to go back.
+
 **Today's Three.** Press Down in the cabin, at the calendar: three levels in a row against one clock,
 with a twist that changes every day (low gravity, darkness, half the time, thunder, or faster
 creatures). Everyone gets the same three on the same day. Dag has five lives for it, and his own lives
@@ -281,6 +284,7 @@ game/
   story.py           the story's pictures, and the way home
   cabin.py           Bestefar's cabin;  outfits.py: what mittens earn
   arcade.py          Bestefar's Arcade on screen;  arcadegames.py: the six games' rules
+  demo.py            the game playing itself behind the title (assets/demos.json)
   daily.py           Today's Three: the day's levels, the twist and its screens
   puzzles.py         Steinar's curling puzzles;  puzzlescene.py: on screen
   village.py         the villages and curling on screen;  jumping.py, racing.py: the other two sports
@@ -311,6 +315,7 @@ character (`G` ground, `B` brick, `?` gem box, `l` lemming, `h` hedgehog, `=` mo
 After editing, run
 
 ```
+python3 tools/record_runs.py --demos  # after changing 1-1, 1-4, 3-2 or 5-1: what the title shows
 python3 tools/check_levels.py      # gaps too wide, mittens out of reach, misplaced flags, ...
 python3 main.py --level 1-3        # play it
 ```
