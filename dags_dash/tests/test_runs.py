@@ -12,7 +12,7 @@ from game.world import World
 class TheRuns(unittest.TestCase):
     def test_each_is_the_kind_it_says_and_is_sound(self):
         kinds = {'2-5': (False, False, 'cavein'), '5-5': (True, False, None), '5-6': (True, False, 'avalanche'), '10-4': (False, True, None),
-                 '8-4': (False, False, None), '10-5': (False, False, None)}
+                 '8-4': (False, False, None), '8-5': (False, False, None), '10-5': (False, False, None)}
         self.assertEqual(set(kinds), set(campaign.RUNS))
         for lid, (skis, cart, chase) in kinds.items():
             L = level_mod.load(lid)

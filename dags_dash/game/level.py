@@ -60,6 +60,8 @@ a flooded room) and room_shore (as shore). Boss levels have no rooms.
 Doors on the main map: `door = <column> <column>` says where the door in the first column leads, one line
 for each way, and every door that is led to must lead somewhere too. A door with no line is a false one.
 
+Walls that move: `wall = <column> up|down <row> <row> [frames]`, see walls.py.
+
 Water: `water = <row>` floods every row from that one down (0 is a level entirely under
 water), and `shore = <column>` is where the water ends, so a level can finish on dry land.
     m  jellyfish: bobs up and down in the water; it can't be stomped
@@ -121,7 +123,7 @@ until it is up to that row (from 2 to 13); a flooding level has no other water.
 import os
 
 from . import campaign, lessons, paths
-from .consts import ROWS
+from .consts import ROWS, SOLID
 
 ENTITIES = {'l': 'lemming', 's': 'snail', 'h': 'hedgehog', '*': 'mitten', '=': 'platform_h', '|': 'platform_v',
             'y': 'icicle', 'X': 'boss', 'j': 'spring', 'f': 'salmon', 'm': 'jelly', 'v': 'fox',
@@ -168,6 +170,7 @@ class Level:
         self.chase_speed = 2.0
         self.surprise = None    # (column, name): see surprises.py
         self.doors = {}     # column -> the column its door leads to (main map only)
+        self.walls = []     # (column, 'up' or 'down', row, row, frames): see walls.py
         self.lessons = []   # (column, name): where Bestefar stands, and what he teaches
         self.floors = 1     # a tower's floors, each a screen tall
         self.storeys = []   # a tower's floors as Levels of their own, the bottom one first
@@ -235,6 +238,11 @@ def parse(text, level_id=''):
             if not (a.isdigit() and b.strip().isdigit()) or int(a) in L.doors:
                 raise LevelError(f'{level_id}: door should be a column and the column it leads to, once for each door, not {v!r}')
             L.doors[int(a)] = int(b)
+        elif k == 'wall':
+            w = v.split()
+            if len(w) not in (4, 5) or w[1] not in ('up', 'down') or not all(n.isdigit() for n in w[:1] + w[2:]) or not all(2 <= int(r) <= 13 for r in w[2:4]):
+                raise LevelError(f'{level_id}: wall should be a column, up or down, two rows from 2 to 13 and perhaps a start, not {v!r}')
+            L.walls.append((int(w[0]), w[1], int(w[2]), int(w[3]), int(w[4]) if len(w) == 5 else 0))
         elif k == 'surprise':
             from .surprises import SURPRISES
             col, _, name = v.partition(' ')
@@ -288,6 +296,8 @@ def parse(text, level_id=''):
     read_grid(L, lines[m + 1:second], level_id, 'map', ROWS * L.floors)
     if L.floors > 1:
         stack(L, level_id, r if r is not None else s)
+    if L.walls and (L.floors > 1 or any(not 0 < x < L.len - 2 or L.rows[12][x] in SOLID for x, *_ in L.walls)):
+        raise LevelError(f'{level_id}: a wall that moves needs open room on the map, and no tower')
     for a, b in L.doors.items():
         if L.floors > 1 or any(not 0 < x < L.len or not any(row[x] == 'D' for row in L.rows) for x in (a, b)) or b not in L.doors:
             raise LevelError(f'{level_id}: door {a} {b} needs a D door at each end, the far one leading somewhere too')

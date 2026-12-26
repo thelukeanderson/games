@@ -21,7 +21,7 @@ class Campaign(unittest.TestCase):
     def test_levels_use_their_worlds_theme_and_are_named_after_their_file(self):
         for lid in campaign.LEVELS:
             L = level_mod.load(lid)
-            self.assertEqual(L.theme, 'church' if lid == '8-4' else campaign.world_of(lid).theme, lid)
+            self.assertEqual(L.theme, 'church' if lid in ('8-4', '8-5') else campaign.world_of(lid).theme, lid)
             self.assertEqual(L.name, lid)
             self.assertEqual(bool(L.boss), campaign.is_boss(lid), lid)
 

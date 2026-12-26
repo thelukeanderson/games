@@ -93,7 +93,7 @@ class MakeRuns(unittest.TestCase):
             with mock.patch.object(make_runs, 'ROOT', d):
                 make_runs.main()
             made = sorted(f[:-4] for f in os.listdir(os.path.join(d, 'levels')))
-            self.assertEqual(made, sorted(set(campaign.RUNS) - {'8-4', '10-5'}))    # these two are laid out by hand
+            self.assertEqual(made, sorted(set(campaign.RUNS) - {'8-4', '8-5', '10-5'}))    # these three are laid out by hand
             for lid in made:
                 with open(os.path.join(d, 'levels', lid + '.txt')) as a, open(os.path.join(ROOT, 'levels', lid + '.txt')) as b:
                     self.assertEqual(a.read(), b.read(), lid + ' was edited by hand, or make_runs.py was not run')

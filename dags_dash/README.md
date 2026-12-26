@@ -9,7 +9,7 @@ the Fjord Meadows (the Great Moose), the Troll Caves (the Glimmer Mole), the Mid
 Cliffs (the Sea Eagle), the Northern Lights Forest (the Forest Troll) and Jotunheimen (the
 Mountain King, fought to Grieg's *In the Hall of the Mountain King*). Around them lie the Deep
 Fjord (the Kraken), the Storm Isles (the Draug), Moon Mountain (Hati the Moon Wolf), the Troll
-Workshop (the Iron Troll) and Soria Moria. That's 39 levels with three hidden mittens each, 6 side levels without any, and 9 giants, a world map and three save slots. A waffle heart makes Dag
+Workshop (the Iron Troll) and Soria Moria. That's 39 levels with three hidden mittens each, 7 side levels without any, and 9 giants, a world map and three save slots. A waffle heart makes Dag
 big; a frost crystal lets him throw snowballs that bounce along the ground. Lemmings and
 snails can be stomped; hedgehogs can't. Salmon leap out of the fjord gaps (stomp them or keep clear).
 
@@ -82,7 +82,8 @@ a **cave-in** (2-5) come after him, and the **mine cart** (10-4) has no brakes a
 
 **The haunted church** (8-4, beyond 8-2). Press Up at a door to go through it. Some doors lead on, some
 lead back, and some are not doors at all: they go up in smoke and let a gjenganger out. One wall hides a
-troll tunnel to Jotunheimen.
+troll tunnel to Jotunheimen. Beyond it lies **the restless crypt** (8-5), where the walls themselves move:
+some rise out of the floor and lift Dag, others come down from the ceiling, and all of them shake first.
 
 **Trolls on the roads.** Stone-throwing trolls wander the map, one in each of four realms, and move each
 time Dag clears a new level. Walk into one and it is a fight on one screen: knock out every thrower and it

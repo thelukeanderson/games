@@ -16,6 +16,7 @@ from .goat import Goats, UP as GOAT_UP
 from .creatures import ALL as CREATURES, Creatures, FREE, SHEEP_CYCLE, SHEEP_SPARKS, WALKERS
 from .doors import Doors
 from .trolls import Throwers
+from .walls import Walls
 from .surprises import Surprises
 from .moves import Chase, Moves, MOUSE_H, SKI_BASH
 
@@ -133,7 +134,7 @@ class Press(Body):
             w.hurt()
 
 
-class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers):
+class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls):
     def __init__(self, level, run=None, from_checkpoint=False, mittens_known=(), mittens_taken=(), hard=False, easy=False):
         self.L = level
         self.rows = self.harden([list(r) for r in level.rows]) if hard else [list(r) for r in level.rows]
@@ -241,6 +242,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers):
         self.goats = []
         self.platforms = []
         self.mittens = []
+        self.place_walls(level)
         self.teachers = [Body(x * T + 1, self.ground_at(x), 14, 0, name=name) for x, name in level.lessons]
         self.springs = []
         self.vines = []
@@ -347,7 +349,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers):
 
     # ---------- the bonus room ----------
     AREA = ('L', 'rows', 'enemies', 'platforms', 'mittens', 'springs', 'hazards', 'items', 'multi', 'bumps', 'cracks',
-            'vines', 'cannons', 'switches', 'teachers', 'slopes', 'ring', 'berries', 'ring_t', 'goats')
+            'vines', 'cannons', 'switches', 'teachers', 'slopes', 'ring', 'berries', 'ring_t', 'goats', 'walls')
     HATCH_T = 30            # frames to sink into a hatch or rise out of one
     FADE_T = 20             # frames to fade to black, and back
 
@@ -630,7 +632,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers):
                 if solid(c, r):
                     e.x = (c + 1) * T
                     return -1
-        return 0
+        return self.wall_beside(e) if self.walls else 0
 
     def collide_y(self, e):
         """Stops e against tiles above or below; returns the tile (tx, ty) its head hit, if any."""
@@ -1176,6 +1178,10 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers):
     def player_tail(self, p):
         """What happens to Dag whatever he is doing: picking things up, timers, the pit, the
         checkpoint and the flag."""
+        if self.walls:
+            self.meet_walls(p)
+            if self.state != 'play':
+                return
         # gems
         for ty in range(int(p.y // T), int((p.y + p.h - 1) // T) + 1):
             for tx in range(int(p.x // T), int((p.x + p.w - 1) // T) + 1):
@@ -1575,8 +1581,8 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers):
 
     def update_platforms(self):
         for pl in self.platforms:
-            if pl.axis == 'lift':
-                continue                # a surprise moves it
+            if pl.axis in ('lift', 'wall'):
+                continue                # a surprise moves it, or walls.py
             if pl.axis == 'fall':
                 self.update_falling(pl)
                 continue
@@ -2407,6 +2413,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers):
                 self.update_parts()
                 return
             self.update_platforms()
+            self.update_walls()
             self.update_vines()
             self.update_switch()
             self.update_surprise(inp)

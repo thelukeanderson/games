@@ -48,7 +48,7 @@ SECRETS = {
 }
 # levels played another way (on skis, in a mine cart, with something behind you, lost among doors, or in the thick of it). They hide no mittens
 RUNS = {'2-5': 'THE CAVE-IN', '5-5': 'THE LONG SKI RUN', '5-6': 'THE AVALANCHE', '10-4': 'THE RUNAWAY MINE CART',
-        '8-4': 'THE HAUNTED CHURCH', '10-5': "THE TROLLS' ARMOURY"}
+        '8-4': 'THE HAUNTED CHURCH', '8-5': 'THE RESTLESS CRYPT', '10-5': "THE TROLLS' ARMOURY"}
 LEVELS = ORDER + SORIA.levels + [lid for w in REALMS for lid in w.levels + [w.boss]] + list(SECRETS) + list(RUNS)     # every level there is
 GIANTS = [w.boss for w in ALL_WORLDS if w.boss]         # every giant, the King among them
 HOUSES = {f'{w.num}-H': w.levels[1] for w in WORLDS}    # each storehouse, and the level it stands by
@@ -78,7 +78,7 @@ ROADS = """
 3-B 3-V 10-1
 3-3 8-1 8-2 8-3 9-1
 8-1 8-3
-8-2 8-4
+8-2 8-4 8-5
 4-1 4-2 4-3 4-4 4-B 5-1
 4-2 4-4
 4-B 4-V
@@ -113,7 +113,7 @@ SPOTS = {
     '5-1': (44, 140), '5-2': (120, 96), '5-3': (120, 186), '5-4': (200, 140), '5-B': (276, 136), '5-H': (126, 140), '5-5': (176, 210), '5-6': (244, 198),
     '6-1': (56, 176), '6-2': (140, 124), '6-3': (250, 110),
     '7-1': (190, 106), '7-2': (80, 150), '7-3': (240, 190), '7-B': (150, 208),
-    '8-1': (150, 190), '8-2': (70, 122), '8-3': (230, 126), '8-B': (196, 70), '8-4': (134, 78),
+    '8-1': (150, 190), '8-2': (70, 122), '8-3': (230, 126), '8-B': (196, 70), '8-4': (134, 78), '8-5': (164, 46),
     '9-1': (80, 170), '9-2': (170, 104), '9-3': (260, 166), '9-B': (180, 200),
     '10-1': (50, 130), '10-2': (168, 96), '10-3': (240, 180), '10-B': (150, 204), '10-4': (244, 72), '10-5': (286, 122),
 }

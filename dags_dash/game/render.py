@@ -462,6 +462,8 @@ class Renderer:
         if self.tier and not high:
             self.ambient(surf, theme, cam, k, w.gust() if w.L.wind else 0)
         self.items(surf, w, cam, behind=True, k=k)
+        if w.walls:
+            self.restless(surf, w, cam, k)
         self.tiles(surf, w, cam, k)
         if self.tier:
             self.shadows(surf, w, cam)
@@ -532,7 +534,7 @@ class Renderer:
                                  (self.px(bx) + self.ox, self.px(top - 5) + self.oy), max(1, R // 2 + 1))
                 for x in (ax, bx):
                     self.sprite(surf, 'pulley', 0, x, top)
-            if not -60 < pl.x - cam < W + 10 or pl.state == 'gone' or pl.axis == 'lift':
+            if not -60 < pl.x - cam < W + 10 or pl.state == 'gone' or pl.axis in ('lift', 'wall'):
                 continue
             if pl.axis == 'fall':
                 jig = math.sin(k * 2.3) * 0.8 if pl.state == 'shake' else 0
@@ -541,6 +543,20 @@ class Renderer:
                 self.sprite(surf, 'crate_plank', 0, pl.x - cam, pl.y)
             else:
                 self.sprite(surf, 'platform_' + theme, 0, pl.x - cam, pl.y)
+
+    def restless(self, surf, w, cam, k):
+        """The walls that move: a carved face on the moving edge, and boards all the way behind it."""
+        for wall in w.walls:
+            x = wall.x + T - cam
+            if not -20 < x < W + 20 or wall.h < 1:
+                continue
+            jig = math.sin(k * 2.1) * 0.9 if w.shaking(wall) else 0
+            top = self.px(wall.y) + self.oy
+            surf.set_clip((0, top, surf.get_width(), self.px(wall.y + wall.h) + self.oy - top))
+            for i in range(1, int(wall.h // T) + 2):
+                self.sprite(surf, 'wall_boards', i % 2, x + jig, wall.y + (i + 1) * T if wall.up else wall.y + wall.h - i * T)
+            self.sprite(surf, 'wall_face', 1 if wall.dy or w.shaking(wall) else 0, x + jig, wall.y + T if wall.up else wall.y + wall.h)
+            surf.set_clip(None)
 
     ROPE_Y = 3 * T - 10     # where the balance lifts' pulleys hang: just under the HUD
 

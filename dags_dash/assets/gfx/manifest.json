@@ -2321,6 +2321,22 @@
    "h": 102,
    "w": 84
   },
+  "wall_boards": {
+   "ax": 96,
+   "ay": 96,
+   "file": "sprites/wall_boards.png",
+   "frames": 2,
+   "h": 96,
+   "w": 192
+  },
+  "wall_face": {
+   "ax": 96,
+   "ay": 96,
+   "file": "sprites/wall_face.png",
+   "frames": 2,
+   "h": 96,
+   "w": 192
+  },
   "wave_night": {
    "ax": 60,
    "ay": 60,

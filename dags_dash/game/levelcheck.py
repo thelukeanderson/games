@@ -40,6 +40,9 @@ def platform_cells(L):
             for ty in range(top + 4, top + ROWS - 2):
                 for tx in range(x, x + 3):
                     cells.add((tx, ty - 1))
+    for x, way, a, b, _ in L.walls:
+        if way == 'up':
+            cells |= {(tx, ty - 1) for tx in (x, x + 1) for ty in range(min(a, b), max(a, b) + 1)}
     return cells
 
 
@@ -185,6 +188,28 @@ def ring_problems(L, seen):
                   for x, y in berries if abs(x - rings[0][0]) > RING_REACH]
 
 
+def wall_problems(L, sol):
+    """A wall that moves has to open wide enough, and leave room at its sides and over its top."""
+    out = []
+    for x, way, a, b, _ in L.walls:
+        at = f'the wall at column {x} '
+        near = range(x - 2, x + 4)
+        if any(not sol(c, 13) or sol(c, 12) or sol(c, 11) for c in near):
+            out.append(at + 'needs flat, open floor two columns to each side')
+        if any(x != x2 and abs(x - x2) < 3 for x2, *_ in L.walls):
+            out.append(at + 'stands too close to another')
+        if way == 'up':
+            if max(a, b) < 10:
+                out.append(at + 'never sinks low enough to jump on')
+            if any(sol(c, y) for c in (x, x + 1) for y in range(min(a, b) - 3, 13)):
+                out.append(at + 'has something in its way, or no room above it')
+        elif min(a, b) > 10:
+            out.append(at + 'never rises high enough to pass under')
+        elif any(sol(c, max(a, b) - 1 - i) for c in (x, x + 1) for i in range(max(a, b) - min(a, b))):
+            out.append(at + 'has something in its way')
+    return out
+
+
 def lesson_problems(L, x, name, sol):
     """A lesson is for trying things out: no enemies and no pits close by."""
     out = []
@@ -243,6 +268,7 @@ def problems(L):
         for x, c in enumerate(row):
             if c == 'D' and not (sol(x, y + 1) or rows[y + 1][x] == 'D'):
                 out.append(f'the door at column {x}, row {y} hangs over nothing')
+    out += wall_problems(L, sol)
     for x, name in L.lessons:
         out += lesson_problems(L, x, name, sol)
     for k, x, y in L.ents:
