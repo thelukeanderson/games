@@ -1,6 +1,7 @@
 # Dag's Dash level 1-4: Brick Burrows. Bricks to break, staircases and a spiky climb.
 # troll switches: bricks and gems change places, and the gem trail over the long gap turns to stone
 # with a brick barn on two floors: the loft has the gems, the ground floor has the lemmings
+# Bukken the goat, and how to ride him
 name = 1-4
 theme = meadow
 time = 300
@@ -9,6 +10,7 @@ checkpoint = 134
 flag = 264
 hut = 269
 surprise = 157 1-4
+lesson = 7 goat
 [map]
 .......................................................................................................................................................................................................................................................................................
 ...........................................................................................................................P...........................................................................................................................................................
@@ -22,6 +24,6 @@ surprise = 157 1-4
 ..........BB?BB......................[].......BBBBBBC.C.............SS..S.....*.............B..BBBBBBBBBBBBBBBBBBBB.....B?B?B...........................[].......1.....^^.........................................................MBBB?...BBBB.............SSSSS.......................
 ................................[]...{}............................SSS..SS........................................................................[]....{}.............^^............................SSCCC.............CCSS...............................SSSSSS.......................
 ................l.........l..w..{}...{}.................w.....s...SSSS..SSS.......|...............C.C.C...C.C.C.............................[]....{}....{}.............^^...SS..SS..SS...................................................................SSSSSSS.......................
-.............../GGGGGGGGGGGGGG\.{}...{}........t..l..../GGGGGGGGGGGGGG\.SSSS.h...................l.........h................l.w.l...s.l.....{}.h..{}.h..{}t............^^.......................................................h.....l.l.w.....l.s.....SSSSSSSS........S..............
+..........n..../GGGGGGGGGGGGGG\.{}...{}........t..l..../GGGGGGGGGGGGGG\.SSSS.h...................l.........h................l.w.l...s.l.....{}.h..{}.h..{}t............^^.......................................................h.....l.l.w.....l.s.....SSSSSSSS........S..............
 GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG...GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG......GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG..............GGGGGGGGGG..........................GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
 GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG...GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG......GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG..............GGGGGGGGGG..........................GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG

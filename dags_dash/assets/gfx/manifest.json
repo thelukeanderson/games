@@ -481,6 +481,14 @@
    "h": 66,
    "w": 60
   },
+  "fiddle": {
+   "ax": 54,
+   "ay": 102,
+   "file": "sprites/fiddle.png",
+   "frames": 1,
+   "h": 108,
+   "w": 108
+  },
   "fish": {
    "ax": 54,
    "ay": 30,
@@ -801,6 +809,46 @@
    "h": 102,
    "w": 144
   },
+  "garm_link": {
+   "ax": 24,
+   "ay": 18,
+   "file": "sprites/garm_link.png",
+   "frames": 1,
+   "h": 36,
+   "w": 48
+  },
+  "garm_lunge": {
+   "ax": 102,
+   "ay": 144,
+   "file": "sprites/garm_lunge.png",
+   "frames": 4,
+   "h": 156,
+   "w": 216
+  },
+  "garm_post": {
+   "ax": 30,
+   "ay": 120,
+   "file": "sprites/garm_post.png",
+   "frames": 1,
+   "h": 126,
+   "w": 60
+  },
+  "garm_walk": {
+   "ax": 102,
+   "ay": 144,
+   "file": "sprites/garm_walk.png",
+   "frames": 4,
+   "h": 156,
+   "w": 216
+  },
+  "garm_warn": {
+   "ax": 102,
+   "ay": 144,
+   "file": "sprites/garm_warn.png",
+   "frames": 4,
+   "h": 156,
+   "w": 216
+  },
   "gear": {
    "ax": 48,
    "ay": 84,
@@ -848,6 +896,30 @@
    "frames": 1,
    "h": 96,
    "w": 96
+  },
+  "goat_bite": {
+   "ax": 102,
+   "ay": 162,
+   "file": "sprites/goat_bite.png",
+   "frames": 1,
+   "h": 180,
+   "w": 270
+  },
+  "goat_jump": {
+   "ax": 102,
+   "ay": 162,
+   "file": "sprites/goat_jump.png",
+   "frames": 1,
+   "h": 180,
+   "w": 270
+  },
+  "goat_walk": {
+   "ax": 102,
+   "ay": 162,
+   "file": "sprites/goat_walk.png",
+   "frames": 6,
+   "h": 180,
+   "w": 270
   },
   "golden_hero_big_blink": {
    "ax": 84,
@@ -1104,6 +1176,22 @@
    "frames": 4,
    "h": 108,
    "w": 96
+  },
+  "keg_lit": {
+   "ax": 60,
+   "ay": 138,
+   "file": "sprites/keg_lit.png",
+   "frames": 6,
+   "h": 150,
+   "w": 120
+  },
+  "keg_walk": {
+   "ax": 60,
+   "ay": 120,
+   "file": "sprites/keg_walk.png",
+   "frames": 6,
+   "h": 132,
+   "w": 120
   },
   "kettle": {
    "ax": 60,

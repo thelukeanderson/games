@@ -71,6 +71,10 @@ water), and `shore = <column>` is where the water ends, so a level can finish on
     (  a rowan ring: through it, and its eight rowan berries (a) show for a while; all eight earn a
        power-up. One ring to a map
     i  a gjenganger: a ghost that follows Dag through walls, but only while his back is turned
+    $  a music block: bounces whoever lands on it (hold jump to go higher), a note at a time
+    z  Garm, a hound on a chain five tiles long: a ground pound on his post sets him free
+    &  a powder keg: a stomp lights it, and it blows open bricks and cracked rock
+    n  Bukken the goat, to ride (not to a giant's, on skis or in the cart)
     b  balance lift: two b's on a row, 3 to 12 columns apart, hang on one rope
 
 The outer realms' own creatures (see creatures.py):
@@ -119,9 +123,9 @@ ENTITIES = {'l': 'lemming', 's': 'snail', 'h': 'hedgehog', '*': 'mitten', '=': '
             'w': 'winglemming', 'g': 'gull', 'r': 'wisps', 'R': 'wisps_ccw', '_': 'platform_fall',
             'b': 'platform_pair', 't': 'switch', 'p': 'press',
             'e': 'eel', 'c': 'crab', 'd': 'petrel', 'u': 'sheep', 'x': 'hare', 'o': 'calf', 'k': 'clock', 'q': 'kettle',
-            '(': 'ring', 'a': 'rowan', 'i': 'shade'}
+            '(': 'ring', 'a': 'rowan', 'i': 'shade', 'z': 'garm', '&': 'keg', 'n': 'goat'}
 LEAVES = {'r': 'S', 'R': 'S'}       # entities that leave a tile behind them (the wisps' stone)
-TILES = set('GBPMUSI?CLNHKD[]{}OVAZEJ<>QT123^/\\~%WF! ')
+TILES = set('GBPMUSI?CLNHKD[]{}OVAZEJ<>QT123^/\\~%WF!$ ')
 PAIR_GAP = (3, 12)  # how far apart the two planks of a balance lift may be, in columns
 THEMES = ('meadow', 'cave', 'dusk', 'night', 'snow', 'gold', 'deep', 'storm', 'moon', 'work')
 INT_KEYS = ('time', 'start', 'checkpoint', 'flag', 'hut', 'arena', 'exit', 'room_start', 'water', 'shore',

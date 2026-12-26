@@ -10,8 +10,9 @@ import random
 
 from . import campaign
 from .body import Body, sign
-from .classics import Classics
+from .classics import Classics, FUSE
 from .consts import H, ROWS, SOLID, T, W
+from .goat import Goats, UP as GOAT_UP
 from .creatures import ALL as CREATURES, Creatures, FREE, SHEEP_CYCLE, SHEEP_SPARKS, WALKERS
 from .surprises import Surprises
 from .moves import Chase, Moves, MOUSE_H, SKI_BASH
@@ -130,7 +131,7 @@ class Press(Body):
             w.hurt()
 
 
-class World(Moves, Creatures, Surprises, Classics):
+class World(Moves, Creatures, Surprises, Classics, Goats):
     def __init__(self, level, run=None, from_checkpoint=False, mittens_known=(), mittens_taken=(), hard=False, easy=False):
         self.L = level
         self.rows = self.harden([list(r) for r in level.rows]) if hard else [list(r) for r in level.rows]
@@ -206,6 +207,7 @@ class World(Moves, Creatures, Surprises, Classics):
             mi = self.populate(level.room, -1, mittens_taken, mi)
             self.other = self.save_area()
             self.load_area(main)
+        self.bring_goat()
         self.storey = 0         # in a tower, the floor Dag is on (0 the bottom)
         self.storeys = []       # a tower's floors, each kept as it was left
         if level.storeys:
@@ -231,11 +233,13 @@ class World(Moves, Creatures, Surprises, Classics):
         Mittens are numbered from mi; returns the next number."""
         self.slopes = any('/' in r or '\\' in r for r in self.rows)
         self.enemies = []
+        self.goats = []
         self.platforms = []
         self.mittens = []
         self.teachers = [Body(x * T + 1, self.ground_at(x), 14, 0, name=name) for x, name in level.lessons]
         self.springs = []
         self.vines = []
+        self.tune = 0           # how far into the tune the music blocks are
         self.switches = []
         self.ring, self.berries, self.ring_t = None, [], 0      # the rowan ring, and frames left to find its berries
         self.cannons = [Body(tx * T, ty * T, T, T, t=60 + (tx * 37) % 120, shots=[])
@@ -254,10 +258,13 @@ class World(Moves, Creatures, Surprises, Classics):
                     self.mittens_found.add(mi)
                 self.mittens.append(m)
                 mi += 1
-            elif kind in ('lemming', 'snail', 'hedgehog', 'winglemming'):
+            elif kind == 'goat':
+                self.goats.append(Body(x * T + 2, (y + 1) * T - 14, 12, 14, state='wait', t=0, rest=0, left=False, on=True))
+            elif kind in ('lemming', 'snail', 'hedgehog', 'winglemming', 'keg'):
                 if x <= skip_to:
                     continue
                 e = Body(x * T + 1, (y + 1) * T - 14, 14, 14, type=kind, vx=-0.5 * self.pace * self.way, **walker)
+                e.fuse = 0                      # (only a keg has one, once it is lit)
                 if kind == 'winglemming':
                     e.type, e.wings = 'lemming', True
                 elif kind == 'lemming' and self.hard:
@@ -267,9 +274,9 @@ class World(Moves, Creatures, Surprises, Classics):
                 self.place_ring(x, y)
             elif kind == 'rowan':
                 self.berries.append(Body(x * T + 1, y * T + 1, 14, 14))
-            elif kind == 'shade':
+            elif kind in ('shade', 'garm'):
                 if x > skip_to:
-                    self.enemies.append(self.place_shade(x, y))
+                    self.enemies.append(getattr(self, 'place_' + kind)(x, y))
             elif kind in CREATURES:
                 if x > skip_to:
                     self.enemies.append(self.place_creature(kind, x, y))
@@ -331,11 +338,11 @@ class World(Moves, Creatures, Surprises, Classics):
 
     def hittable(self, e):
         """Can a snowball, a kicked shell or a bumped block knock this enemy out?"""
-        return e.active and not e.dead and e.type != 'shade' and e.state not in ('flip', 'wait', 'hide', 'carried')
+        return e.active and not e.dead and e.type not in ('shade', 'garm') and e.state not in ('flip', 'wait', 'hide', 'carried')
 
     # ---------- the bonus room ----------
     AREA = ('L', 'rows', 'enemies', 'platforms', 'mittens', 'springs', 'hazards', 'items', 'multi', 'bumps', 'cracks',
-            'vines', 'cannons', 'switches', 'teachers', 'slopes', 'ring', 'berries', 'ring_t')
+            'vines', 'cannons', 'switches', 'teachers', 'slopes', 'ring', 'berries', 'ring_t', 'goats')
     HATCH_T = 30            # frames to sink into a hatch or rise out of one
     FADE_T = 20             # frames to fade to black, and back
 
@@ -573,7 +580,7 @@ class World(Moves, Creatures, Surprises, Classics):
         return Body(tx * T + 2, 13 * T - h, 12, h, face=1, size=size, inv=0, anim=0.0, skid=False, freeze=0,
                     hidden=False, star=0, crouch=False, climb=False, unclimb=0, pound=0, squash=0.0, tilt=0.0,
                     form=form, glide=False, charge=0, charge_rest=0, air_charge=False, wall=0, last_wall=0, wall_lock=0,
-                    tuck=False, spin=0, spun=0)
+                    tuck=False, spin=0, spun=0, goat=False, bite=0, hopped=False)
 
     def sfx(self, name):
         self.events.append(('sfx', name))
@@ -668,13 +675,16 @@ class World(Moves, Creatures, Surprises, Classics):
             self.one_up(x, y)
 
     def set_height(self, h):
-        """Make Dag's box h tall, keeping his feet where they are."""
+        """Make Dag's box h tall (and the goat under him as well), keeping his feet where they are."""
         p = self.P
+        h += GOAT_UP if p.goat else 0
         p.y += p.h - h
         p.h = h
 
     def set_size(self, n):
         p = self.P
+        if p.goat and n and not self.headroom(p, 21 + GOAT_UP):
+            self.get_off()          # no room to grow up there
         if n == 0:
             p.crouch = False
         elif p.size == 0 and not self.headroom(p, 21):
@@ -697,7 +707,7 @@ class World(Moves, Creatures, Surprises, Classics):
         """Big Dag crouches while Down is held on the ground, and stands when it is let go
         and there is room above him."""
         if not p.crouch:
-            if inp.down and p.on and p.size > 0:
+            if inp.down and p.on and p.size > 0 and not p.goat:
                 p.crouch = True
                 self.set_height(14)
         elif not (inp.down and p.size > 0) and self.headroom(p, 21):
@@ -835,6 +845,9 @@ class World(Moves, Creatures, Surprises, Classics):
         if p.inv > 0 or p.star > 0 or self.state != 'play' or self.mount or self.held:
             return
         self.drop_shell()
+        if p.goat:
+            self.frighten()
+            return
         if p.form == 'mouse':
             if self.can_grow():
                 self.set_size(0)        # back to his own size
@@ -855,6 +868,8 @@ class World(Moves, Creatures, Surprises, Classics):
         self.state = 'dying'
         self.drop_shell()
         p.pound = 0
+        if self.goat_welcome():     # (from a giant's door, he is still waiting outside)
+            p.goat = self.run['goat'] = False
         self.run['size'] = 0
         p.form = self.run['form'] = ''
         p.glide, p.charge, p.wall, p.spin = False, 0, 0, 0
@@ -1034,6 +1049,8 @@ class World(Moves, Creatures, Surprises, Classics):
         else:
             f = (0.012 if slip else 0.09) if p.on else 0.02
             p.vx = 0 if abs(p.vx) <= f else p.vx - sign(p.vx) * f
+        if p.goat:
+            self.ride_goat(p, inp, wet)
         # forgiving jumps: a press just before landing is remembered, and a jump just after
         # running off a ledge still counts
         if wet:
@@ -1074,7 +1091,7 @@ class World(Moves, Creatures, Surprises, Classics):
             p.vy = min(p.vy, 5.5 * math.sqrt(g))
             self.update_wall(p, inp, d)
             self.update_glide(p, inp)
-        if p.size == 2 and not p.form and not self.L.skis and inp.run_pressed and len(self.snowballs) < 2 and not p.crouch:
+        if p.size == 2 and not p.form and not self.L.skis and not p.goat and inp.run_pressed and len(self.snowballs) < 2 and not p.crouch:
             ball = Body(p.x + p.w if p.face > 0 else p.x - 6, p.y + 5, 6, 6, t=0, bounces=0)
             ball.vx, ball.vy = p.face * 3.4, 1.0
             self.snowballs.append(ball)
@@ -1120,6 +1137,8 @@ class World(Moves, Creatures, Surprises, Classics):
         self.land_on_platforms(p, bottom_before)
         self.land_on_springs(p, bottom_before, inp)
         self.land_on_switches(p, bottom_before)
+        if not wet:
+            self.land_on_music(p, inp)
         self.run_on_water(p)
         if self.L.skis:
             if was_slope > 0 and not p.on and fall >= 0 and p.vx > 1.5:
@@ -1203,6 +1222,9 @@ class World(Moves, Creatures, Surprises, Classics):
         """Down in mid-air: Dag hangs for a moment, then drops like a stone. Big Dag smashes
         straight through bricks; boxes are opened from above; the thump flips hedgehogs. True
         while he is pounding. p.pound counts the hang down to 1, and stays 1 while he drops."""
+        if p.goat:
+            p.pound = 0
+            return False
         if p.pound and (wet or p.vy < 0):
             p.pound = 0                 # splashed in, or bounced off something
         if not p.pound:
@@ -1257,6 +1279,7 @@ class World(Moves, Creatures, Surprises, Classics):
             for c in hits:
                 if self.rows[ty][c] == 'W':
                     self.open_stash(c, ty)
+        self.pound_posts(p)
         feet = p.y + p.h
         for e in self.enemies:
             if e.type in ('hedgehog', 'urchin') and self.hittable(e) and e.on and abs(e.y + e.h - feet) < 6 \
@@ -1309,6 +1332,9 @@ class World(Moves, Creatures, Surprises, Classics):
         self.hold_shell(e)
         for o in self.enemies:
             if o is not e and self.hittable(o) and e.overlaps(o):
+                if e.type == 'keg':
+                    self.blow(e)
+                    return
                 self.flip_kill(o)
                 self.flip_kill(e, 0)
                 self.carry = None
@@ -1330,6 +1356,9 @@ class World(Moves, Creatures, Surprises, Classics):
 
     def shell_hit(self, e, side):
         """A sliding shell ran into a wall: it breaks bricks and opens boxes."""
+        if e.type == 'keg':
+            self.blow(e)
+            return
         c = int((e.x + e.w + 1) // T) if side > 0 else int((e.x - 1) // T)
         self.bump_tile(c, int((e.y + e.h / 2) // T), strong=True)
 
@@ -1431,6 +1460,7 @@ class World(Moves, Creatures, Surprises, Classics):
             if p.unclimb or not (inp.up or (inp.down and not p.on)):
                 return False
             p.climb = True
+            self.get_off()          # goats climb most things, but not vines
             if p.crouch and self.headroom(p, 21):
                 p.crouch = False
                 self.set_height(21)
@@ -1652,7 +1682,7 @@ class World(Moves, Creatures, Surprises, Classics):
                 if self.state == 'play' and P.overlaps(e):
                     self.touch_enemy(e, inp)
                 continue
-            if e.type in ('fox', 'fish', 'gull', 'shade') or e.type in FREE:
+            if e.type in ('fox', 'fish', 'gull', 'shade', 'garm') or e.type in FREE:
                 getattr(self, 'update_' + e.type)(e)
                 if not e.dead and e.state != 'hide' and self.state == 'play' and P.overlaps(e):
                     self.touch_enemy(e, inp)
@@ -1696,14 +1726,18 @@ class World(Moves, Creatures, Surprises, Classics):
             if e.state == 'kicked':
                 for o in self.enemies:
                     if o is not e and self.hittable(o) and e.overlaps(o):
+                        if e.type == 'keg':
+                            self.blow(e)
+                            break
                         self.flip_kill(o, 0)
                         self.award(SHELL_POINTS, e.chain, o.x, o.y)
                         e.chain += 1
-                if self.boss and self.boss.vulnerable() and e.overlaps(self.boss):
+                if self.boss and not e.dead and self.boss.vulnerable() and e.overlaps(self.boss):
                     self.boss.hit(self, 1)
                     e.dead = True
-            if self.state == 'play' and P.overlaps(e):
+            if self.state == 'play' and not e.dead and P.overlaps(e):
                 self.touch_enemy(e, inp)
+        self.update_kegs()
         en = self.enemies
         for i, a in enumerate(en):
             if not a.active or a.state not in ('walk', 'shell'):
@@ -1841,7 +1875,7 @@ class World(Moves, Creatures, Surprises, Classics):
     def touch_enemy(self, e, inp):
         P = self.P
         stomp = P.vy > 0 and (P.y + P.h - e.y) < 10
-        if self.mount or self.held:
+        if self.mount or self.held or e.type == 'garm' and e.state == 'free':
             return
         if P.star > 0:
             # nothing stands up to a Selbu star
@@ -1861,7 +1895,7 @@ class World(Moves, Creatures, Surprises, Classics):
             if e.state != 'kicked' or e.grace <= 0:
                 self.hurt()
             return
-        if stomp and P.pound and e.type not in ('fox', 'sheep', 'calf', 'eel', 'shade'):
+        if stomp and P.pound and e.type not in ('fox', 'sheep', 'calf', 'eel', 'shade', 'garm'):
             # a ground pound goes straight through, spikes and all
             self.flip_kill(e, 0)
             self.award(STOMP_POINTS, self.combo, e.x, e.y)
@@ -1876,7 +1910,11 @@ class World(Moves, Creatures, Surprises, Classics):
             else:
                 self.hurt()
             return
-        if e.type in ('hedgehog', 'fox', 'urchin', 'eel', 'shade'):
+        if P.goat and stomp and e.type in ('hedgehog', 'urchin'):
+            self.bounce(inp, e.x, e.y)      # spikes are nothing to his hooves
+            self.flip_kill(e, 0)
+            return
+        if e.type in ('hedgehog', 'fox', 'urchin', 'eel', 'shade', 'garm'):
             self.hurt()                 # spiky, snapping or not of this world: never stomp these
             return
         if P.form == 'mouse' and stomp:
@@ -1909,12 +1947,13 @@ class World(Moves, Creatures, Surprises, Classics):
                     e.state = 'shell'
                     e.vx = 0
                     e.t = SHELL_TIME
+                    e.fuse = FUSE if e.type == 'keg' else 0
             else:
                 self.hurt()
         elif e.state == 'shell':
             if e.grace > 0:
                 return                  # just set down
-            if inp.run and not stomp and not self.carry and not P.climb:
+            if inp.run and not stomp and not self.carry and not P.climb and not P.goat:
                 self.pick_up(e)
                 return
             e.state = 'kicked'
@@ -2236,6 +2275,9 @@ class World(Moves, Creatures, Surprises, Classics):
         P = self.P
         self.state = 'flag'
         self.flag_phase = 0
+        if P.goat:
+            self.get_off('home')
+            self.run['goat'] = True     # he comes along to the next level
         self.drop_shell()
         P.pound = 0
         P.climb = False
@@ -2253,6 +2295,8 @@ class World(Moves, Creatures, Surprises, Classics):
         pts = 5000 if h > 150 else 2000 if h > 110 else 800 if h > 70 else 400 if h > 35 else 100
         self.add_score(pts, P.x + 14, P.y)
         self.sfx('flag')
+        if h > 150:                 # the very top of the pole
+            self.one_up(P.x + 14, P.y - 12)
 
     def update_flag(self):
         P = self.P
@@ -2355,6 +2399,7 @@ class World(Moves, Creatures, Surprises, Classics):
                 self.update_player(inp)
                 self.update_thin_ice()
             self.update_flood()
+            self.update_goats()
             if self.state == 'play':
                 self.update_ring()
             self.update_carry(inp)
@@ -2385,6 +2430,7 @@ class World(Moves, Creatures, Surprises, Classics):
             if self.die_t <= 0:
                 self.result = 'died'
         elif self.state == 'flag':
+            self.update_goats()
             self.update_flag()
         elif self.state == 'won':
             # the boss is beaten: Dag celebrates with a few hops, then the stage is cleared

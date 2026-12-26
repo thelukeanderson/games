@@ -159,7 +159,7 @@ def mitten_reachable(L, mx, my, seen=None):
 
 
 QUIET = 5           # columns either side of Bestefar with nothing to fear in them
-HARMLESS = ('mitten', 'calf', 'spring', 'switch', 'platform_h', 'platform_v', 'platform_fall', 'platform_pair', 'ring', 'rowan')
+HARMLESS = ('mitten', 'calf', 'spring', 'switch', 'platform_h', 'platform_v', 'platform_fall', 'platform_pair', 'ring', 'rowan', 'goat')
 RING_REACH = 18     # columns from a rowan ring to the furthest of its berries, so there is time for them all
 
 
@@ -233,7 +233,7 @@ def problems(L):
     for x, name in L.lessons:
         out += lesson_problems(L, x, name, sol)
     for k, x, y in L.ents:
-        if k in ('lemming', 'snail', 'hedgehog', 'spring', 'fox', 'winglemming', 'switch', 'eel', 'crab', 'sheep', 'hare', 'clock', 'kettle') and not sol(x, y + 1):
+        if k in ('lemming', 'snail', 'hedgehog', 'spring', 'fox', 'winglemming', 'switch', 'eel', 'crab', 'sheep', 'hare', 'clock', 'kettle', 'garm', 'keg', 'goat') and not sol(x, y + 1):
             out.append(f'the {k} at column {x}, row {y} starts over nothing')
         if k == 'platform_pair' and not 4 <= y % 15 <= 11:
             out.append(f'the balance lift at column {x}, row {y} needs to hang between rows 4 and 11')

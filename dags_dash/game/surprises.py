@@ -155,6 +155,7 @@ class Surprises:
     # ---------- rides ----------
     def start_ride(self, s):
         self.drop_shell()
+        self.get_off()
         self.mount = s
         self.P.pound = self.P.charge = self.P.spin = 0
         self.P.glide = False

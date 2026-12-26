@@ -113,6 +113,10 @@ SFX = {
     'unlock': seq([72, 76, 79, 84], 0.09),
     'clear': seq([72, 74, 76, 77, 79, 0, 84, 0, 79, 84], 0.11, vol=0.22),
     # the second batch of classics
+    # the music blocks: the opening of In the Hall of the Mountain King
+    **{f'note{i + 1}': [(mtof(n), mtof(n), 0.35, 'triangle', 0.55, 0), (mtof(n + 12), mtof(n + 12), 0.2, 'square', 0.08, 0)]
+       for i, n in enumerate((62, 64, 65, 67, 69, 65, 69, 68))},
+    'bleat': [(520 - i % 2 * 70, 480 - i % 2 * 70, 0.05, 'sawtooth', 0.22, i * 0.045) for i in range(8)],
     'boom': [(140, 35, 0.32, 'sawtooth', 0.4, 0), (90, 30, 0.3, 'triangle', 0.7, 0.01), (2200, 600, 0.05, 'square', 0.06, 0)],
     'squawk': [(1400, 900, 0.09, 'sawtooth', 0.14, 0), (1500, 1000, 0.12, 'sawtooth', 0.14, 0.11)],     # a gull
     'snap': [(3000, 500, 0.05, 'square', 0.15, 0), (200, 60, 0.2, 'triangle', 0.5, 0.03)],             # a rope breaking

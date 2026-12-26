@@ -170,6 +170,18 @@ def skis(t):
                 {'A'} if 28 < t < 40 else {'B'} if 44 < t < 60 else {'DOWN'} if t > 104 else set(), [('worn_skis', 0, x, h)])
 
 
+def goat(t):
+    t %= 200
+    on = t > 44
+    x = 14 + 18 * ease(t, 14, 44) + 26 * ease(t, 90, 150)
+    h = hop(ease(t, 14, 48), 20) if not on else 0
+    up = hop(ease(t, 90, 122), 14) + (hop(ease(t, 118, 150), 14) if t > 118 else 0)
+    beast = 'goat_jump' if up else 'goat_bite' if 60 < t < 76 else 'goat_walk'
+    return Shot((('hero_small_stand' if on or t < 14 else 'hero_small_jump'), 0, x, up + 8 if on else h, False),
+                {'A'} if 14 < t < 30 or 90 < t < 100 or 118 < t < 128 else {'B'} if 60 < t < 76 else set(),
+                [(beast, 0, x if on else 32, up)])
+
+
 def cart(t):
     t %= 140
     x = 4 + 64 * ease(t, 0, 130)
@@ -189,6 +201,7 @@ LESSONS = {
     'wall': Lesson('WALL JUMPS', 'Between two walls? Jump at one, press [A] again, and off you go to the other. Up and up!', wall),
     'skis': Lesson('ON SKIS', 'Let the hill do the work! Hold [DOWN] to tuck. In the air, [B] is a spin: be round before you land.', skis),
     'cart': Lesson('THE MINE CART', 'It has no brakes. Jump with [A]. Lean back with [LEFT], forward with [RIGHT].', cart),
+    'goat': Lesson('BUKKEN THE GOAT', 'Jump on his back! [B] bites, and [A] in the air hops again. [DOWN] with [A] hops off.', goat),
     # the first time it happens
     'cloak': Lesson('THE EAGLE CLOAK', 'Hold [A] as you fall, and glide. Warm winds will lift you!', glide),
     'horns': Lesson("THE RAM'S HORNS", 'Press [B] and put your head down! Cracked rock is no match for you.', ram),

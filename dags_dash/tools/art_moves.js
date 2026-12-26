@@ -125,6 +125,41 @@ function drawRowanRing(g,k){const w=Math.max(0.14,Math.abs(Math.cos(k)));g.save(
 function drawRowanBerry(g,k){const s=Math.sin(k)*0.6;g.save();g.rotate(s*0.12);line(g,[[0,-6],[-2.6,0]],'#6a4a20',0.8);line(g,[[0,-6],[2.8,0.4]],'#6a4a20',0.8);line(g,[[0,-6],[0,2]],'#6a4a20',0.8);ell(g,3,-5.6,3,1.4,-0.4);fs(g,'#5aa03c',OUT,0.4);
   for(const [x,y] of [[-2.8,1],[3,1.2],[0,3.4]]){ell(g,x,y,2.8,2.8);fs(g,rgrad(g,x-0.8,y-1,3.4,['#ffb09a','#f03a2c','#b01818']),OUT,0.5)}g.restore()}
 
+function drawFiddle(g){rrect(g,-7.7,-15.7,15.4,15.4,2.6);fs(g,grad(g,0,-16,0,0,['#fff3cf','#f0c878','#c08a3c']),OUT,0.8);rrect(g,-6,-14,12,12,1.6);g.strokeStyle='rgba(120,70,20,.55)';g.lineWidth=0.6;g.stroke();
+  for(const [x,y] of [[-6,-14],[6,-14],[-6,-2],[6,-2]]){ell(g,x*0.9,y+(y<-8?0.6:-0.6),0.7,0.7);g.fillStyle='#8a5a20';g.fill()}
+  line(g,[[-2.2,-5.2],[-2.2,-12],[3.6,-13],[3.6,-6.2]],OUT,1.3);line(g,[[-2.2,-11.4],[3.6,-12.4]],OUT,1.6);for(const [x,y] of [[-3.6,-5],[2.2,-6]]){ell(g,x,y,2,1.5,-0.3);g.fillStyle='#b01c28';g.fill();g.strokeStyle=OUT;g.lineWidth=0.4;g.stroke()}}
+/* ---------- Bukken the goat, Garm on his chain, and the powder kegs ---------- */
+function drawGoat(g,k,mode){const s=mode==='walk'?Math.sin(k):0,j=mode==='jump',b=mode==='bite',W=['#ffffff','#ece6da','#b9ad98'];
+  for(const [x,d,far] of [[-6,-s,1],[5,s,1],[-7.4,s,0],[6.4,-s,0]]){const fx=x+(j?(x<0?-4:4):d*2.4),fy=j?-1.6:-0.4-Math.max(0,d)*1.2;line(g,[[x,-6],[fx,fy]],OUT,3);line(g,[[x,-6],[fx,fy-0.6]],far?W[2]:W[1],1.9);ell(g,fx+0.3,fy,1.6,1);fs(g,'#4a3a30',OUT,0.35)}
+  poly(g,[[-10,-11],[-14,-15.4+s*0.6],[-11.4,-9]]);fs(g,W[0],OUT,0.5);
+  g.beginPath();g.moveTo(-10.6,-9);g.quadraticCurveTo(-10,-13.4,-3,-12.6);g.lineTo(6,-13);g.quadraticCurveTo(10.6,-12,9.6,-7.4);g.quadraticCurveTo(7,-3.6,0,-4);g.quadraticCurveTo(-10,-3.4,-10.6,-9);g.closePath();fs(g,grad(g,0,-13,0,-3.6,W),OUT,0.7);
+  for(const x of [-7,-2.6,1.8]){poly(g,[[x,-5.4],[x+1.6,-2.4],[x+3.2,-5.2]]);g.fillStyle=W[1];g.fill()}
+  g.save();rrect(g,-6.4,-13.8,10,5.6,1.8);fs(g,'#c8202c',OUT,0.6);line(g,[[-5.6,-9.6],[3,-9.6]],'#ffe066',0.9);g.restore();
+  const hx=b?14.6:12,hy=b?-13:-16.4;g.beginPath();g.moveTo(5.6,-12.4);g.lineTo(hx-2,hy-1.6);g.lineTo(hx+1.4,hy+3);g.lineTo(9.6,-7);g.closePath();fs(g,W[1],OUT,0.6);
+  for(const d of [0,1.6]){g.beginPath();g.moveTo(hx-1.4+d,hy-2.6);g.quadraticCurveTo(hx-2+d,hy-8.4,hx-7.4+d,hy-8);g.quadraticCurveTo(hx-4+d,hy-6,hx-3.4+d,hy-2);g.closePath();fs(g,d?'#d8b070':'#a8804a',OUT,0.45)}
+  ell(g,hx-3.6,hy+0.4,2.6,1.1,0.5);fs(g,W[2],OUT,0.4);
+  ell(g,hx+0.6,hy,3.9,2.9,0.35);fs(g,grad(g,0,hy-3,0,hy+3,W),OUT,0.6);
+  if(b){poly(g,[[hx+1,hy+0.6],[hx+7.4,hy-1.2],[hx+7,hy+3.8],[hx+1,hy+2.6]]);fs(g,'#8a2230',OUT,0.5);g.beginPath();g.moveTo(hx+2,hy+1.8);g.quadraticCurveTo(hx+7,hy+0.4,hx+10.6,hy+2.6);g.quadraticCurveTo(hx+7,hy+3.4,hx+2,hy+2.8);g.closePath();fs(g,'#f07a90',OUT,0.4)}
+  else{ell(g,hx+3.6,hy+1.2,1.8,1.5);fs(g,'#e8b8a8',OUT,0.4);line(g,[[hx+2.4,hy+2.2],[hx+4.6,hy+2]],OUT,0.4)}
+  poly(g,[[hx,hy+2.4],[hx+0.2,hy+6.8+s*0.4],[hx+2.4,hy+2.8]]);fs(g,W[0],OUT,0.45);dotEye(g,hx+0.9,hy-0.8,1.1);ell(g,hx-2.4,hy+5.2,1.5,1.5);fs(g,'#ffcf40',OUT,0.45)}
+function drawGarm(g,k,mode){const s=Math.sin(k),a=mode==='lunge',w=mode==='warn',j=w?Math.sin(k*3)*0.5:0,c=['#6a7086','#3c4056','#1e2032'];g.save();g.translate(j,0);
+  for(const [x,d] of [[-6,s],[-2.6,-s],[4,s],[7,-s]])rrect(g,x-1.8+(a?(x<0?-3:3):d*1.2),-3.4-(a?0:Math.max(0,d)),3.8,3.4,1.2),fs(g,c[1],OUT,0.5);
+  poly(g,[[-9,-9],[-15,-14-s],[-9.6,-5]]);fs(g,c[1],OUT,0.55);ell(g,-1.4,-8.6,9.4,6.8);fs(g,grad(g,0,-16,0,-1,c),OUT,0.8);
+  for(let i=0;i<4;i++){const x=-7.4+i*3.4;poly(g,[[x,-14.2+Math.abs(i-1.5)*0.7],[x+0.4,-18+Math.abs(i-1.5)],[x+3,-14.4+Math.abs(i-1.5)*0.5]]);fs(g,c[1],OUT,0.45)}
+  g.save();g.translate(6.4,-11);ell(g,0,0,6.4,5.8);fs(g,grad(g,0,-6,0,6,c),OUT,0.8);for(const x of [-3.4,1.4]){poly(g,[[x-1.6,-4.4],[x-0.6,-9.6],[x+2.4,-4.8]]);fs(g,c[1],OUT,0.5)}
+  const o=a?4:w?2.6:1.2;g.beginPath();g.moveTo(0,0.6);g.lineTo(9.4,-0.8);g.lineTo(8.6,0.8+o);g.lineTo(1,2.4+o);g.closePath();fs(g,'#7a1824',OUT,0.6);for(const x of [2,4.6,7.2]){poly(g,[[x-0.9,0.4],[x+0.9,0.2],[x,2]]);g.fillStyle='#fff';g.fill();poly(g,[[x-0.8,1.8+o],[x+0.8,1.6+o],[x,0.4+o]]);g.fill()}
+  ell(g,8.4,-1.6,1.5,1.2);g.fillStyle=OUT;g.fill();ell(g,1.8,-2.6,1.9,1.7);fs(g,w||a?'#ff4030':'#ffc840',OUT,0.4);ell(g,2.4,-2.5,0.7,1.1);g.fillStyle=OUT;g.fill();line(g,[[-0.6,-5.2],[3.6,-3.8]],OUT,0.9);g.restore();
+  rrect(g,-0.6,-13.4,3,9.4,1.2);fs(g,'#c89a30',OUT,0.5);g.restore()}
+function drawPost(g){rrect(g,-3.4,-17,6.8,17,1.8);fs(g,grad(g,-3,0,3,0,['#b8803c','#8a5a28','#5c3814']),OUT,0.7);ell(g,0,-16.6,3.4,1.5);fs(g,'#e0b070',OUT,0.5);for(const y of [-12,-5])line(g,[[-1.6,y],[1.4,y+2.4]],'rgba(60,34,12,.5)',0.5);ell(g,0,-8.6,2.2,2.2);g.strokeStyle=OUT;g.lineWidth=1.7;g.stroke();g.strokeStyle='#c8ced8';g.lineWidth=0.9;g.stroke()}
+function drawLink(g){ell(g,0,0,2.3,1.7);g.strokeStyle=OUT;g.lineWidth=1.9;g.stroke();g.strokeStyle='#c8ced8';g.lineWidth=1;g.stroke()}
+function drawKeg(g,k,lit,hot){const s=lit?0:Math.sin(k),c=hot?['#ffd0a0','#ff6a3c','#b02010']:['#d09a54','#9a6430','#5e3816'];
+  for(const [x,d] of [[-2.8,s],[2.8,-s]]){rrect(g,x-2+d*1.3,-2.6-Math.max(0,d),4.4,2.6,1);fs(g,'#3a2418',OUT,0.45)}
+  g.beginPath();g.moveTo(-5,-14);g.quadraticCurveTo(-8.6,-8,-5,-2);g.lineTo(5,-2);g.quadraticCurveTo(8.6,-8,5,-14);g.closePath();fs(g,grad(g,-7,0,7,0,[c[1],c[0],c[2]]),OUT,0.7);
+  for(const [y,x] of [[-11.8,6],[-4.6,6]]){rrect(g,-x,y,2*x,1.7,0.6);fs(g,'#8a93a4',OUT,0.4)}
+  for(const x of [0,4]){ell(g,x,-8.8,1.5,1.9);fs(g,'#fff',OUT,0.4);ell(g,x+0.4,-8.6,0.7,1.1);g.fillStyle=OUT;g.fill()}line(g,[[-1.6,-11],[1,-10.4]],OUT,0.6);line(g,[[3.2,-10.4],[5.6,-11]],OUT,0.6);
+  g.beginPath();g.moveTo(0,-14);g.quadraticCurveTo(0.6,-18,4,-17.4);g.strokeStyle=OUT;g.lineWidth=1.5;g.stroke();g.strokeStyle='#e8d8b0';g.lineWidth=0.8;g.stroke();
+  if(lit){const p=[];for(let i=0;i<10;i++){const a=i*TAU/10+k,r=i%2?1.5:3.6;p.push([4.4+Math.cos(a)*r,-17.6+Math.sin(a)*r])}poly(g,p);fs(g,'#ffe860','#f06018',0.6)}}
+
 function moveSprites(sprite,range){
   const spin=(n,f)=>range(n,i=>g=>f(g,i*TAU/n));
   sprite('cloak',[-9,-17,9,1],[g=>drawCloakItem(g)]);sprite('horns',[-12,-16,12,1],[g=>drawHornsItem(g)]);sprite('brew',[-8,-15,8,1],[g=>drawBrew(g)]);
@@ -144,6 +179,9 @@ function moveSprites(sprite,range){
   sprite('nisse',[-8,-28,12,2],spin(6,drawNisse));sprite('reindeer',[-22,-57,33,2],spin(6,(g,k)=>drawDeer(g,k,0)));sprite('goldhorse',[-27,-43,33,2],spin(6,(g,k)=>drawDeer(g,k,1)));
   sprite('polarbear',[-24,-43,24,2],[g=>drawPolarBear(g,0),g=>drawPolarBear(g,1)]);sprite('hen',[-13,-18,12,2],spin(4,drawHen));sprite('cloudface',[-25,-34,31,4],[g=>drawWind(g,0),g=>drawWind(g,1)]);
   sprite('comet',[-50,-22,16,4],spin(4,drawComet));sprite('mooncow',[-40,-8,40,24],spin(6,drawMoonCow));sprite('crane',[-28,-130,28,8],[g=>drawCrane(g)]);
-  sprite('drum',[-9,-17,9,1],[g=>drawDrum(g)]);sprite('shade',[-13,-18,10,2],spin(6,(g,k)=>drawShade(g,k,0)));sprite('shade_shy',[-13,-18,10,2],spin(6,(g,k)=>drawShade(g,k,1)));
+  sprite('drum',[-9,-17,9,1],[g=>drawDrum(g)]);sprite('fiddle',[-9,-17,9,1],[g=>drawFiddle(g)]);sprite('shade',[-13,-18,10,2],spin(6,(g,k)=>drawShade(g,k,0)));sprite('shade_shy',[-13,-18,10,2],spin(6,(g,k)=>drawShade(g,k,1)));
   sprite('rowan_ring',[-15,-18,15,18],range(8,i=>g=>drawRowanRing(g,i*Math.PI/8)));sprite('rowan_berry',[-7,-9,8,8],spin(6,drawRowanBerry));
+  const GB=[-17,-27,28,3];sprite('goat_walk',GB,spin(6,(g,k)=>drawGoat(g,k,'walk')));sprite('goat_jump',GB,[g=>drawGoat(g,0,'jump')]);sprite('goat_bite',GB,[g=>drawGoat(g,0,'bite')]);
+  for(const m of ['walk','warn','lunge'])sprite('garm_'+m,[-17,-24,19,2],spin(4,(g,k)=>drawGarm(g,k,m)));sprite('garm_post',[-5,-20,5,1],[g=>drawPost(g)]);sprite('garm_link',[-4,-3,4,3],[g=>drawLink(g)]);
+  sprite('keg_walk',[-10,-20,10,2],spin(6,(g,k)=>drawKeg(g,k,0,0)));sprite('keg_lit',[-10,-23,10,2],[...spin(3,(g,k)=>drawKeg(g,k,1,0)),...spin(3,(g,k)=>drawKeg(g,k,1,1))]);
 }

@@ -86,6 +86,16 @@ rowan berries appear for twelve seconds: find them all for a power-up (or an ext
 best already on), or miss some and the ring comes back for another try. A **gjenganger** floats after
 Dag through walls and all, but only behind his back: look at it and it hides its face and stops.
 
+**Bukken the goat.** Land on his back to ride him. Run bites whatever is in front of him (a gem for
+each), jump again in the air for another hop, and his hooves don't mind spikes. Whatever hurts Dag
+only frightens the goat, who bolts: jump on again to catch him. Down and jump together hops off. Ride him to
+the flag and he comes along to the next level, though he waits outside where a giant lives.
+
+**More trouble, and more fun.** **Garm** the hound growls, then lunges as far as his chain goes; a ground
+pound on his post sets him free. Stomp a **powder keg** to light it, then kick or throw it: it blows
+open bricks and cracked rock. **Music blocks** bounce Dag, higher with jump held, and play a tune.
+The very top of a flagpole is worth an extra life.
+
 **A surprise in every level.** One thing in each of the 39 happens nowhere else. Go and find them.
 
 **Creatures of the outer realms.** Eels and crabs under the fjord, storm petrels and thunder sheep
@@ -237,7 +247,8 @@ game/
   world.py           one level being played: physics, enemies, blocks, items (no drawing)
   body.py            anything that moves;  moves.py: power-ups, walls, skis, the cart and what chases Dag
   creatures.py       the outer realms' creatures;  surprises.py: each level's own surprise
-  classics.py        the thunder drum, the rowan ring and the gjenganger
+  classics.py        the thunder drum, the rowan ring, the gjenganger, Garm, powder kegs and music blocks
+  goat.py            Bukken the goat, and riding him
   bosses.py          the giants and what they throw
   render.py          draws a World;  scenes.py: the screens (title, play, pause, ...)
   worldmap.py        the map and the whole map;  ui.py: what every screen and menu shares

@@ -37,6 +37,7 @@ def new_slot(easy=False):
             'won': 0,               # the rounds finished
             'form': '',             # the power-up Dag has on (see moves.FORMS)
             'reserve': 0,           # the lunchbox: a place in world.RESERVE
+            'goat': False,          # Bukken the goat is with him (goat.py)
             'houses': [],           # storehouses already visited this round
             'times': {},            # level -> best time trial, in frames
             'easy': easy,           # the relaxed way: more lives, no clock, gentler giants, levels can be skipped
@@ -91,6 +92,7 @@ def tidy(raw):
         s['form'] = raw['form']
     if raw.get('reserve') in (0, 1, 2, 3, 4, 5):
         s['reserve'] = int(raw['reserve'])
+    s['goat'] = raw.get('goat') is True
     if isinstance(raw.get('houses'), list):
         s['houses'] = [h for h in campaign.HOUSES if h in raw['houses']]
     if isinstance(raw.get('medals'), dict):
@@ -314,7 +316,7 @@ def start_round_two(slot):
     slot['at'] = campaign.ORDER[0]
 
 
-LEVEL_KEEPS = ('lives', 'gems', 'score', 'size', 'form', 'reserve')
+LEVEL_KEEPS = ('lives', 'gems', 'score', 'size', 'form', 'reserve', 'goat')
 
 
 def carried(slot):
@@ -331,4 +333,5 @@ def game_over(slot):
     slot['size'] = 0
     slot['form'] = ''
     slot['reserve'] = 0
+    slot['goat'] = False
     slot['checkpoints'] = {}

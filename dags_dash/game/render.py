@@ -12,6 +12,7 @@ from .assets import quick
 from .consts import H, ROWS, T, W
 from .creatures import (ALL as CREATURES, KETTLE_CYCLE, KETTLE_STEAM, KETTLE_WARN, SHEEP_CYCLE, SHEEP_SPARKS,
                         SHEEP_WARN, STEAM_H)
+from .goat import UP as GOAT_UP
 from .looks import UI
 from .moves import SPIN
 from .surprises import HOLD
@@ -48,11 +49,11 @@ def hero_pose(w, k):
         return 'jump', 0, (P.face < 0) != bool(int(P.y // 6) % 2)
     if P.crouch or (P.pound and P.size) or P.charge and P.on:
         pose, i = 'crouch', 0
-    elif w.state == 'play' and not P.on and w.in_water(P):
+    elif w.state == 'play' and not P.on and w.in_water(P) and not P.goat:
         pose, i = 'swim', k // 7
-    elif w.state == 'dying' or (not P.on and w.state not in ('flag',)):
+    elif w.state == 'dying' or (not P.on and not P.goat and w.state not in ('flag',)):
         pose, i = 'jump', k // 6
-    elif w.mount or w.L.cart:
+    elif w.mount or w.L.cart or P.goat:
         pose, i = 'stand', int(k / 3.14)
     elif w.L.skis:
         pose, i = ('crouch' if P.tuck and P.size else 'skid' if P.skid else 'stand'), 0
@@ -66,7 +67,7 @@ def hero_pose(w, k):
 
 
 SPRITE_TILES = {'O': 'cannon', 'A': 'cloud_tile', 'Z': 'rune_hatch', 'T': 'cracked', 'Q': 'mousehole',
-                '1': 'box_cloak', '2': 'box_horns', '3': 'box_brew', '!': 'drum'}
+                '1': 'box_cloak', '2': 'box_horns', '3': 'box_brew', '!': 'drum', '$': 'fiddle'}
 # fireworks in the Norwegian flag's red, white and blue, and the northern lights' green
 FIREWORK_COLOURS = [(239, 43, 45), (255, 255, 255), (60, 110, 230), (110, 240, 170)]
 
@@ -481,6 +482,9 @@ class Renderer:
         for b in w.teachers:
             if -30 < b.x - cam < W + 30:
                 self.sprite(surf, 'bestefar', int(k * 0.05), b.x + b.w / 2 - cam, b.y, w.P.x < b.x)
+        for g in w.goats:
+            if -30 < g.x - cam < W + 30:
+                self.sprite(surf, 'goat_walk' if g.on else 'goat_jump', int(k * 0.35) if g.vx else 0, g.x + g.w / 2 - cam, g.y + g.h, g.left)
         self.surprise(surf, w, cam, k)
         self.enemies(surf, w, cam, k)
         self.hazards(surf, w, cam, k)
@@ -732,6 +736,14 @@ class Renderer:
             if e.type in CREATURES:
                 self.creature(surf, w, e, x, y, cam, k, flip)
                 continue
+            if e.type == 'garm':
+                self.garm(surf, w, e, x, y, cam, k, flip)
+                continue
+            if e.type == 'keg':
+                lit = e.state != 'walk' and e.fuse
+                fast = 3 if lit and e.fuse < 70 else 8
+                self.sprite(surf, 'keg_lit' if lit else 'keg_walk', (k // 3) % 3 + (3 if (k // fast) % 2 else 0) if lit else frame_of(k * 0.25, 6), x, y, face, flip)
+                continue
             if e.type == 'shade':
                 left = w.P.x + w.P.w / 2 < e.x + e.w / 2
                 y += math.sin(e.t * 0.06) * 1.5
@@ -852,6 +864,15 @@ class Renderer:
         if P.form == 'mouse':
             self.small(surf, f'{base}_{pose}', i, P.x + P.w / 2 - cam, P.y if w.state == 'dying' else P.y + P.h, left)
             return
+        if P.goat:                      # Dag sits this much higher, for everything drawn of him
+            P.h -= GOAT_UP
+            self.gear(surf, w, P, cam, k, behind=True)
+            self.hero(surf, w, P, base, pose, i, left, cam)
+            self.gear(surf, w, P, cam, k, behind=False)
+            P.h += GOAT_UP
+            name = 'goat_bite' if P.bite > 5 else 'goat_walk' if P.on or w.in_water(P) else 'goat_jump'
+            self.sprite(surf, name, int(P.anim * 1.6), P.x + P.w / 2 - cam, P.y + P.h, left)
+            return
         self.gear(surf, w, P, cam, k, behind=True)
         self.hero(surf, w, P, base, pose, i, left, cam)
         self.gear(surf, w, P, cam, k, behind=False)
@@ -911,6 +932,18 @@ class Renderer:
             got = self._squashed[key] = (pygame.transform.smoothscale(img, (max(1, round(img.get_width() * 0.55)), max(1, round(img.get_height() * 0.55)))), ax * 0.55, ay * 0.55)
         img, ax, ay = got
         surf.blit(img, (round(x * self.R - ax) + self.ox, round(y * self.R - ay) + self.oy))
+
+    def garm(self, surf, w, e, x, y, cam, k, flip):
+        """The hound, his post, and the chain between them hanging a little."""
+        px, py = e.px - cam, e.foot - 9
+        self.sprite(surf, 'garm_post', 0, px, e.foot)
+        if e.state not in ('free', 'flip'):
+            for i in range(1, 9):
+                f = i / 9
+                sag = 0 if e.state in ('lunge', 'taut') else math.sin(f * math.pi) * 7
+                self.sprite(surf, 'garm_link', 0, px + (x - px) * f, min(py + (e.y + 8 - py) * f + sag, e.foot - 2))
+        mode = {'warn': 'warn', 'lunge': 'lunge', 'taut': 'lunge'}.get(e.state, 'walk')
+        self.sprite(surf, 'garm_' + mode, frame_of(k * 0.25, 4), x, y, e.left, flip)
 
     def ground_trick(self, w, c, tx, ty, tiles, k):
         """The tiles that are not what they seem: thin ice (cracking as it is stood on), a
@@ -1089,6 +1122,10 @@ class Renderer:
                     x, y, c, s = p.x - cam, p.y, math.cos(a), math.sin(a)
                     pygame.draw.line(surf, (255, 250, 200) if j % 2 else (255, 196, 70), (self.px(x + c * r0) + self.ox, self.px(y + s * r0) + self.oy),
                                      (self.px(x + c * r1) + self.ox, self.px(y + s * r1) + self.oy), max(1, round(self.R * 2.2 * (1 - k2))))
+            elif p.k == 'blast':
+                f = 1 - p.t / 22
+                for r, col in ((40, (255, 120, 40)), (30, (255, 200, 80)), (18, (255, 250, 220))):
+                    self.ellipse(surf, p.x - cam, p.y, r * (0.4 + 0.6 * f), r * (0.4 + 0.6 * f), col + (round(210 * (1 - f)),))
             elif p.k == 'ring':
                 k2 = 1 - p.t / 16
                 pygame.draw.ellipse(surf, (255, 246, 214), (self.px(p.x - cam - 6 - k2 * 28) + self.ox, self.px(p.y - 2 - k2 * 3) + self.oy, self.px(12 + k2 * 56), self.px(3 + k2 * 5)),

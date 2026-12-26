@@ -61,6 +61,7 @@ class Moves:
         """Put on a power-up. The brew shrinks him; the others make him as big as the crystal does."""
         p = self.P
         if form == 'mouse':
+            self.get_off()
             p.crouch = False
             self.set_size(0)
             self.set_height(MOUSE_H)
@@ -82,7 +83,7 @@ class Moves:
     def wall_side(self, p):
         """Which side Dag touches a wall he can slide down: 1, -1 or 0. Ice gives no grip, and nor do
         the edges of the map, or the wall that shuts behind him at a giant's."""
-        if p.on or p.climb or p.pound or self.carry:
+        if p.on or p.climb or p.pound or p.goat or self.carry:
             return 0
         if any(self.solid_at(int(x // T), int((p.y + p.h + 10) // T)) for x in (p.x, p.x + p.w - 0.01)):
             return 0                    # nearly down: a press now is a jump off the ground
@@ -152,7 +153,7 @@ class Moves:
         if p.on:
             p.air_charge = False
         if not p.charge:
-            if p.form != 'horns' or not inp.run_pressed or p.charge_rest or p.crouch or self.carry or p.air_charge:
+            if p.form != 'horns' or p.goat or not inp.run_pressed or p.charge_rest or p.crouch or self.carry or p.air_charge:
                 return False
             p.charge, p.air_charge = CHARGE_TIME, not p.on
             self.sfx('ram')
