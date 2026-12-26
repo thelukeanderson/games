@@ -372,6 +372,12 @@ class World(Together, Partners, Moves, Creatures, Surprises, Classics, Goats, Do
         """Which map Dag is on, as a number: a tower's floor, or 1 in a bonus room or sky garden."""
         return self.storey if self.storeys else int(self.area != 'main')
 
+    def ground_above(self, p):
+        """Would he come out inside the ground of the next floor of a tower?"""
+        rows = self.storeys[self.storey + 1]['rows']
+        left, right = max(0, int(p.x // T)), min(self.L.len - 1, int((p.x + p.w - 0.01) // T))
+        return any(rows[ROWS - 1][c] in SOLID for c in range(left, right + 1))
+
     def change_storey(self, d):
         """Up (d = 1) off the top of a tower's floor, or down (-1) off the bottom of one."""
         P = self.P
@@ -1339,7 +1345,10 @@ class World(Together, Partners, Moves, Creatures, Surprises, Classics, Goats, Do
             if p.y > H + 2 and self.storey:
                 self.change_storey(-1)
             elif p.y + p.h < -2 and self.storey < len(self.storeys) - 1:
-                self.change_storey(1)
+                if self.ground_above(p):
+                    p.y, p.vy = -p.h - 2, max(p.vy, 0)      # no way up here: the floor above has ground
+                else:
+                    self.change_storey(1)
         if p.y > H + 8:
             self.kill(True)
             return
@@ -2472,6 +2481,7 @@ class World(Together, Partners, Moves, Creatures, Surprises, Classics, Goats, Do
             P.crouch = False
             self.set_height(21)
         P.vx = P.vy = 0
+        P.y = min(P.y, 12 * T - P.h)        # never below the top of the stone it stands on: he could not walk home
         P.x = self.L.flag * T + (8 if self.L.backwards else 8 - P.w)
         P.face = -1 if self.L.backwards else 1
 
