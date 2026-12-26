@@ -132,7 +132,7 @@ def dead_end(w, goal, spans=(), mishaps=None):
         landing += 1
     if w.state != 'play' or w.trans or w.area != 'main' or not w.P.on or w.P.riding or w.P.mount or w.P.held:
         return False
-    if w.L is not goal.far.L or goal.far.knows(w):
+    if w.L is not getattr(goal.far, 'L', None) or goal.far.knows(w):
         return False
     w.time = max(w.time, 200)
     return not any(expert.seek(w, goal, list(spans) + [[0, landing]], n, c, g, mishaps).ok for n, c, g in PATIENCE)

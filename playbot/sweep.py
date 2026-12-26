@@ -12,9 +12,14 @@ QUIET_SHARE, QUIET_COLUMNS = 0.12, 30       # careless tries that may still come
 HOT_SHARE = 0.6         # of the careless tries that come near, how many must be hurt right there
 PASSING = 200           # tries that must have been through a place before it is judged
 PLAYERS = {'skilled': 12, 'regular': 24, 'beginner': 24, 'child': 12}      # at every level. Places are judged by the two in the middle
-DEADLY = {'regular': .2, 'beginner': .33}       # of those who come by, how many must die right there
+# How hard a level may be depends on its world (dagsdash.danger, 1 to 5): the first should welcome a beginner, the
+# last ones may be tough. Of those who come by a place, how many must die right there before it is named:
+DEADLY = {1: {'regular': .2, 'beginner': .33}, 2: {'regular': .25, 'beginner': .4}, 3: {'regular': .3}, 4: {'regular': .35}, 5: {'regular': .4}}
+FINISH = {1: ('beginner', .67), 2: ('beginner', .4), 3: ('regular', .75), 4: ('regular', .6), 5: ('regular', .5)}       # who should get through, how many of them
+SPOTS = 3               # places named for one level, the worst first
+SLOW = 4.0              # ms a frame on this computer (rules and drawing) that a small one may not keep up with
 CAME, DIED = 20, 5      # tries that must have come by, and died there, before that is judged
-STAIRS = 1.5            # tries more to finish a level than the one before it, that make it a big step up
+STAIRS = 2.0            # tries more to finish a level than the one before it, that make it a big step up
 SEEDS, TRIES = 4, 24     # careless tries from each place: enough that another seed would say the same
 ENDS = {'secret': 'secret', 'tunnel': 'warp'}       # how a level should end; anything else is 'cleared'
 
@@ -27,7 +32,7 @@ def errands(lid):
         return out
     if L.checkpoint:
         out.append(('checkpoint', 'small'))
-    if any(e[0] == 'mitten' for e in L.ents):
+    if expert.mittens(L):
         out += [('mittens', 'small'), ('mittens', 'big')]
     if L.secret:
         out.append(('secret', 'small'))
@@ -85,6 +90,7 @@ class Sweep:
 
     def __init__(self, levels):
         self.levels, self.solved, self.danger, self.mishaps, self.frames = levels, {}, {}, [], 0
+        self.speed = {}         # level -> (ms a frame, ms in its slowest second, the column of that)
         self.people = {}        # (level, type) -> [the tries of each player]
         self.monkey, self.screens, self.monkey_frames = [], Counter(), 0
 
@@ -127,12 +133,41 @@ def run(levels, workers=None, tries=25, monkey_minutes=16, players=PLAYERS, say=
             s.monkey += out
             s.screens += seen
             s.monkey_frames += n
+    for lid in levels:              # by itself, with nothing else running
+        s.speed[lid] = speed(lid, s.solved[lid, 'flag', 'small']['spans'], start={})
+    say('the stopwatch is done')
     return s
+
+
+def speed(lid, spans, start):
+    """How long the rules and the drawing take, along the expert's run."""
+    import time
+
+    import pygame
+    from . import shots
+    r, took = shots.renderer(), []
+    canvas = pygame.Surface((D.W * shots.SCALE, D.H * shots.SCALE))
+    w, was = D.start(lid, **start), 0
+    for m in fuzz.frames(spans):
+        if w.result:
+            break
+        t = time.perf_counter()
+        D.step(w, m, was)
+        rules = time.perf_counter() - t
+        was = m
+        if w.frame % 4 == 0:
+            t = time.perf_counter()
+            r.draw_world(canvas, w)
+            took.append((1000 * (rules + time.perf_counter() - t), D.column(w)))
+    if not took:
+        return 0.0, 0.0, 0
+    seconds = [(sum(t for t, _ in took[i:i + 15]) / len(took[i:i + 15]), took[i][1]) for i in range(0, len(took), 15)]
+    return sum(t for t, _ in took) / len(took), *max(seconds)
 
 
 # ---------------------------------------------------------------- what it means
 def comment(kind, type, level, column, weight, title, what, suggestion, who, **more):
-    return dict(kind=kind, type=type, level=level, column=column, weight=weight, title=title, what=what, suggestion=suggestion, who=who, **more)
+    return dict(kind=kind, type=type, level=level, column=column, place=D.place(level, column), weight=weight, title=title, what=what, suggestion=suggestion, who=who, **more)
 
 
 def expert_says(s):
@@ -145,7 +180,7 @@ def expert_says(s):
             g = got(what)
             if g and not g['ok'] and (what != 'flag' or not any(w['ok'] for w in ways.values())):
                 out.append(comment('no-way-' + what, 'bug', lid, g['best'], 100 if what == 'flag' else 80, f'No way found to {name}',
-                                   f"The expert never got to {name}; the furthest it came was column {g['best']}.",
+                                   f"The expert never got to {name}; the furthest it came was {D.place(lid, g['best'])}.",
                                    'Try it by hand first: the bot may be missing a trick. If nobody can, the level needs a way.', 'the expert', replay=g))
         wrong = [(what, k, g) for (at, what, k), g in s.solved.items() if at == lid and g['ok'] and g['end'] != ENDS.get(what, 'cleared') and not g['mishaps']]
         if wrong:
@@ -162,14 +197,15 @@ def expert_says(s):
         if cannot and len(cannot) < len(ways):
             g = ways[cannot[0]]
             out.append(comment('kit', 'too hard', lid, g['best'], 60, f"No way found to the goal as {', '.join(cannot)}",
-                               f"The expert finishes with other power-ups, but not with these. Furthest: column {g['best']}.", 'Check that nobody can be stuck here with what they carry.', 'the expert', replay=g))
+                               f"The expert finishes with other power-ups, but not with these. Furthest: {D.place(lid, g['best'])}.", 'Check that nobody can be stuck here with what they carry.', 'the expert', replay=g))
         log = {k: dict((n, ok) for n, _, ok in got('mittens', k)['log']) for k in ('small', 'big') if got('mittens', k)}
         for name in sorted({n for one in log.values() for n in one if n.startswith('mitten')}):
             if log['small'].get(name, False):
                 continue
             idx = int(name.split()[1]) - 1
-            spots = [(x, y) for kind, x, y in D.level_mod.load(lid).ents if kind == 'mitten']
-            col = spots[idx][0] if idx < len(spots) else 0
+            L = D.level_mod.load(lid)
+            spots = expert.mittens(L)
+            col = spots[idx][0] + (len(L.storeys) - 1 - spots[idx][1] // D.ROWS) * L.len * bool(L.storeys) if idx < len(spots) else 0
             if log['big'].get(name):
                 out.append(comment('mitten-power', 'observation', lid, col, 25, f'{name.capitalize()} was only reached when Dag is big',
                                    'The expert got it starting big, and found no way starting small (it did not think of fetching a power-up first).',
@@ -242,7 +278,7 @@ def careless_say(s):
         L = D.level_mod.load(lid)
         goal, run = L.arena if L.boss else L.flag, s.solved[lid, 'flag', 'small']
         dead = [t.column for (n, _), crowd in s.people.items() if n == lid for tries in crowd for t in tries if t.end == 'died']
-        for a, b in stretches(places):
+        for a, b in stretches(places) if not L.storeys else ():       # (in a tower a column is not how far he is)
             at = next(p.frame for p in places if p.column >= a)
             out.append(comment('quiet', 'too easy', lid, (a + b) // 2, min(60, 20 + (b - a) // 2), f'Nothing much threatens Dag from column {a} to {b}',
                                f'{b - a} columns ({100 * (b - a) // goal}% of the way) where about one careless player in ten, or fewer, comes to harm.' + (' It runs up to the flag.' if b > goal - 12 else '')
@@ -265,19 +301,20 @@ def came_by(crowd, lid, col):
 
 
 def deadly(s, lid):
-    """[(column, {type: (came by, the tries that died there)}, the best kind of player it is too much for)]: where many regular players or beginners die."""
+    """The worst first: [(column, {type: (came by, the tries that died there)}, the best kind of player it is too much for)]: where many regular players or beginners die."""
     seen = {type: s.people.get((lid, type), []) for type in people.TYPES}
-    left = Counter(t.column for type in DEADLY for tries in seen[type] for t in tries if t.end == 'died')
+    limits = DEADLY[D.danger(lid)]
+    left = Counter(t.column for type in limits for tries in seen[type] for t in tries if t.end == 'died')
     out = []
     while left:
         col = max(left, key=lambda c: (sum(left.get(c + d, 0) * (9 - abs(d)) for d in range(-2, 3)), -c))     # the middle of it
         by = {type: came_by(crowd, lid, col) for type, crowd in seen.items()}
-        bad = [type for type, share in DEADLY.items() if by[type][0] >= CAME and len(by[type][1]) >= max(DIED, share * by[type][0])]
+        bad = [type for type, share in limits.items() if by[type][0] >= CAME and len(by[type][1]) >= max(DIED, share * by[type][0])]
         if bad:
             out.append((col, by, bad[0]))
         for c in range(col - NEAR, col + NEAR + 1):
             left.pop(c, None)
-    return out
+    return sorted(out, key=lambda o: -len(o[1][o[2]][1]) / o[1][o[2]][0] / limits[o[2]])
 
 
 def fares(crowd):
@@ -290,30 +327,41 @@ def people_say(s):
     out = []
     for lid in s.levels:
         spots = {col: share for col, share, *_ in hot_spots(s.danger.get(lid, []), -1 if D.level_mod.load(lid).backwards else 1)}
-        for col, by, worst in deadly(s, lid):
+        named = deadly(s, lid)
+        for col, by, worst in named[:SPOTS]:
             part = {type: len(died) / max(1, came) for type, (came, died) in by.items()}
             why = Counter(t.why for _, died in by.values() for t in died).most_common(1)[0][0]
             t = next((t for t in by[worst][1] if t.why == why), by[worst][1][0])
             also = next((f' (Of the careless players, {100 * share:.0f}%.)' for c, share in spots.items() if abs(c - col) <= NEAR), '')
             out.append(comment('hot', 'too hard' if worst == 'regular' else 'hard for beginners', lid, col, round(35 + 45 * max(part['regular'], .7 * part['beginner'])),
-                               f"{'Regular players' if worst == 'regular' else 'Beginners'} often die at column {col}",
+                               f"{'Regular players' if worst == 'regular' else 'Beginners'} often die at {D.place(lid, col)}",
                                'Of the tries that came by, these ended here: ' + ', '.join(f'{type} {len(died)} of {came}' for type, (came, died) in by.items() if came)
-                               + f". Mostly {'by falling' if why == 'fell' else 'by an enemy or hazard'}.{also} The pictures show a {worst} player.",
+                               + f". Mostly {'by falling' if why == 'fell' else 'by an enemy or hazard'}.{also} The pictures show a {worst} player."
+                               + (f' This level has {len(named) - SPOTS} more place{'s' * (len(named) > SPOTS + 1)} like it; these are the {SPOTS} worst.' if len(named) > SPOTS else ''),
                                'Look at what comes just before it: more room to stop, or a gentler version of the same thing earlier on, helps beginners without making it dull.', 'the human-like players',
                                replay={'start': t.start, 'spans': t.spans}, frame=t.frames))
-        _, done, tries = fares(s.people.get((lid, 'beginner'), []))
-        if s.people.get((lid, 'beginner')) and done < .67:
-            out.append(comment('unfinished', 'too hard', lid, 0, round(80 - 30 * done), 'Many beginners do not finish this level',
-                               f"{100 * done:.0f}% of the beginners finished it within {people.TRIES} tries; of the regular players {100 * fares(s.people[lid, 'regular'])[1]:.0f}%.",
-                               'In a first world most beginners should get through. Ease the worst spots listed for this level first. How clumsy a beginner is, is a guess: a playtest with a real one would settle it.', 'the human-like players'))
+        who, enough = FINISH[D.danger(lid)]
+        crowd, kind = s.people.get((lid, who), []), 'beginners' if who == 'beginner' else 'regular players'
+        done = fares(crowd)[1]
+        lost = [c for c in crowd if c[-1].end != 'cleared']
+        puzzled = sum(any(t.end == 'gave up' for t in c) for c in lost)
+        if crowd and done < enough and puzzled > len(lost) / 2:     # not beaten by the level, but at a loss
+            out.append(comment('at-a-loss', 'observation', lid, 0, 30, f'The bot cannot say how hard this level is for {kind}',
+                               f'{100 * done:.0f}% of them finished it, but {puzzled} of the {len(lost)} who did not were at a loss for the way on, not beaten by it.',
+                               'Most likely the bot does not see the way on where a person would (the expert does get through, unless another comment says so). Have someone play this one.', 'the human-like players'))
+        elif crowd and done < enough:
+            out.append(comment('unfinished', 'too hard', lid, 0, round(55 + 30 * (1 - done / enough)), f'Many {kind} do not finish this level',
+                               f"{100 * done:.0f}% of the {kind} finished it within {people.TRIES} tries ({', '.join(f'{type} {100 * fares(s.people.get((lid, type), []))[1]:.0f}%' for type in people.TYPES if type != who)}).",
+                               f'In a world this hard ({D.danger(lid)} of 5) at least {100 * enough:.0f}% of them should get through. Ease the worst spots listed for this level first. How clumsy they are is a guess: a playtest would settle it.', 'the human-like players'))
         firsts = [c[0] for type in ('beginner', 'child') for c in s.people.get((lid, type), [])]
-        if firsts and sum(t.end == 'cleared' and not t.hurts for t in firsts) >= .9 * len(firsts):
-            out.append(comment('no-trouble', 'too easy', lid, 0, 50, 'Beginners and children walk through this level', 'Nine in ten or more finish it at the first try without being hurt once.',
-                               'Fine for a very first level; later on it needs something to overcome.', 'the human-like players'))
+        smooth = sum(t.end == 'cleared' and not t.hurts for t in firsts) / max(1, len(firsts))
+        if firsts and smooth >= (.9 if D.danger(lid) == 1 else .5):
+            out.append(comment('no-trouble', 'too easy', lid, 0, 50, 'Beginners and children walk through this level', f'{100 * smooth:.0f}% of them finish it at the first try without being hurt once.',
+                               'Fine for a very first level; further on it needs something to overcome.', 'the human-like players'))
         lost = Counter(t.column // 4 for type in ('skilled', 'regular') for tries in s.people.get((lid, type), []) for t in tries if t.end == 'gave up')
         if lost and lost.most_common(1)[0][1] >= 3:
             at, n = lost.most_common(1)[0]
-            out.append(comment('stuck', 'observation', lid, at * 4 + 2, 35, f'Players get stuck around column {at * 4 + 2}', f'{n} tries of skilled and regular players ended here, half a minute without getting any further.',
+            out.append(comment('stuck', 'observation', lid, at * 4 + 2, 35, f'Players get stuck around {D.place(lid, at * 4 + 2)}', f'{n} tries of skilled and regular players ended here, half a minute without getting any further.',
                                'Look whether the way on is easy to see. It may also be the bot that is slow on the uptake: try it by hand first.', 'the human-like players'))
     for a, b in ((before(lid), lid) for lid in s.levels):
         both = [[s.people.get((lid, type)) for type in ('regular', 'beginner')] for lid in (a, b)]
@@ -326,6 +374,12 @@ def people_say(s):
                                f'Regular players and beginners need {x:.1f} tries on average for {a}, and {y:.1f} for {b}.',
                                'A gentler step would need fewer threats early in the harder one.' if up else 'Consider swapping them, or giving the later one more to do.', 'the human-like players'))
     return out
+
+
+def stopwatch_says(s):
+    return [comment('slow', 'performance', lid, col, 55, f'Slow to draw around {D.place(lid, col)}', f'{worst:.1f} ms a frame in the slowest second, {ms:.1f} ms on average, on the computer the bot ran on. A frame may take 16.7 ms.',
+                    'Measure it on the smallest computer the game should run on (a Raspberry Pi 5 is several times slower than a PC).', 'the stopwatch')
+            for lid, (ms, worst, col) in s.speed.items() if worst > SLOW]
 
 
 def chaotic_say(s):
@@ -367,24 +421,36 @@ def map_says(levels):
 
 
 def findings(s):
-    return map_says(s.levels) + expert_says(s) + careless_say(s) + people_say(s) + chaotic_say(s)
+    return map_says(s.levels) + expert_says(s) + careless_say(s) + people_say(s) + stopwatch_says(s) + chaotic_say(s)
 
 
-def summary(s, commit):
-    """The top of the file: what was played, and a line for each level."""
-    out = [f'Played commit {commit}: ' + ', '.join(s.levels) + f". Random play: {s.frames // 3600} minutes on the levels and {s.monkey_frames // 3600} minutes in the whole game "
-           f'({len(s.screens)} different screens).', '', '| Level | Fastest clear | Mittens (small) | Careless players harmed |', '|---|---|---|---|']
+def facts(s, commit):
+    """What is kept of each level that was played, for the table: {level: facts}."""
+    out = {}
     for lid in s.levels:
         f, m = s.solved[lid, 'flag', 'small'], s.solved.get((lid, 'mittens', 'small'))
         got = [ok for n, _, ok in m['log'] if n.startswith('mitten')] if m else []
-        harm = f'{100 * average(s.danger[lid]):.0f}%' if f['ok'] else '-'
-        out.append(f"| {lid} | {f['frames'] / 60:.0f} s{'' if f['ok'] else ' (not finished)'} | {f'{sum(got)} of {len(got)}' if m else '-'} | {harm} |")
-    out += ['', '"Careless" is someone who only runs forward and jumps at random, tried from every half second of the expert\'s run for two seconds each. It compares places; it is not a clear rate.']
-    if s.people:
-        out += ['', 'How the human-like players got on (' + ', '.join(f'{len(s.people.get((s.levels[0], type), []))} {type}' for type in people.TYPES) + f'; up to {people.TRIES} tries each, starting small, from the checkpoint once they reached it): cleared at the first try / cleared at all / tries on average.', '',
-                '| Level | ' + ' | '.join(type.capitalize() for type in people.TYPES) + ' |', '|---' * (1 + len(people.TYPES)) + '|']
-        for lid in s.levels:
-            got = [fares(s.people.get((lid, type), [])) for type in people.TYPES]
-            out.append(f'| {lid} | ' + ' | '.join(f'{100 * first:.0f}% / {100 * done:.0f}% / {tries:.1f}' for first, done, tries in got) + ' |')
-        out += ['', 'Their reaction times and clumsiness are guesses, not measured on people. Trust the comparisons between levels and places more than the percentages.']
-    return '\n'.join(out)
+        out[lid] = {'commit': commit, 'seconds': round(f['frames'] / 60) if f['ok'] else None, 'mittens': [sum(got), len(got)] if got else None,
+                    'harm': round(average(s.danger[lid]), 3) if f['ok'] and lid in s.danger else None,
+                    'people': {type: [round(n, 3) for n in fares(s.people[lid, type])] for type in people.TYPES if s.people.get((lid, type))},
+                    'ms': [round(n, 1) for n in s.speed[lid][:2]] if lid in s.speed else None,
+                    'random': s.frames // 3600 // len(s.levels)}
+    return out
+
+
+def summary(known):
+    """The top of the file: a line for each level, from facts()."""
+    levels = [lid for world in D.WORLDS.values() for lid in world if lid in known]
+    commits = sorted({known[lid]['commit'] for lid in levels})
+    out = [f"{len(levels)} of the {sum(map(len, D.WORLDS.values()))} levels played, commit {', '.join(commits)}. Random play: {sum(known[lid]['random'] for lid in levels)} minutes.", '',
+           '| Level | Meant to be | Skilled | Regular | Beginner | Child | Expert | Mittens | Careless harmed | Frame |', '|---' * 10 + '|']
+    for lid in levels:
+        k = known[lid]
+        crowd = [f"{100 * k['people'][type][1]:.0f}% ({k['people'][type][2]:.1f})" if type in k['people'] else '-' for type in people.TYPES]
+        out.append(f"| {lid} | {D.danger(lid)} of 5 | " + ' | '.join(crowd) + f" | {'%d s' % k['seconds'] if k['seconds'] is not None else 'not finished'} | {'%d of %d' % tuple(k['mittens']) if k['mittens'] else '-'} | "
+                   f"{'%.0f%%' % (100 * k['harm']) if k['harm'] is not None else '-'} | {'%.1f ms' % k['ms'][1] if k['ms'] else '-'} |")
+    return '\n'.join(out + ['', f'- **Skilled to child:** how many cleared it within {people.TRIES} tries, and the tries they needed on average. They start small, and go on from the checkpoint once they reached it. '
+                            'Their reaction times and clumsiness are guesses, not measured on people: trust the comparisons between levels and places more than the percentages.',
+                            '- **Expert:** a clear by a player who sees everything ahead; not always the fastest there is. **Mittens:** how many it got starting small.',
+                            '- **Careless harmed:** someone who only runs forward and jumps at random, tried from every half second of the expert\'s run for two seconds each.',
+                            '- **Frame:** rules and drawing in the slowest second, on the computer the bot ran on. A frame may take 16.7 ms.'])

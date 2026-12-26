@@ -1,6 +1,7 @@
 """The bot, from the command line (run it in the folder above playbot/).
 
-    python3 -m playbot                      play world 1 and bring the feedback file up to date
+    python3 -m playbot                      play every level and bring the feedback file up to date (over an hour)
+    python3 -m playbot world3               only this world
     python3 -m playbot 1-2 1-4              only these levels
     python3 -m playbot --dry                the same, but print it and write nothing
     python3 -m playbot show DD-1a2b         watch a comment happen, in a window
@@ -18,6 +19,7 @@ import traceback
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'feedback')
 FILE = os.path.join(OUT, 'dags_dash.md')
+LEVELS = os.path.join(OUT, 'levels.json')           # what is known of each level, from the last time it was played
 NOTES = os.path.join(OUT, 'observations.json')      # what Claude made of the pictures: findings, written by hand
 
 
@@ -38,8 +40,10 @@ def evidence(f, id):
         json.dump({'level': f['level'], 'start': rep['start'], 'spans': rep['spans'], 'hers': rep.get('hers'), 'frame': at}, out, separators=(',', ':'))
     f['links'] = [('buttons', f'evidence/{id}.json')]
     w = D.start(f['level'], guest=bool(rep.get('hers')), **rep['start'])
-    if shots.strip(w, rep['spans'], os.path.join(folder, id + '.png'), at, rep.get('hers')):
-        f['links'].insert(0, ('pictures', f'evidence/{id}.png'))
+    if os.path.exists(os.path.join(folder, id + '.png')):
+        os.remove(os.path.join(folder, id + '.png'))        # (they were .png once)
+    if shots.strip(w, rep['spans'], os.path.join(folder, id + '.jpg'), at, rep.get('hers')):
+        f['links'].insert(0, ('pictures', f'evidence/{id}.jpg'))
 
 
 def update(levels, dry=False):
@@ -64,13 +68,20 @@ def update(levels, dry=False):
             if f.get('replay') and not c.settled:
                 evidence(f, c.id)
     comments = feedback.merge(old, found + opinions, now, covered)
-    out = feedback.write(comments, sweep.summary(s, now), feedback.notes_of(text))
+    known = {}
+    if os.path.exists(LEVELS):
+        with open(LEVELS, encoding='utf-8') as f:
+            known = json.load(f)
+    known.update(sweep.facts(s, now))
+    out = feedback.write(comments, sweep.summary(known), feedback.notes_of(text))
     if dry:
         print(out)
         return
     os.makedirs(OUT, exist_ok=True)
     with open(FILE, 'w', encoding='utf-8') as f:
         f.write(out)
+    with open(LEVELS, 'w', encoding='utf-8') as f:
+        json.dump(known, f, indent=1, sort_keys=True)
     folder = os.path.join(OUT, 'evidence')
     for name in os.listdir(folder) if os.path.isdir(folder) else ():
         if name.startswith('DD-') and name.rsplit('.', 1)[0] not in {c.id for c in comments}:
@@ -122,12 +133,14 @@ def main(argv):
         os.environ['DAGSDASH_DATA'] = os.path.join(os.environ['DAGSDASH_DATA'], 'playbot-monkey')
         print(monkey.one_round(int(argv[1]), int(argv[2])))
         return 0
-    levels = [a for a in argv if not a.startswith('-')] or D.WORLDS['1']
+    asked = [a for a in argv if not a.startswith('-')]
+    levels = [lid for a in asked or D.WORLDS for lid in (D.WORLDS[a[5:]] if a[5:] in D.WORLDS and a[:5] == 'world' else D.WORLDS[a] if not asked else [a])]
     known = [lid for world in D.WORLDS.values() for lid in world]
     if any(lid not in known for lid in levels) or any(a.startswith('-') and a != '--dry' for a in argv):
         print(__doc__ + '\nThe levels it can play so far: ' + ', '.join(known))
         return 2
-    update(levels, '--dry' in argv)
+    for world in dict.fromkeys(lid.split('-')[0] for lid in levels):        # a world at a time: what is done is written
+        update([lid for lid in levels if lid.split('-')[0] == world], '--dry' in argv)
     return 0
 
 

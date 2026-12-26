@@ -88,7 +88,7 @@ def pairs(old, findings):
 
 def describe(f, id, commit):
     lines = [f"{id}: {f['title']}", '']
-    where = f['level'] + (f", column {f['column']}" if f['column'] else '') + (f" ({f['area']})" if f.get('area', 'main') != 'main' else '')
+    where = f['level'] + (f", {f.get('place') or 'column ' + str(f['column'])}" if f['column'] else '') + (f" ({f['area']})" if f.get('area', 'main') != 'main' else '')
     lines += [f"- **Type:** {f['type']}" + (' (an opinion, from the pictures)' if f.get('opinion') else ''), f'- **Where:** {where}', f"- **Who:** {f['who']}",
               f"- **What happened:** {f['what']}", f"- **Suggestion:** {f['suggestion']}", f'- **Last seen in:** {commit}']
     if f.get('links'):

@@ -3,7 +3,8 @@
 It plays Dag's Dash and writes comments in [feedback/dags_dash.md](feedback/dags_dash.md). It never changes the game.
 We write what to do about each comment on its **Decision:** line; later runs keep that.
 
-    python3 -m playbot                 play world 1 and update the file (about ten minutes, needs pygame)
+    python3 -m playbot                 play all 55 levels and update the file (needs pygame; it writes after every world, so it can be stopped)
+    python3 -m playbot world3          only this world
     python3 -m playbot 1-2 1-4         only these levels
     python3 -m playbot --dry           print the file and write nothing
     python3 -m playbot show DD-1a2b    watch a comment happen, in a window
@@ -15,6 +16,7 @@ We write what to do about each comment on its **Decision:** line; later runs kee
   early or late, only reckon with what has been on the screen, die, and try again up to ten times. Where do they die, and do they get through?
 - **The careless player** (`fuzz.py`) runs forward and jumps at random, with four sets of dice: where is nothing going on?
 - **Random buttons** (`fuzz.py`, `monkey.py`) for one player and for two, in the levels and through the real menus: crashes, dead ends, getting stuck in walls.
+- **The stopwatch** (`sweep.py`) times the rules and the drawing along the expert's run, on the computer the bot runs on.
 - **Claude** looks at the pictures. Those comments are kept in `feedback/observations.json` and marked as opinions.
 
 ## What to trust
@@ -25,4 +27,8 @@ they say about one level or place against another more than the percentages. The
 (what can be stomped, how a wall moves), do not look for secrets or mittens, and never get bored or cross. A diary of a real
 player (`python3 main.py --playtest NAME` in `dags_dash/`) would show how far off they are.
 
-The other worlds and speed measurements are not built yet.
+How hard a level may be depends on its world: the game's own scale (`campaign.DANGER`, 1 to 5). World 1 should let two in three
+beginners through; from the third step on, regular players are the measure (`DEADLY` and `FINISH` in `sweep.py`).
+
+Where the human-like players mostly give up instead of dying, the file says the bot cannot judge the level. That is the bot's
+weakness, not the level's: the tower (5-4) is one, because of its springboards.

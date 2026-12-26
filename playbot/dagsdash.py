@@ -114,7 +114,19 @@ def height(w):
 
 
 def column(w):
-    return round(w.P.x / T) if math.isfinite(w.P.x) else 0
+    """Where he is, along the level. The floors of a tower are counted on, one after the other: see place()."""
+    return (round(w.P.x / T) if math.isfinite(w.P.x) else 0) + w.storey * w.whole.len * bool(w.storeys)
+
+
+def place(lid, column):
+    """A column in words."""
+    L = level_mod.load(lid) if lid in campaign.LEVELS else None
+    return f'floor {column // L.len + 1}, column {column % L.len}' if L and L.storeys else f'column {column}'
+
+
+def danger(lid):
+    """How hard this level's world is meant to be, 1 to 5 (the game's own scale)."""
+    return campaign.DANGER[campaign.world_of(lid).num] if lid in campaign.LEVELS else 1
 
 
 def alive(w):

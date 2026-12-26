@@ -1,4 +1,5 @@
 """The human-like players: they have human limits, and what is said about them follows from what they did."""
+import json
 import random
 import unittest
 from collections import Counter
@@ -192,13 +193,43 @@ class Saying(unittest.TestCase):
         s = self.sweep('1-1', skilled=[[tried('gave up', 101)]] * 4)
         self.assertEqual(self.kinds(s)['stuck'], 1)
 
-    def test_the_table_has_a_line_for_every_level(self):
-        s = self.sweep('1-1', '1-2')
+    def test_players_at_a_loss_do_not_make_a_level_too_hard(self):
+        s = self.sweep('5-4', regular=[[tried('gave up', 7)] * 10] * 24)
+        got = self.kinds(s)
+        self.assertEqual((got['at-a-loss'], got['unfinished']), (1, 0))
+
+    def test_a_late_world_may_be_harder_than_the_first(self):
+        half = [[tried('died', 20 + 15 * n, 'hit') for n in range(10)]] * 12 + [[tried('cleared', hurts=1)]] * 12
+        self.assertEqual(self.kinds(self.sweep('1-1', beginner=half))['unfinished'], 1)
+        self.assertEqual(self.kinds(self.sweep('5-1', beginner=half))['unfinished'], 0)
+        self.assertEqual(self.kinds(self.sweep('5-1', regular=half[:16]))['unfinished'], 1)
+
+    def test_only_the_worst_places_of_a_level_are_named(self):
+        crowd = [[tried('died', col, 'hit') for col in (30, 60, 90, 120, 150)] + [tried('cleared')]] * 24
+        found = [f for f in sweep.people_say(self.sweep('1-1', regular=crowd)) if f['kind'] == 'hot']
+        self.assertEqual(len(found), sweep.SPOTS)
+        self.assertIn('1 more place like it', found[0]['what'])
+
+    def test_the_table_has_a_line_for_every_level_and_keeps_those_not_played_now(self):
+        s = self.sweep('1-1', '5-4')
         for lid in s.levels:
             s.solved[lid, 'flag', 'small'] = {'ok': False, 'frames': 60}
-        text = sweep.summary(s, 'abc')
-        self.assertEqual(text.count('100% / 100% / 1.0'), 8)
+        s.speed['1-1'] = (1.0, 2.5, 30)
+        known = json.loads(json.dumps(sweep.facts(s, 'abc')))
+        text = sweep.summary(dict(known, **{'2-1': dict(known['1-1'], commit='old')}))
+        self.assertEqual([line.split()[1] for line in text.split('\n') if line.startswith('| ') and '-' in line.split()[1]], ['1-1', '2-1', '5-4'])
+        self.assertEqual(text.count('100% (1.0)'), 12)
+        self.assertIn('2.5 ms', text)
+        self.assertIn('abc, old', text)
         self.assertIn('guesses', text)
+
+    def test_a_slow_place_is_named_and_a_quick_one_is_not(self):
+        s = self.sweep('1-1', '1-2')
+        s.speed = {'1-1': (1.0, sweep.SLOW - 1, 30), '1-2': (2.0, sweep.SLOW + 1, 40)}
+        self.assertEqual([(f['level'], f['column']) for f in sweep.stopwatch_says(s)], [('1-2', 40)])
+        ms, worst, _ = sweep.speed('1-1', [[D.RIGHT, 120]], {})
+        self.assertGreaterEqual(worst, ms)
+        self.assertGreater(ms, 0)
 
 
 if __name__ == '__main__':

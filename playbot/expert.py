@@ -290,8 +290,19 @@ def to_mitten(L, idx, x, y):
                   field(L, lambda cx, cy: abs(cx - x) * 6 + 12 * max(0, cy - y) if abs(cx - x) <= 2 and cy - high <= y <= cy + 1 else None), doing(L))
 
 
+def mittens(L):
+    """Where the mittens of a map are, in the order the game numbers them."""
+    maps = [(F, (len(L.storeys) - 1 - n) * D.ROWS) for n, F in enumerate(L.storeys)] or [(L, 0)]
+    return [(x, y + down) for F, down in maps for kind, x, y in F.ents if kind == 'mitten']
+
+
 def tiles(L, ch):
     return [(x, y) for y, r in enumerate(L.rows) for x, c in enumerate(r) if c == ch]
+
+
+def hatches(L):
+    """The hatches that lead down (not the one he comes back up by)."""
+    return [(x, y) for x, y in tiles(L, 'K') if x != L.exit]
 
 
 def way_in(L):
@@ -304,7 +315,7 @@ def way_in(L):
         out.append(Errand('up the vine', lambda w: w.area == 'room' and not w.trans,
                           lambda w: 0 if w.area == 'room' else max(0, w.P.y) if w.P.climb else 250 + onto(w), (UP, UP | JUMP)))
     elif L.room:
-        x, y = tiles(L, 'K')[0]
+        x, y = hatches(L)[0]
         onto = field(L, lambda cx, cy: 0 if (cx, cy) == (x, y - 1) else None)
         out.append(Errand('down the hatch', lambda w: w.area == 'room' and not w.trans, lambda w: 0 if w.trans or w.area == 'room' else onto(w), (DOWN,)))
     return out
@@ -326,14 +337,14 @@ def tour(L, what='flag'):
         return [Errand('troll tunnel', lambda w: w.warping or w.result == 'warp', field(L, lambda cx, cy: 0 if (cx, cy) == (x, y - 1) else None), (DOWN,))]
     out = []
     if what == 'mittens':
-        spots = [(x, y) for kind, x, y in L.ents if kind == 'mitten']
-        todo = [(x, 'm', i, y) for i, (x, y) in enumerate(spots)]
-        inside = [(x, y) for kind, x, y in L.room.ents if kind == 'mitten'] if L.room else []
+        spots = mittens(L)
+        todo = [(-y if L.storeys else x, 'm', i, (x, y)) for i, (x, y) in enumerate(spots)]      # (a tower is climbed)
+        inside = mittens(L.room) if L.room else []
         if inside:
-            todo.append(((tiles(L, 'V') or tiles(L, 'K'))[0][0], 'r', 0, 0))
-        for x, kind, i, y in sorted(todo, reverse=L.backwards):
+            todo.append(((tiles(L, 'V') or hatches(L))[0][0], 'r', 0, (0, 0)))
+        for _, kind, i, at in sorted(todo, reverse=L.backwards):
             if kind == 'm':
-                out.append(to_mitten(L, i, x, y))
+                out.append(to_mitten(L, i, *at))
             else:
                 out += way_in(L) + [to_mitten(L.room, len(spots) + n, rx, ry) for n, (rx, ry) in enumerate(inside)] + [way_out(L.room)]
     return out + [to_flag(L)]

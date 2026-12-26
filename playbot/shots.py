@@ -41,5 +41,5 @@ def strip(world, spans, path, at, hers=None, gaps=(150, 90, 40, 0)):
     sheet.fill((255, 255, 255))
     for i, s in enumerate(out):
         sheet.blit(s, (i * (w + 6), 0))
-    pygame.image.save(sheet, str(path))
+    pygame.image.save(sheet, str(path))         # (.jpg: a tenth of the size)
     return True
