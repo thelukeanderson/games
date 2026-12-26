@@ -67,6 +67,10 @@ water), and `shore = <column>` is where the water ends, so a level can finish on
     _  falling platform: drops soon after Dag lands on it, and comes back later
     t  troll switch: land on it and for ten seconds bricks (B) are gems and gems (C) are bricks
     p  a troll press (two tiles wide): hangs from what is above it and stamps down every so often
+    !  a thunder drum: bumped, pounded or hit by a shell, it knocks out every enemy on the ground
+    (  a rowan ring: through it, and its eight rowan berries (a) show for a while; all eight earn a
+       power-up. One ring to a map
+    i  a gjenganger: a ghost that follows Dag through walls, but only while his back is turned
     b  balance lift: two b's on a row, 3 to 12 columns apart, hang on one rope
 
 The outer realms' own creatures (see creatures.py):
@@ -114,9 +118,10 @@ ENTITIES = {'l': 'lemming', 's': 'snail', 'h': 'hedgehog', '*': 'mitten', '=': '
             'y': 'icicle', 'X': 'boss', 'j': 'spring', 'f': 'salmon', 'm': 'jelly', 'v': 'fox',
             'w': 'winglemming', 'g': 'gull', 'r': 'wisps', 'R': 'wisps_ccw', '_': 'platform_fall',
             'b': 'platform_pair', 't': 'switch', 'p': 'press',
-            'e': 'eel', 'c': 'crab', 'd': 'petrel', 'u': 'sheep', 'x': 'hare', 'o': 'calf', 'k': 'clock', 'q': 'kettle'}
+            'e': 'eel', 'c': 'crab', 'd': 'petrel', 'u': 'sheep', 'x': 'hare', 'o': 'calf', 'k': 'clock', 'q': 'kettle',
+            '(': 'ring', 'a': 'rowan', 'i': 'shade'}
 LEAVES = {'r': 'S', 'R': 'S'}       # entities that leave a tile behind them (the wisps' stone)
-TILES = set('GBPMUSI?CLNHKD[]{}OVAZEJ<>QT123^/\\~%WF ')
+TILES = set('GBPMUSI?CLNHKD[]{}OVAZEJ<>QT123^/\\~%WF! ')
 PAIR_GAP = (3, 12)  # how far apart the two planks of a balance lift may be, in columns
 THEMES = ('meadow', 'cave', 'dusk', 'night', 'snow', 'gold', 'deep', 'storm', 'moon', 'work')
 INT_KEYS = ('time', 'start', 'checkpoint', 'flag', 'hut', 'arena', 'exit', 'room_start', 'water', 'shore',

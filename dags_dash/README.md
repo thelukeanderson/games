@@ -80,6 +80,12 @@ other way. Between two walls he can climb as high as they go.
 the work, Down tucks and Run in the air is a spin, as long as he lands it. An **avalanche** (5-6) and
 a **cave-in** (2-5) come after him, and the **mine cart** (10-4) has no brakes at all.
 
+**A drum, a ring and a ghost.** Bump, pound or send a shell into a **thunder drum** and every enemy
+standing on the ground on the screen is knocked out, once. Jump through a **rowan ring** and eight
+rowan berries appear for twelve seconds: find them all for a power-up (or an extra life, with the
+best already on), or miss some and the ring comes back for another try. A **gjenganger** floats after
+Dag through walls and all, but only behind his back: look at it and it hides its face and stops.
+
 **A surprise in every level.** One thing in each of the 39 happens nowhere else. Go and find them.
 
 **Creatures of the outer realms.** Eels and crabs under the fjord, storm petrels and thunder sheep
@@ -231,6 +237,7 @@ game/
   world.py           one level being played: physics, enemies, blocks, items (no drawing)
   body.py            anything that moves;  moves.py: power-ups, walls, skis, the cart and what chases Dag
   creatures.py       the outer realms' creatures;  surprises.py: each level's own surprise
+  classics.py        the thunder drum, the rowan ring and the gjenganger
   bosses.py          the giants and what they throw
   render.py          draws a World;  scenes.py: the screens (title, play, pause, ...)
   worldmap.py        the map and the whole map;  ui.py: what every screen and menu shares

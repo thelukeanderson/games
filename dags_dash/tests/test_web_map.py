@@ -213,6 +213,7 @@ class Screens(unittest.TestCase):
             draws(self.g)
 
     def test_the_scenery_follows_the_look(self):
+        self.g.set_look('norway')       # whatever an earlier test left on
         self.map()
         draws(self.g)
         before = worldmap.scenery(self.g).key

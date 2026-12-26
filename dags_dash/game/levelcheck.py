@@ -159,7 +159,23 @@ def mitten_reachable(L, mx, my, seen=None):
 
 
 QUIET = 5           # columns either side of Bestefar with nothing to fear in them
-HARMLESS = ('mitten', 'calf', 'spring', 'switch', 'platform_h', 'platform_v', 'platform_fall', 'platform_pair')
+HARMLESS = ('mitten', 'calf', 'spring', 'switch', 'platform_h', 'platform_v', 'platform_fall', 'platform_pair', 'ring', 'rowan')
+RING_REACH = 18     # columns from a rowan ring to the furthest of its berries, so there is time for them all
+
+
+def ring_problems(L, seen):
+    """A rowan ring has eight berries, near it, and Dag can get to all of them."""
+    from .classics import BERRIES
+    rings = [(x, y) for k, x, y in L.ents if k == 'ring']
+    berries = [(x, y) for k, x, y in L.ents if k == 'rowan']
+    if not rings and not berries:
+        return []
+    if len(rings) != 1 or len(berries) != BERRIES:
+        return [f'a rowan ring goes with {BERRIES} berries: there are {len(rings)} rings and {len(berries)} berries']
+    out = [f'the rowan {what} at column {x}, row {y} looks out of reach'
+           for what, spots in (('ring', rings), ('berry', berries)) for x, y in spots if not mitten_reachable(L, x, y, seen)]
+    return out + [f'the rowan berry at column {x}, row {y} is too far from its ring'
+                  for x, y in berries if abs(x - rings[0][0]) > RING_REACH]
 
 
 def lesson_problems(L, x, name, sol):
@@ -241,6 +257,9 @@ def problems(L):
     for i, (x, y) in enumerate(L.mittens()):
         if not mitten_reachable(L, x, y, seen):
             out.append(f'mitten {i + 1} at column {x}, row {y} looks out of reach')
+    out += ring_problems(L, seen)
+    if L.room:
+        out += ring_problems(L.room, reachable(L.room))
     for y, row in enumerate(rows):
         for x, c in enumerate(row):
             if c == 'V':

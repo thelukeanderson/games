@@ -10,6 +10,7 @@ import random
 
 from . import campaign
 from .body import Body, sign
+from .classics import Classics
 from .consts import H, ROWS, SOLID, T, W
 from .creatures import ALL as CREATURES, Creatures, FREE, SHEEP_CYCLE, SHEEP_SPARKS, WALKERS
 from .surprises import Surprises
@@ -129,7 +130,7 @@ class Press(Body):
             w.hurt()
 
 
-class World(Moves, Creatures, Surprises):
+class World(Moves, Creatures, Surprises, Classics):
     def __init__(self, level, run=None, from_checkpoint=False, mittens_known=(), mittens_taken=(), hard=False, easy=False):
         self.L = level
         self.rows = self.harden([list(r) for r in level.rows]) if hard else [list(r) for r in level.rows]
@@ -236,6 +237,7 @@ class World(Moves, Creatures, Surprises):
         self.springs = []
         self.vines = []
         self.switches = []
+        self.ring, self.berries, self.ring_t = None, [], 0      # the rowan ring, and frames left to find its berries
         self.cannons = [Body(tx * T, ty * T, T, T, t=60 + (tx * 37) % 120, shots=[])
                         for ty in range(ROWS) for tx in range(level.len) if self.rows[ty][tx] == 'O']
         walker = dict(state='walk', active=False, t=0, grace=0, chain=0, wings=False)
@@ -261,6 +263,13 @@ class World(Moves, Creatures, Surprises):
                 elif kind == 'lemming' and self.hard:
                     e.type = 'snail'            # the second round: shells everywhere
                 self.enemies.append(e)
+            elif kind == 'ring':
+                self.place_ring(x, y)
+            elif kind == 'rowan':
+                self.berries.append(Body(x * T + 1, y * T + 1, 14, 14))
+            elif kind == 'shade':
+                if x > skip_to:
+                    self.enemies.append(self.place_shade(x, y))
             elif kind in CREATURES:
                 if x > skip_to:
                     self.enemies.append(self.place_creature(kind, x, y))
@@ -322,11 +331,11 @@ class World(Moves, Creatures, Surprises):
 
     def hittable(self, e):
         """Can a snowball, a kicked shell or a bumped block knock this enemy out?"""
-        return e.active and not e.dead and e.state not in ('flip', 'wait', 'hide', 'carried')
+        return e.active and not e.dead and e.type != 'shade' and e.state not in ('flip', 'wait', 'hide', 'carried')
 
     # ---------- the bonus room ----------
     AREA = ('L', 'rows', 'enemies', 'platforms', 'mittens', 'springs', 'hazards', 'items', 'multi', 'bumps', 'cracks',
-            'vines', 'cannons', 'switches', 'teachers', 'slopes')
+            'vines', 'cannons', 'switches', 'teachers', 'slopes', 'ring', 'berries', 'ring_t')
     HATCH_T = 30            # frames to sink into a hatch or rise out of one
     FADE_T = 20             # frames to fade to black, and back
 
@@ -732,6 +741,9 @@ class World(Moves, Creatures, Surprises):
             rows[ty][tx] = 'U'
             self.vines.append(Body(tx * T + 4, ty * T, 8, 0, top=ty * T, bottom=ty * T, grow=True))
             self.sfx('vine')
+        elif c == '!':
+            rows[ty][tx] = 'U'
+            self.beat_drum(tx, ty)
         elif c == '%':
             self.dig(tx, ty)
             return
@@ -1240,7 +1252,7 @@ class World(Moves, Creatures, Surprises):
         if hits:
             mid = int((p.x + p.w / 2) // T)
             c = mid if mid in hits else hits[0]
-            if self.rows[ty][c] in '?MPLNVB123':
+            if self.rows[ty][c] in '?MPLNVB123!':
                 self.bump_tile(c, ty)
             for c in hits:
                 if self.rows[ty][c] == 'W':
@@ -1640,7 +1652,7 @@ class World(Moves, Creatures, Surprises):
                 if self.state == 'play' and P.overlaps(e):
                     self.touch_enemy(e, inp)
                 continue
-            if e.type in ('fox', 'fish', 'gull') or e.type in FREE:
+            if e.type in ('fox', 'fish', 'gull', 'shade') or e.type in FREE:
                 getattr(self, 'update_' + e.type)(e)
                 if not e.dead and e.state != 'hide' and self.state == 'play' and P.overlaps(e):
                     self.touch_enemy(e, inp)
@@ -1849,7 +1861,7 @@ class World(Moves, Creatures, Surprises):
             if e.state != 'kicked' or e.grace <= 0:
                 self.hurt()
             return
-        if stomp and P.pound and e.type not in ('fox', 'sheep', 'calf', 'eel'):
+        if stomp and P.pound and e.type not in ('fox', 'sheep', 'calf', 'eel', 'shade'):
             # a ground pound goes straight through, spikes and all
             self.flip_kill(e, 0)
             self.award(STOMP_POINTS, self.combo, e.x, e.y)
@@ -1864,8 +1876,8 @@ class World(Moves, Creatures, Surprises):
             else:
                 self.hurt()
             return
-        if e.type in ('hedgehog', 'fox', 'urchin', 'eel'):
-            self.hurt()                 # spiky or snapping: never stomp these
+        if e.type in ('hedgehog', 'fox', 'urchin', 'eel', 'shade'):
+            self.hurt()                 # spiky, snapping or not of this world: never stomp these
             return
         if P.form == 'mouse' and stomp:
             P.vy = -4.4 if inp.jump else -3     # far too light to hurt anybody
@@ -2343,6 +2355,8 @@ class World(Moves, Creatures, Surprises):
                 self.update_player(inp)
                 self.update_thin_ice()
             self.update_flood()
+            if self.state == 'play':
+                self.update_ring()
             self.update_carry(inp)
             if self.state == 'play' and self.boss:
                 self.ram_boss(self.P)

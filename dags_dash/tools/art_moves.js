@@ -109,6 +109,22 @@ function drawComet(g,k){for(let i=8;i>0;i--){const r=9-i*0.7;ell(g,-i*5,-8+Math.
 function drawMoonCow(g,k){g.save();g.translate(0,18);g.scale(2.5,1.35);drawCalf(g,k,1);g.restore()}
 function drawCrane(g){line(g,[[0,-130],[0,-8]],OUT,2.4);line(g,[[0,-130],[0,-8]],'#b8c0cc',1.2);for(const x of [-22,22])line(g,[[0,-18],[x,0]],'#8a929e',1);ell(g,0,-18,4,4);fs(g,'#e8b830',OUT,0.6);rrect(g,-25,-1,50,7,1.4);fs(g,grad(g,0,-1,0,6,['#e8b830','#a87c10']),OUT,0.8);g.save();rrect(g,-25,-1,50,7,1.4);g.clip();g.fillStyle='#2a2420';for(let x=-28;x<26;x+=9){poly(g,[[x,6],[x+4,-1],[x+8,-1],[x+4,6]]);g.fill()}g.restore()}
 
+/* ---------- out of the classics: the thunder drum, the gjenganger and the rowan ring ---------- */
+function drawDrum(g){rrect(g,-7.6,-15.6,15.2,15.2,2.6);fs(g,grad(g,0,-16,0,0,['#e0483a','#b02a24','#701414']),OUT,0.8);
+  for(let i=0;i<4;i++){const x=-6+i*4;line(g,[[x,-12.4],[x+2,-3.4],[x+4>6.4?6:x+4,-12.4]],'#f2dca0',0.7)}
+  for(const y of [-15.4,-3.6]){rrect(g,-7.8,y,15.6,3,1.2);fs(g,grad(g,0,y,0,y+3,['#ffe9a0','#c8921c']),OUT,0.5)}
+  ell(g,0,-8,4.3,4.3);fs(g,'#fff6dc',OUT,0.5);poly(g,[[1,-11.4],[-2.4,-7.4],[-0.3,-7.4],[-1.1,-4.6],[2.4,-8.8],[0.4,-8.8]]);fs(g,'#2c5ad0',OUT,0.35)}
+function drawShade(g,k,shy){const s=Math.sin(k);g.beginPath();g.moveTo(-7,-7);g.quadraticCurveTo(-7,-16.6,0.6,-16.6);g.quadraticCurveTo(8,-16.6,8,-7.6);g.lineTo(8,-1.6+s);
+  g.quadraticCurveTo(6,-3.6,4.4,-0.8-s);g.quadraticCurveTo(2.4,-3.4,0.6,-0.6+s);g.quadraticCurveTo(-1.4,-3.2,-3.4,-0.8-s);g.quadraticCurveTo(-7,0,-11,-2.6+s*1.6);g.quadraticCurveTo(-7.4,-4,-7,-7);g.closePath();
+  fs(g,grad(g,0,-17,0,0,shy?['#e6f2f8','#b8d0e0','#86a4bc']:['#ffffff','#dcecf6','#9cbcd4']),OUT,0.7);
+  if(shy){for(const x of [0.4,5]){ell(g,x,-9.8,2.3,2.7,x>2?-0.3:0.3);fs(g,'#f4fafe',OUT,0.5)}for(const x of [-0.4,0.8,4.6,5.8])line(g,[[x,-11.6],[x,-9.8]],'rgba(28,16,48,.45)',0.4);ell(g,2.8,-5.4,1,0.6);g.fillStyle=OUT;g.fill()}
+  else{for(const x of [1.2,5.4]){ell(g,x,-11,1.3,1.9);g.fillStyle=OUT;g.fill();ell(g,x+0.3,-11.4,0.5,0.6);g.fillStyle='#8af0ff';g.fill()}
+    line(g,[[-0.6,-14],[2.2,-13]],OUT,0.7);line(g,[[4.6,-13],[7,-14]],OUT,0.7);ell(g,3.2,-6.4,3,2.4);fs(g,'#3a1c4c',OUT,0.5);for(const x of [1.6,4.4]){poly(g,[[x-0.8,-8.2],[x+0.8,-8.2],[x,-6.4]]);g.fillStyle='#fff';g.fill()}}}
+function drawRowanRing(g,k){const w=Math.max(0.14,Math.abs(Math.cos(k)));g.save();g.scale(w,1);ell(g,0,0,11,14);g.strokeStyle=OUT;g.lineWidth=4.4;g.stroke();g.strokeStyle='#d8322c';g.lineWidth=3;g.stroke();
+  for(let i=0;i<10;i++){const a=i*TAU/10;ell(g,Math.cos(a)*11,Math.sin(a)*14,1.9,1.9);fs(g,i%5===2?'#5aa03c':rgrad(g,Math.cos(a)*11-0.5,Math.sin(a)*14-0.6,2.4,['#ff9a80','#e02c24']),OUT,0.35)}g.restore()}
+function drawRowanBerry(g,k){const s=Math.sin(k)*0.6;g.save();g.rotate(s*0.12);line(g,[[0,-6],[-2.6,0]],'#6a4a20',0.8);line(g,[[0,-6],[2.8,0.4]],'#6a4a20',0.8);line(g,[[0,-6],[0,2]],'#6a4a20',0.8);ell(g,3,-5.6,3,1.4,-0.4);fs(g,'#5aa03c',OUT,0.4);
+  for(const [x,y] of [[-2.8,1],[3,1.2],[0,3.4]]){ell(g,x,y,2.8,2.8);fs(g,rgrad(g,x-0.8,y-1,3.4,['#ffb09a','#f03a2c','#b01818']),OUT,0.5)}g.restore()}
+
 function moveSprites(sprite,range){
   const spin=(n,f)=>range(n,i=>g=>f(g,i*TAU/n));
   sprite('cloak',[-9,-17,9,1],[g=>drawCloakItem(g)]);sprite('horns',[-12,-16,12,1],[g=>drawHornsItem(g)]);sprite('brew',[-8,-15,8,1],[g=>drawBrew(g)]);
@@ -128,4 +144,6 @@ function moveSprites(sprite,range){
   sprite('nisse',[-8,-28,12,2],spin(6,drawNisse));sprite('reindeer',[-22,-57,33,2],spin(6,(g,k)=>drawDeer(g,k,0)));sprite('goldhorse',[-27,-43,33,2],spin(6,(g,k)=>drawDeer(g,k,1)));
   sprite('polarbear',[-24,-43,24,2],[g=>drawPolarBear(g,0),g=>drawPolarBear(g,1)]);sprite('hen',[-13,-18,12,2],spin(4,drawHen));sprite('cloudface',[-25,-34,31,4],[g=>drawWind(g,0),g=>drawWind(g,1)]);
   sprite('comet',[-50,-22,16,4],spin(4,drawComet));sprite('mooncow',[-40,-8,40,24],spin(6,drawMoonCow));sprite('crane',[-28,-130,28,8],[g=>drawCrane(g)]);
+  sprite('drum',[-9,-17,9,1],[g=>drawDrum(g)]);sprite('shade',[-13,-18,10,2],spin(6,(g,k)=>drawShade(g,k,0)));sprite('shade_shy',[-13,-18,10,2],spin(6,(g,k)=>drawShade(g,k,1)));
+  sprite('rowan_ring',[-15,-18,15,18],range(8,i=>g=>drawRowanRing(g,i*Math.PI/8)));sprite('rowan_berry',[-7,-9,8,8],spin(6,drawRowanBerry));
 }

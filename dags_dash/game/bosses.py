@@ -143,15 +143,21 @@ class Boss(Body):
             # a boss that was just stomped is harmless for a moment: otherwise Dag, still coming
             # down from his bounce, lands on it the moment it gets up and is hurt for his stomp.
             # (A snowball or a shell does not buy this: the boss stays dangerous.)
-            P.x = self.x - P.w if P.x + P.w / 2 < self.x + self.w / 2 else self.x + self.w
+            self.shove(world)
         elif self.state not in self.SAFE:
             world.hurt()
             # push Dag away so he is not hit again the moment he blinks back in
             P.vx = 2.5 if P.x + P.w / 2 > self.x + self.w / 2 else -2.5
         else:
-            P.x = self.x - P.w if P.x + P.w / 2 < self.x + self.w / 2 else self.x + self.w
+            self.shove(world)
 
     # --- helpers ---
+    def shove(self, world):
+        """Push Dag out to the nearer side, but never off the map or out of the arena."""
+        P = world.P
+        x = self.x - P.w if P.x + P.w / 2 < self.x + self.w / 2 else self.x + self.w
+        P.x = max(world.cam if world.gate else 0, min(x, world.L.len * T - P.w))
+
     def face_dag(self, world):
         self.face = 1 if world.P.x + world.P.w / 2 > self.x + self.w / 2 else -1
 

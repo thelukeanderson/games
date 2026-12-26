@@ -66,7 +66,7 @@ def hero_pose(w, k):
 
 
 SPRITE_TILES = {'O': 'cannon', 'A': 'cloud_tile', 'Z': 'rune_hatch', 'T': 'cracked', 'Q': 'mousehole',
-                '1': 'box_cloak', '2': 'box_horns', '3': 'box_brew'}
+                '1': 'box_cloak', '2': 'box_horns', '3': 'box_brew', '!': 'drum'}
 # fireworks in the Norwegian flag's red, white and blue, and the northern lights' green
 FIREWORK_COLOURS = [(239, 43, 45), (255, 255, 255), (60, 110, 230), (110, 240, 170)]
 
@@ -471,6 +471,7 @@ class Renderer:
         self.dens(surf, w, cam)
         self.items(surf, w, cam, behind=False, k=k)
         self.mittens(surf, w, cam)
+        self.rowan(surf, w, cam, k)
         for sp in w.springs:
             if -20 < sp.x - cam < W + 20:
                 self.sprite(surf, 'spring', (0, 2, 1)[min(2, (14 - sp.t) // 5)] if sp.t else 0, sp.x + sp.w / 2 - cam, sp.y + sp.h)
@@ -702,6 +703,21 @@ class Renderer:
             self.sprite(surf, 'mitten', m.t // 6, m.x + 5 - cam, m.y + 6 + math.sin(m.t * 0.08) * 1.5,
                         alpha=110 if known else None)
 
+    def rowan(self, surf, w, cam, k):
+        """The rowan ring, or once Dag has been through it, the berries still to find."""
+        ring = w.ring
+        if not ring or ring.dead:
+            return
+        if not w.ring_t:
+            if -30 < ring.x - cam < W + 30:
+                self.sprite(surf, 'rowan_ring', frame_of(k * 0.12, 8), ring.x + ring.w / 2 - cam, ring.y + ring.h / 2)
+            return
+        if w.ring_t < 150 and k % 10 < 4:
+            return                      # nearly gone
+        for b in w.berries:
+            if not b.dead and -20 < b.x - cam < W + 20:
+                self.sprite(surf, 'rowan_berry', frame_of(k * 0.1 + b.x, 6), b.x + b.w / 2 - cam, b.y + b.h / 2 + math.sin(k * 0.08 + b.x) * 1.2)
+
     def enemies(self, surf, w, cam, k):
         for e in w.enemies:
             # enemies left behind are kept (Dag can walk back), so skip any off screen
@@ -715,6 +731,11 @@ class Renderer:
                 continue
             if e.type in CREATURES:
                 self.creature(surf, w, e, x, y, cam, k, flip)
+                continue
+            if e.type == 'shade':
+                left = w.P.x + w.P.w / 2 < e.x + e.w / 2
+                y += math.sin(e.t * 0.06) * 1.5
+                self.sprite(surf, 'shade_shy' if e.shy else 'shade', frame_of(k * 0.1, 6), x, y, left, flip, alpha=150 if e.shy else None)
                 continue
             if e.type == 'fox':
                 if e.state == 'hide':
@@ -1164,6 +1185,9 @@ class Renderer:
         for m in w.mittens:
             if not m.dead:
                 light(m.x + 5 - cam, m.y + 6, 12)
+        if w.ring and not w.ring.dead:
+            for b in [b for b in w.berries if not b.dead] if w.ring_t else [w.ring]:
+                light(b.x + b.w / 2 - cam, b.y + b.h / 2, 14)
         for f in w.snowballs:
             light(f.x + 3 - cam, f.y + 3, 20)
         if w.L.flag:
@@ -1212,6 +1236,10 @@ class Renderer:
             x, y = self.px(W / 2 - 40), self.px(36)
             pygame.draw.rect(surf, UI.PANEL, (x - R, y - R, self.px(80) + 2 * R, self.px(4) + 2 * R), border_radius=R * 2)
             pygame.draw.rect(surf, (154, 122, 224), (x, y, max(1, round(self.px(80) * w.switch_t / SWITCH_TIME)), self.px(4)), border_radius=R)
+        if w.ring_t and (w.ring_t > 150 or k % 20 < 14):
+            got = w.berries_got()
+            for i in range(len(w.berries)):
+                self.sprite(surf, 'rowan_berry', 0, W / 2 + (i - 3.5) * 14, 50, alpha=None if i < got else 70)
         b = w.boss
         if b and b.state != 'wait':
             self.text(surf, b.name, W / 2, 34, (255, 224, 90), 'center', 8)

@@ -212,6 +212,22 @@ class Bosses(unittest.TestCase):
         self.assertLessEqual(P.x + P.w, w.L.len * T)
         w.bump_tile(w.L.len, 5)              # and bumping off the map does nothing
 
+    def test_a_giant_by_the_wall_never_shoves_dag_out_even_in_mid_pound(self):
+        # found by random play in 3-B: hanging in a ground pound, he stayed outside the map
+        for side in ('right', 'left'):
+            w = enter_arena('3-B')
+            run(w, 2)
+            P, b = w.P, w.boss
+            self.assertTrue(w.gate)
+            edge = w.L.len * T if side == 'right' else w.cam
+            b.x = edge - b.w if side == 'right' else edge
+            P.x = edge - P.w if side == 'right' else edge
+            P.y, P.pound, P.on = b.y + b.h / 2, 5, False
+            P.vy, b.state, b.stomped, b.inv = 0.0, 'walk', 9, 0
+            b.touch(w)
+            self.assertGreaterEqual(P.x, w.cam, side)
+            self.assertLessEqual(P.x + P.w, w.L.len * T, side)
+
     def test_a_kicked_shell_hurts_a_boss_that_is_open_to_it(self):
         w = enter_arena('4-B')
         b = w.boss
