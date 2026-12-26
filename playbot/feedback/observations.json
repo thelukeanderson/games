@@ -1,0 +1,35 @@
+[
+ {
+  "kind": "same-ending",
+  "type": "observation",
+  "level": "1-1",
+  "column": 189,
+  "weight": 42,
+  "title": "Five levels in a row end the same way",
+  "what": "1-1, 1-2, 1-3, 1-4 and 1-S all finish with the same eight-step stone staircase, a gap of flat ground, the flag and the hut. By the third time it holds no surprise.",
+  "suggestion": "Keep the staircase in 1-1, where it teaches the high flag grab. Give the others an ending from their own idea: springboards in 1-2, a moving platform in 1-3, bricks to break in 1-4, clouds in 1-S.",
+  "who": "Claude, looking at the whole maps"
+ },
+ {
+  "kind": "same-view",
+  "type": "observation",
+  "level": "1-2",
+  "column": 0,
+  "weight": 34,
+  "title": "World 1 looks the same from start to finish",
+  "what": "All five levels have the same blue sky, peaks, fjord and round green hills, at the same hour of the day. In a still picture it is hard to tell which level it is.",
+  "suggestion": "Change the light or the weather from level to level (morning, noon, a shower, evening before the Moose), without new tiles.",
+  "who": "Claude, looking at the whole maps"
+ },
+ {
+  "kind": "soft-second-half",
+  "type": "possibly too easy",
+  "level": "1-1",
+  "column": 160,
+  "weight": 38,
+  "title": "1-1 is harder at the start than at the end",
+  "what": "In the first 125 columns a careless player came to harm in roughly four tries out of ten; from there to the flag it was fewer than one in ten. The threats thin out just as a new player gets the hang of it.",
+  "suggestion": "Move one or two lemmings from the first half to between the staircases (columns 129 to 185), so it builds up gently.",
+  "who": "Claude, from the careless player and the map"
+ }
+]

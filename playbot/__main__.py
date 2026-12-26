@@ -1,0 +1,129 @@
+"""The bot, from the command line (run it in the folder above playbot/).
+
+    python3 -m playbot                      play world 1 and bring the feedback file up to date
+    python3 -m playbot 1-2 1-4              only these levels
+    python3 -m playbot --dry                the same, but print it and write nothing
+    python3 -m playbot show DD-1a2b         watch a comment happen, in a window
+    python3 -m playbot monkey 2 0           the random keys of one round again (seed, round)
+
+It needs pygame, and writes only in playbot/feedback/.
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, 'feedback')
+FILE = os.path.join(OUT, 'dags_dash.md')
+NOTES = os.path.join(OUT, 'observations.json')      # what Claude made of the pictures: findings, written by hand
+
+
+def commit():
+    def git(*a):
+        return subprocess.run(['git', '-C', os.path.dirname(HERE), *a], capture_output=True, text=True).stdout.strip()
+    return git('log', '-1', '--format=%h', '--', 'dags_dash') + (' (with changes)' if git('status', '--porcelain', '--', 'dags_dash') else '')
+
+
+def evidence(f, id):
+    """Keep the buttons and a picture of a finding beside the file."""
+    from . import dagsdash as D, shots
+    rep = f['replay']
+    folder = os.path.join(OUT, 'evidence')
+    os.makedirs(folder, exist_ok=True)
+    at = f.get('frame') or sum(n for _, n in rep['spans'])
+    with open(os.path.join(folder, id + '.json'), 'w') as out:
+        json.dump({'level': f['level'], 'start': rep['start'], 'spans': rep['spans'], 'hers': rep.get('hers'), 'frame': at}, out, separators=(',', ':'))
+    f['links'] = [('buttons', f'evidence/{id}.json')]
+    w = D.start(f['level'], guest=bool(rep.get('hers')), **rep['start'])
+    if shots.strip(w, rep['spans'], os.path.join(folder, id + '.png'), at, rep.get('hers')):
+        f['links'].insert(0, ('pictures', f'evidence/{id}.png'))
+
+
+def update(levels, dry=False):
+    from . import feedback, sweep
+    t = time.time()
+    s = sweep.run(levels)
+    found, now = sweep.findings(s), commit()
+    text = open(FILE, encoding='utf-8').read() if os.path.exists(FILE) else ''
+    old = feedback.read(text)
+    opinions = []
+    if os.path.exists(NOTES):
+        with open(NOTES, encoding='utf-8') as f:
+            opinions = [dict(o, opinion=True) for o in json.load(f)]
+    kinds = {o['kind'] for o in opinions}
+
+    def covered(c):
+        return c.level in levels or c.kind.startswith('menu-') or c.kind in kinds
+    if not dry:
+        # numbers first, so a picture carries the number of its comment
+        for f, c in zip(found, feedback.merge(old, found, now, covered)):
+            if f.get('replay') and not c.settled:
+                evidence(f, c.id)
+    comments = feedback.merge(old, found + opinions, now, covered)
+    out = feedback.write(comments, sweep.summary(s, now), feedback.notes_of(text))
+    if dry:
+        print(out)
+        return
+    os.makedirs(OUT, exist_ok=True)
+    with open(FILE, 'w', encoding='utf-8') as f:
+        f.write(out)
+    folder = os.path.join(OUT, 'evidence')
+    for name in os.listdir(folder) if os.path.isdir(folder) else ():
+        if name.startswith('DD-') and name.rsplit('.', 1)[0] not in {c.id for c in comments}:
+            os.remove(os.path.join(folder, name))       # of a comment that is no longer in the file
+    print(f'{len(found)} findings and {len(opinions)} opinions in {FILE} ({time.time() - t:.0f} s)')
+
+
+def show(id):
+    """Play a finding in a window, at real speed. Close it, or press Esc, to stop."""
+    os.environ.pop('SDL_VIDEODRIVER', None)
+    if os.path.sep in id or not os.path.exists(os.path.join(OUT, 'evidence', id + '.json')):
+        print('No such comment with buttons:', id)
+        return 2
+    with open(os.path.join(OUT, 'evidence', id + '.json')) as f:
+        run = json.load(f)
+    from . import dagsdash as D
+    os.environ.pop('SDL_VIDEODRIVER', None)
+    import pygame
+    from .fuzz import frames, run_pair
+    from .monkey import open_game
+    g = open_game()
+    g.set_scale(3)
+    clock = pygame.time.Clock()
+    w = D.start(run['level'], guest=bool(run['hers']), **run['start'])
+
+    def each(v):
+        if any(e.type == pygame.QUIT or e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE for e in pygame.event.get()):
+            raise SystemExit
+        g.renderer.draw_world(g.screen, v)
+        pygame.display.flip()
+        clock.tick(D.FPS)
+    if run['hers']:
+        run_pair(w, frames(run['spans']), frames(run['hers']), each)
+    else:
+        D.play(w, run['spans'], each)
+    return 0
+
+
+def main(argv):
+    if argv[:1] == ['show'] and len(argv) == 2:
+        return show(argv[1])
+    from . import dagsdash as D
+    if argv[:1] == ['monkey'] and len(argv) == 3:
+        from collections import Counter
+        from . import monkey
+        os.environ['DAGSDASH_DATA'] = os.path.join(os.environ['DAGSDASH_DATA'], 'playbot-monkey')
+        print(monkey.one_round(monkey.open_game(), int(argv[1]), int(argv[2]), monkey.ROUND, 15, Counter()))
+        return 0
+    levels = [a for a in argv if not a.startswith('-')] or D.WORLDS['1']
+    if any(lid not in D.campaign.LEVELS for lid in levels) or any(a.startswith('-') and a != '--dry' for a in argv):
+        print(__doc__)
+        return 2
+    update(levels, '--dry' in argv)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
