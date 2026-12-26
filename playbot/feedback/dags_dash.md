@@ -18,148 +18,42 @@ Played commit 955d980: 1-1, 1-2, 1-3, 1-4, 1-S, 1-B. Random play: 438 minutes on
 
 "Careless" is someone who only runs forward and jumps at random, tried from every half second of the expert's run for two seconds each. It compares places; it is not a clear rate.
 
+How the human-like players got on (12 skilled, 24 regular, 24 beginner, 12 child; up to 10 tries each, starting small, from the checkpoint once they reached it): cleared at the first try / cleared at all / tries on average.
+
+| Level | Skilled | Regular | Beginner | Child |
+|---|---|---|---|---|
+| 1-1 | 92% / 100% / 1.1 | 54% / 100% / 1.5 | 33% / 100% / 2.4 | 8% / 100% / 4.3 |
+| 1-2 | 50% / 100% / 1.7 | 21% / 96% / 2.9 | 4% / 83% / 6.8 | 0% / 0% / 10.0 |
+| 1-3 | 58% / 100% / 1.6 | 38% / 100% / 2.4 | 4% / 71% / 7.4 | 0% / 8% / 9.7 |
+| 1-4 | 33% / 100% / 2.2 | 17% / 96% / 3.8 | 4% / 29% / 8.7 | 0% / 0% / 10.0 |
+| 1-S | 75% / 100% / 1.3 | 0% / 100% / 4.2 | 0% / 50% / 8.8 | 8% / 8% / 9.2 |
+| 1-B | 100% / 100% / 1.0 | 75% / 100% / 1.2 | 58% / 100% / 1.6 | 50% / 100% / 2.2 |
+
+Their reaction times and clumsiness are guesses, not measured on people. Trust the comparisons between levels and places more than the percentages.
+
 ## Comments
 
-### DD-ec37: A spot that catches people out, at column 38
+### DD-6afb: Many beginners do not finish this level
 
-- **Type:** possibly too hard
-- **Where:** 1-3, column 38
-- **Who:** the careless player, small
-- **What happened:** 85% of the careless players who came by were stopped here, mostly by falling. The pictures show one of them.
-- **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
+- **Type:** too hard
+- **Where:** 1-4
+- **Who:** the human-like players
+- **What happened:** 29% of the beginners finished it within 10 tries; of the regular players 96%.
+- **Suggestion:** In a first world most beginners should get through. Ease the worst spots listed for this level first. How clumsy a beginner is, is a guess: a playtest with a real one would settle it.
 - **Last seen in:** 955d980
-- **See it:** [pictures](evidence/DD-ec37.png), [buttons](evidence/DD-ec37.json)
-<!-- playbot id=DD-ec37 kind=hot level=1-3 column=38 weight=64 -->
+<!-- playbot id=DD-6afb kind=unfinished level=1-4 column=0 weight=71 -->
 
 **Decision:**
 
-### DD-6954: A spot that catches people out, at column 110
+### DD-a1af: Many beginners do not finish this level
 
-- **Type:** possibly too hard
-- **Where:** 1-S, column 110
-- **Who:** the careless player, small
-- **What happened:** 83% of the careless players who came by were stopped here, mostly by an enemy or hazard. The pictures show one of them.
-- **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
+- **Type:** too hard
+- **Where:** 1-S
+- **Who:** the human-like players
+- **What happened:** 50% of the beginners finished it within 10 tries; of the regular players 100%.
+- **Suggestion:** In a first world most beginners should get through. Ease the worst spots listed for this level first. How clumsy a beginner is, is a guess: a playtest with a real one would settle it.
 - **Last seen in:** 955d980
-- **See it:** [pictures](evidence/DD-6954.png), [buttons](evidence/DD-6954.json)
-<!-- playbot id=DD-6954 kind=hot level=1-S column=110 weight=63 -->
-
-**Decision:**
-
-### DD-f72f: A spot that catches people out, at column 104
-
-- **Type:** possibly too hard
-- **Where:** 1-4, column 104
-- **Who:** the careless player, small
-- **What happened:** 78% of the careless players who came by were stopped here, mostly by an enemy or hazard. The pictures show one of them.
-- **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
-- **Last seen in:** 955d980
-- **See it:** [pictures](evidence/DD-f72f.png), [buttons](evidence/DD-f72f.json)
-<!-- playbot id=DD-f72f kind=hot level=1-4 column=104 weight=61 -->
-
-**Decision:**
-
-### DD-12f1: A spot that catches people out, at column 142
-
-- **Type:** possibly too hard
-- **Where:** 1-S, column 142
-- **Who:** the careless player, small
-- **What happened:** 75% of the careless players who came by were stopped here, mostly by falling. The pictures show one of them.
-- **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
-- **Last seen in:** 955d980
-- **See it:** [pictures](evidence/DD-12f1.png), [buttons](evidence/DD-12f1.json)
-<!-- playbot id=DD-12f1 kind=hot level=1-S column=142 weight=60 -->
-
-**Decision:**
-
-### DD-9c21: A spot that catches people out, at column 123
-
-- **Type:** possibly too hard
-- **Where:** 1-4, column 123
-- **Who:** the careless player, small
-- **What happened:** 71% of the careless players who came by were stopped here, mostly by an enemy or hazard. The pictures show one of them.
-- **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
-- **Last seen in:** 955d980
-- **See it:** [pictures](evidence/DD-9c21.png), [buttons](evidence/DD-9c21.json)
-<!-- playbot id=DD-9c21 kind=hot level=1-4 column=123 weight=59 -->
-
-**Decision:**
-
-### DD-7a30: A spot that catches people out, at column 78
-
-- **Type:** possibly too hard
-- **Where:** 1-3, column 78
-- **Who:** the careless player, small
-- **What happened:** 71% of the careless players who came by were stopped here, mostly by an enemy or hazard. The pictures show one of them.
-- **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
-- **Last seen in:** 955d980
-- **See it:** [pictures](evidence/DD-7a30.png), [buttons](evidence/DD-7a30.json)
-<!-- playbot id=DD-7a30 kind=hot level=1-3 column=78 weight=58 -->
-
-**Decision:**
-
-### DD-bf9d: A spot that catches people out, at column 97
-
-- **Type:** possibly too hard
-- **Where:** 1-S, column 97
-- **Who:** the careless player, small
-- **What happened:** 67% of the careless players who came by were stopped here, mostly by an enemy or hazard. The pictures show one of them.
-- **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
-- **Last seen in:** 955d980
-- **See it:** [pictures](evidence/DD-bf9d.png), [buttons](evidence/DD-bf9d.json)
-<!-- playbot id=DD-bf9d kind=hot level=1-S column=97 weight=57 -->
-
-**Decision:**
-
-### DD-7113: A spot that catches people out, at column 71
-
-- **Type:** possibly too hard
-- **Where:** 1-2, column 71
-- **Who:** the careless player, small
-- **What happened:** 66% of the careless players who came by were stopped here, mostly by an enemy or hazard. The pictures show one of them.
-- **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
-- **Last seen in:** 955d980
-- **See it:** [pictures](evidence/DD-7113.png), [buttons](evidence/DD-7113.json)
-<!-- playbot id=DD-7113 kind=hot level=1-2 column=71 weight=56 -->
-
-**Decision:**
-
-### DD-78cb: A spot that catches people out, at column 50
-
-- **Type:** possibly too hard
-- **Where:** 1-2, column 50
-- **Who:** the careless player, small
-- **What happened:** 63% of the careless players who came by were stopped here, mostly by falling. The pictures show one of them.
-- **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
-- **Last seen in:** 955d980
-- **See it:** [pictures](evidence/DD-78cb.png), [buttons](evidence/DD-78cb.json)
-<!-- playbot id=DD-78cb kind=hot level=1-2 column=50 weight=55 -->
-
-**Decision:**
-
-### DD-b590: A spot that catches people out, at column 12
-
-- **Type:** possibly too hard
-- **Where:** 1-4, column 12
-- **Who:** the careless player, small
-- **What happened:** 62% of the careless players who came by were stopped here, mostly by an enemy or hazard. The pictures show one of them.
-- **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
-- **Last seen in:** 955d980
-- **See it:** [pictures](evidence/DD-b590.png), [buttons](evidence/DD-b590.json)
-<!-- playbot id=DD-b590 kind=hot level=1-4 column=12 weight=55 -->
-
-**Decision:**
-
-### DD-a961: A spot that catches people out, at column 77
-
-- **Type:** possibly too hard
-- **Where:** 1-S, column 77
-- **Who:** the careless player, small
-- **What happened:** 63% of the careless players who came by were stopped here, mostly by falling. The pictures show one of them.
-- **Suggestion:** See if it can be read in time by a first-timer; the human-like players (the next step of the plan) will say how hard it really is.
-- **Last seen in:** 955d980
-- **See it:** [pictures](evidence/DD-a961.png), [buttons](evidence/DD-a961.json)
-<!-- playbot id=DD-a961 kind=hot level=1-S column=77 weight=55 -->
+<!-- playbot id=DD-a1af kind=unfinished level=1-S column=0 weight=65 -->
 
 **Decision:**
 
@@ -180,7 +74,7 @@ Played commit 955d980: 1-1, 1-2, 1-3, 1-4, 1-S, 1-B. Random play: 438 minutes on
 - **Type:** too easy
 - **Where:** 1-1, column 163
 - **Who:** the careless player, small
-- **What happened:** 59 columns (29% of the way) where about one careless player in ten, or fewer, comes to harm. It runs up to the flag.
+- **What happened:** 59 columns (29% of the way) where about one careless player in ten, or fewer, comes to harm. It runs up to the flag. Of all the deaths of the human-like players in this level, 15 of 87 were here.
 - **Suggestion:** A breather is good after a hard part. If it is longer than that, one or two enemies or a gap would keep it awake.
 - **Last seen in:** 955d980
 - **See it:** [pictures](evidence/DD-9f91.png), [buttons](evidence/DD-9f91.json)
@@ -188,15 +82,132 @@ Played commit 955d980: 1-1, 1-2, 1-3, 1-4, 1-S, 1-B. Random play: 438 minutes on
 
 **Decision:**
 
+### DD-2892: Beginners often die at column 101
+
+- **Type:** hard for beginners
+- **Where:** 1-3, column 101
+- **Who:** the human-like players
+- **What happened:** Of the tries that came by, these ended here: skilled 1 of 15, regular 2 of 33, beginner 22 of 52, child 5 of 12. Mostly by falling. The pictures show a beginner player.
+- **Suggestion:** Look at what comes just before it: more room to stop, or a gentler version of the same thing earlier on, helps beginners without making it dull.
+- **Last seen in:** 955d980
+- **See it:** [pictures](evidence/DD-2892.png), [buttons](evidence/DD-2892.json)
+<!-- playbot id=DD-2892 kind=hot level=1-3 column=101 weight=48 -->
+
+**Decision:**
+
+### DD-bf9d: Regular players often die at column 99
+
+- **Type:** too hard
+- **Where:** 1-S, column 99
+- **Who:** the human-like players
+- **What happened:** Of the tries that came by, these ended here: skilled 0 of 13, regular 13 of 44, beginner 14 of 38, child 2 of 5. Mostly by an enemy or hazard. (Of the careless players, 67%.) The pictures show a regular player.
+- **Suggestion:** Look at what comes just before it: more room to stop, or a gentler version of the same thing earlier on, helps beginners without making it dull.
+- **Last seen in:** 955d980
+- **See it:** [pictures](evidence/DD-bf9d.png), [buttons](evidence/DD-bf9d.json)
+<!-- playbot id=DD-bf9d kind=hot level=1-S column=99 weight=48 -->
+
+**Decision:**
+
+### DD-f72f: Beginners often die at column 103
+
+- **Type:** hard for beginners
+- **Where:** 1-4, column 103
+- **Who:** the human-like players
+- **What happened:** Of the tries that came by, these ended here: skilled 1 of 14, regular 5 of 36, beginner 13 of 35, child 1 of 4. Mostly by an enemy or hazard. (Of the careless players, 78%.) The pictures show a beginner player.
+- **Suggestion:** Look at what comes just before it: more room to stop, or a gentler version of the same thing earlier on, helps beginners without making it dull.
+- **Last seen in:** 955d980
+- **See it:** [pictures](evidence/DD-f72f.png), [buttons](evidence/DD-f72f.json)
+<!-- playbot id=DD-f72f kind=hot level=1-4 column=103 weight=47 -->
+
+**Decision:**
+
+### DD-6954: Regular players often die at column 110
+
+- **Type:** too hard
+- **Where:** 1-S, column 110
+- **Who:** the human-like players
+- **What happened:** Of the tries that came by, these ended here: skilled 1 of 13, regular 6 of 30, beginner 9 of 23, child 1 of 3. Mostly by an enemy or hazard. (Of the careless players, 83%.) The pictures show a regular player.
+- **Suggestion:** Look at what comes just before it: more room to stop, or a gentler version of the same thing earlier on, helps beginners without making it dull.
+- **Last seen in:** 955d980
+- **See it:** [pictures](evidence/DD-6954.png), [buttons](evidence/DD-6954.json)
+<!-- playbot id=DD-6954 kind=hot level=1-S column=110 weight=47 -->
+
+**Decision:**
+
+### DD-f59f: Beginners often die at column 49
+
+- **Type:** hard for beginners
+- **Where:** 1-B, column 49
+- **Who:** the human-like players
+- **What happened:** Of the tries that came by, these ended here: skilled 0 of 12, regular 4 of 29, beginner 13 of 37, child 10 of 24. Mostly by an enemy or hazard. The pictures show a beginner player.
+- **Suggestion:** Look at what comes just before it: more room to stop, or a gentler version of the same thing earlier on, helps beginners without making it dull.
+- **Last seen in:** 955d980
+- **See it:** [pictures](evidence/DD-f59f.png), [buttons](evidence/DD-f59f.json)
+<!-- playbot id=DD-f59f kind=hot level=1-B column=49 weight=46 -->
+
+**Decision:**
+
 ### DD-7a1b: 1-2 is a big step up from 1-1
 
 - **Type:** observation
 - **Where:** 1-2
-- **Who:** the careless player, small
-- **What happened:** A careless player comes to harm in 26% of the moments tried in 1-1, and in 47% in 1-2.
-- **Suggestion:** Expected after a first level; a gentler step would need fewer threats early in the harder one.
+- **Who:** the human-like players
+- **What happened:** Regular players and beginners need 2.0 tries on average for 1-1, and 4.9 for 1-2.
+- **Suggestion:** A gentler step would need fewer threats early in the harder one.
 - **Last seen in:** 955d980
 <!-- playbot id=DD-7a1b kind=curve level=1-2 column=0 weight=45 -->
+
+**Decision:**
+
+### DD-78cb: Regular players often die at column 49
+
+- **Type:** too hard
+- **Where:** 1-2, column 49
+- **Who:** the human-like players
+- **What happened:** Of the tries that came by, these ended here: skilled 0 of 12, regular 9 of 42, beginner 19 of 68, child 8 of 28. Mostly by falling. (Of the careless players, 63%.) The pictures show a regular player.
+- **Suggestion:** Look at what comes just before it: more room to stop, or a gentler version of the same thing earlier on, helps beginners without making it dull.
+- **Last seen in:** 955d980
+- **See it:** [pictures](evidence/DD-78cb.png), [buttons](evidence/DD-78cb.json)
+<!-- playbot id=DD-78cb kind=hot level=1-2 column=49 weight=45 -->
+
+**Decision:**
+
+### DD-35e4: Regular players often die at column 139
+
+- **Type:** too hard
+- **Where:** 1-2, column 139
+- **Who:** the human-like players
+- **What happened:** Of the tries that came by, these ended here: skilled 0 of 12, regular 7 of 33, beginner 14 of 45, child 0 of 2. Mostly by an enemy or hazard. The pictures show a regular player.
+- **Suggestion:** Look at what comes just before it: more room to stop, or a gentler version of the same thing earlier on, helps beginners without making it dull.
+- **Last seen in:** 955d980
+- **See it:** [pictures](evidence/DD-35e4.png), [buttons](evidence/DD-35e4.json)
+<!-- playbot id=DD-35e4 kind=hot level=1-2 column=139 weight=45 -->
+
+**Decision:**
+
+### DD-9c21: Regular players often die at column 122
+
+- **Type:** too hard
+- **Where:** 1-4, column 122
+- **Who:** the human-like players
+- **What happened:** Of the tries that came by, these ended here: skilled 1 of 13, regular 7 of 31, beginner 7 of 22, child 1 of 3. Mostly by an enemy or hazard. (Of the careless players, 71%.) The pictures show a regular player.
+- **Suggestion:** Look at what comes just before it: more room to stop, or a gentler version of the same thing earlier on, helps beginners without making it dull.
+- **Last seen in:** 955d980
+- **See it:** [pictures](evidence/DD-9c21.png), [buttons](evidence/DD-9c21.json)
+<!-- playbot id=DD-9c21 kind=hot level=1-4 column=122 weight=45 -->
+
+**Decision:**
+
+### DD-d357: Regular players often die at column 25
+
+- **Type:** too hard
+- **Where:** 1-S, column 25
+- **Who:** the human-like players
+- **What happened:** Of the tries that came by, these ended here: skilled 2 of 15, regular 18 of 80, beginner 45 of 147, child 36 of 71. Mostly by falling. The pictures show a regular player.
+- **Suggestion:** Look at what comes just before it: more room to stop, or a gentler version of the same thing earlier on, helps beginners without making it dull.
+- **Last seen in:** 955d980
+- **See it:** [pictures](evidence/DD-d357.png), [buttons](evidence/DD-d357.json)
+<!-- playbot id=DD-d357 kind=hot level=1-S column=25 weight=45 -->
 
 **Decision:**
 

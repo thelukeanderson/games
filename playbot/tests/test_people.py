@@ -1,0 +1,205 @@
+"""The human-like players: they have human limits, and what is said about them follows from what they did."""
+import random
+import unittest
+from collections import Counter
+from unittest import mock
+
+from playbot import dagsdash as D, fuzz, people, sweep
+from playbot.people import TYPES, Player, Try, session
+
+from .test_players import ground, level
+
+
+def one(L, type='regular', seed=0, **more):
+    p = Player(TYPES[type], seed)
+    return (p, *p.attempt(L, 0, **more))
+
+
+class Playing(unittest.TestCase):
+    def test_everybody_finishes_an_empty_level_at_the_first_try(self):
+        L = level()
+        for type in TYPES:
+            tries = session(L, type)
+            self.assertEqual([(t.end, t.hurts) for t in tries], [('cleared', 0)], type)
+
+    def test_the_same_player_does_the_same_again_and_the_buttons_can_be_replayed(self):
+        a, b = session('1-1', 'child', 3, tries=2), session('1-1', 'child', 3, tries=2)
+        self.assertEqual(a, b)
+        t = a[0]
+        w = D.play(D.start('1-1', **t.start), t.spans)
+        self.assertEqual((w.frame, t.end == 'died'), (t.frames, not D.alive(w)))
+        self.assertNotEqual(a[0].spans, session('1-1', 'child', 4, tries=1)[0].spans)
+
+    def test_a_level_of_gaps_is_harder_for_the_clumsy(self):
+        gaps = [(20, 24), (30, 34), (40, 44), (50, 54)]
+        L = level(80, rows={13: ground(80, *gaps), 14: ground(80, *gaps)})
+        died = {type: sum(session(L, type, n, tries=1)[0].end == 'died' for n in range(8)) for type in ('skilled', 'child')}
+        self.assertLessEqual(died['skilled'], 2)
+        self.assertGreaterEqual(died['child'], died['skilled'] + 3)
+
+    def test_everybody_dies_at_a_gap_nobody_can_jump(self):
+        L = level(rows={13: ground(60, (20, 34)), 14: ground(60, (20, 34))})
+        tries = session(L, 'regular', tries=2)
+        self.assertEqual(len(tries), 2)
+        for t in tries:
+            self.assertIn(t.end, ('died', 'gave up'))
+
+    def test_they_beat_the_moose(self):
+        self.assertEqual(session('1-B', 'skilled')[-1].end, 'cleared')
+
+    def test_after_the_checkpoint_they_go_on_from_there(self):
+        L = level(80, rows={12: '.' * 50 + 'h'}, checkpoint=30)
+        real, seen = Player.attempt, []
+
+        def doomed(self, L, n, checkpoint=False, **start):
+            seen.append(checkpoint)
+            w = D.start(L, checkpoint=checkpoint)
+            w.checkpoint, w.state = n > 0, 'dying'
+            return w, [], 'died'
+        with mock.patch.object(Player, 'attempt', doomed):
+            tries = session(L, 'regular', tries=4)
+        self.assertEqual(seen, [False, False, True, True])
+        self.assertEqual([t.start for t in tries], [{}, {}, {'checkpoint': True}, {'checkpoint': True}])
+        self.assertIsNot(real, None)
+
+
+class Limits(unittest.TestCase):
+    def test_a_decision_takes_a_reaction_time_to_reach_the_fingers(self):
+        L = level()
+        for type in ('skilled', 'child'):
+            looked = []
+
+            def decide(self, w, r, plan, was):
+                looked.append(w.frame)
+                return [[D.RIGHT, 300]]
+            with mock.patch.object(Player, 'decide', decide):
+                _, _, spans, _ = one(L, type)
+            t = TYPES[type]
+            self.assertEqual(spans[0][0], 0)
+            self.assertGreaterEqual(spans[0][1], looked[0] + t.react - 4 * t.jitter)
+
+    def test_what_is_not_on_the_screen_yet_is_not_reckoned_with(self):
+        L = level(90, rows={12: '.' * 8 + 'l' + '.' * 40 + 'l'})
+        kinds = [e[0] for e in L.ents if e[0] == 'lemming']
+        self.assertEqual(len(kinds), 2)
+        p, w = Player(TYPES['regular']), D.start(L)
+        people.label(w)
+        p.noticed = {}
+        p.look(w)
+        self.assertEqual(len(p.picture(w).enemies), 1)
+        self.assertEqual(len(w.enemies), 2)             # (the real world still has both)
+        w = D.start(L)                                  # the next try: the one they met is remembered
+        people.label(w)
+        p.noticed = {}
+        self.assertEqual(len(p.picture(w).enemies), 1)
+
+    def test_what_hides_is_not_known(self):
+        w = D.start('1-3')
+        people.label(w)
+        fox = next(e for e in w.enemies if e.type == 'fox')
+        w.cam = fox.x - 100
+        p = Player(TYPES['skilled'])
+        p.noticed = {}
+        p.look(w)
+        self.assertNotIn(id(fox), p.noticed)
+        fox.state = 'up'
+        p.look(w)
+        self.assertIn(id(fox), p.noticed)
+
+    def test_fingers_are_off_by_a_little_and_practice_helps(self):
+        plan = [[D.RIGHT, 20], [D.RIGHT | D.JUMP, 15], [D.RIGHT, 100]]
+        self.assertEqual(Player.fumbled(plan, random.Random(1), 0, [0] * 5), [0] * 5 + fuzz.frames(plan))
+        for n in range(50):
+            got = fuzz.squeezed(Player.fumbled(plan, random.Random(n), 5, [0] * 28))
+            self.assertEqual([m for m, _ in got if m], [m for m, _ in plan])        # nothing they meant to press is lost
+        p, w = Player(TYPES['child']), D.start(level())
+        before = p.clumsy(w)
+        p.deaths = [D.column(w), D.column(w) + 3, 50]
+        self.assertAlmostEqual(p.clumsy(w), before * people.PRACTICE ** 2)
+
+    def test_a_crash_is_reported_with_the_buttons_that_did_it(self):
+        real = D.World.step
+
+        def step(w, *a):
+            if w.P.x > 20 * D.T:
+                raise KeyError('oops')
+            return real(w, *a)
+        with mock.patch.object(D.World, 'step', step):
+            broken = []
+            L = level()
+            tries = session(L, 'regular', tries=1, mishaps=broken)
+            self.assertEqual((tries[0].end, broken[0].kind), ('broken', 'crash'))
+            with self.assertRaises(KeyError):
+                D.play(D.start(L), broken[0].spans)
+
+
+def tried(end, column=0, why='', start=None, **more):
+    return Try(**dict(dict(end=end, column=column, why=why, frames=100, hurts=0, start=start or {}, spans=[[2, 100]]), **more))
+
+
+class Saying(unittest.TestCase):
+    def sweep(self, *levels, **crowds):
+        s = sweep.Sweep(list(levels))
+        for lid in levels:
+            for type in TYPES:
+                s.people[lid, type] = crowds.get(type, [[tried('cleared', hurts=1)]] * 12)
+        return s
+
+    def kinds(self, s):
+        return Counter(f['kind'] for f in sweep.people_say(s))
+
+    def test_a_place_where_many_die_is_named_once_and_shown(self):
+        s = self.sweep('1-1', regular=[[tried('died', 70 + n % 3, 'fell'), tried('cleared')] for n in range(24)])
+        found = [f for f in sweep.people_say(s) if f['kind'] == 'hot']
+        self.assertEqual([(f['column'], f['type']) for f in found], [(71, 'too hard')])
+        self.assertIn('regular 24 of 48', found[0]['what'])
+        self.assertIn('by falling', found[0]['what'])
+        self.assertTrue(found[0]['replay']['spans'])
+
+    def test_a_place_only_beginners_die_at_is_called_that(self):
+        s = self.sweep('1-1', beginner=[[tried('died', 70, 'hit'), tried('cleared')]] * 12)
+        self.assertEqual([f['type'] for f in sweep.people_say(s) if f['kind'] == 'hot'], ['hard for beginners'])
+
+    def test_a_few_unlucky_ones_are_no_trouble_spot(self):
+        s = self.sweep('1-1', regular=[[tried('died', 70, 'hit'), tried('cleared')]] * 2 + [[tried('cleared')]] * 10)
+        self.assertEqual(self.kinds(s)['hot'], 0)
+
+    def test_only_those_who_came_by_count(self):
+        L = D.level_mod.load('1-1')
+        late = {'checkpoint': True}
+        crowd = [[tried('died', 20), tried('died', 70), tried('died', 180, start=late), tried('cleared', start=late)]]
+        came, died = sweep.came_by(crowd, '1-1', 70)
+        self.assertGreater(L.checkpoint, 70)
+        self.assertEqual((came, len(died)), (1, 1))
+
+    def test_a_level_beginners_do_not_finish_and_one_that_is_no_trouble(self):
+        lost = [[tried('died', n, 'hit') for n in range(20, 120, 10)]] * 12
+        self.assertEqual(self.kinds(self.sweep('1-1', beginner=lost))['unfinished'], 1)
+        easy = [[tried('cleared')]] * 12
+        got = self.kinds(self.sweep('1-1', beginner=easy, child=easy))
+        self.assertEqual((got['unfinished'], got['no-trouble']), (0, 1))
+
+    def test_a_big_step_from_one_level_to_the_next(self):
+        s = self.sweep('1-1', '1-2')
+        self.assertEqual(self.kinds(s)['curve'], 0)
+        for type in ('regular', 'beginner'):
+            s.people['1-2', type] = [[tried('died', 10 + 30 * n % 170, 'hit') for n in range(3)] + [tried('cleared')]] * 12
+        self.assertEqual(self.kinds(s)['curve'], 1)
+        del s.people['1-1', 'regular']
+        self.assertEqual(self.kinds(s)['curve'], 0)         # with nothing to compare it with, nothing is said
+
+    def test_where_they_are_at_a_loss_is_said(self):
+        s = self.sweep('1-1', skilled=[[tried('gave up', 101)]] * 4)
+        self.assertEqual(self.kinds(s)['stuck'], 1)
+
+    def test_the_table_has_a_line_for_every_level(self):
+        s = self.sweep('1-1', '1-2')
+        for lid in s.levels:
+            s.solved[lid, 'flag', 'small'] = {'ok': False, 'frames': 60}
+        text = sweep.summary(s, 'abc')
+        self.assertEqual(text.count('100% / 100% / 1.0'), 8)
+        self.assertIn('guesses', text)
+
+
+if __name__ == '__main__':
+    unittest.main()

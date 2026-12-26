@@ -97,14 +97,6 @@ class Honest(unittest.TestCase):
         got = sweep.expert_says(self.sweep('1-1', runs=[(('1-1', 'mittens', k), {'log': log, 'ok': False}) for k in ('small', 'big')]))
         self.assertEqual(sorted(f['kind'] for f in got), ['mitten-none', 'mitten-none', 'no-way-in'])
 
-    def test_only_neighbours_are_compared_and_only_when_both_were_finished(self):
-        from playbot.fuzz import Place
-        calm, wild = ([Place('main', 5, 0, 10, {(6, 'hit'): n}, {(6, 'hit'): [[2, 5]]})] for n in (1, 9))
-        for a, b, change, want in (('1-1', '1-2', {}, 1), ('1-1', '1-4', {}, 0), ('1-1', '1-2', {'runs': [(('1-1', 'flag', 'small'), {'ok': False})]}, 0)):
-            s = self.sweep(a, b, **change)
-            s.danger = {a: calm, b: wild}
-            self.assertEqual(sum(f['kind'] == 'curve' for f in sweep.careless_say(s)), want, (a, b))
-
 
 class Ours(unittest.TestCase):
     def test_a_decision_goes_with_the_nearest_place(self):

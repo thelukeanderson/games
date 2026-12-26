@@ -3,7 +3,7 @@
 It plays Dag's Dash and writes comments in [feedback/dags_dash.md](feedback/dags_dash.md). It never changes the game.
 We write what to do about each comment on its **Decision:** line; later runs keep that.
 
-    python3 -m playbot                 play world 1 and update the file (about two minutes, needs pygame)
+    python3 -m playbot                 play world 1 and update the file (about ten minutes, needs pygame)
     python3 -m playbot 1-2 1-4         only these levels
     python3 -m playbot --dry           print the file and write nothing
     python3 -m playbot show DD-1a2b    watch a comment happen, in a window
@@ -11,10 +11,18 @@ We write what to do about each comment on its **Decision:** line; later runs kee
 
 ## Who plays
 - **The expert** (`expert.py`) looks ahead perfectly: what can be done, and how fast?
-- **The careless player** (`fuzz.py`) runs forward and jumps at random, with four sets of dice: where do people come to grief, and where is nothing going on?
+- **The human-like players** (`people.py`): 12 skilled, 24 regular, 24 beginners and 12 children at every level. They react late, press a bit
+  early or late, only reckon with what has been on the screen, die, and try again up to ten times. Where do they die, and do they get through?
+- **The careless player** (`fuzz.py`) runs forward and jumps at random, with four sets of dice: where is nothing going on?
 - **Random buttons** (`fuzz.py`, `monkey.py`) for one player and for two, in the levels and through the real menus: crashes, dead ends, getting stuck in walls.
 - **Claude** looks at the pictures. Those comments are kept in `feedback/observations.json` and marked as opinions.
 
 ## What to trust
 "No way found" means the bot found none: try it by hand first. The careless player compares places; it is not a person.
-Players with human reactions, the other worlds and speed measurements are not built yet.
+
+The human-like players' reaction times and clumsiness (`TYPES` in `people.py`) are guesses, not measured on people. Trust what
+they say about one level or place against another more than the percentages. They know the rules of the game from the start
+(what can be stomped, how a wall moves), do not look for secrets or mittens, and never get bored or cross. A diary of a real
+player (`python3 main.py --playtest NAME` in `dags_dash/`) would show how far off they are.
+
+The other worlds and speed measurements are not built yet.
