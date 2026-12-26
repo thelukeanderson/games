@@ -51,6 +51,7 @@ def new_slot(easy=False):
             'medals': {},           # village -> best medal won there: 1 bronze, 2 silver, 3 gold
             'puzzles': {},          # Steinar's curling puzzles: number (as text) -> best stars, 1 to 3
             'hill': 0.0,            # the longest ski jump, in metres
+            'daily': {'day': '', 'best': 0, 'days': 0, 'row': 0},   # Today's Three (daily.py)
             'blessed': False}       # Soria Moria reached: Dag starts every level big
 
 
@@ -103,6 +104,8 @@ def tidy(raw):
         s['puzzles'] = {k: v for k, v in raw['puzzles'].items() if k.isdigit() and int(k) < len(puzzles.PUZZLES) and type(v) is int and v in (1, 2, 3)}
     if isinstance(raw.get('hill'), (int, float)) and not isinstance(raw.get('hill'), bool) and 0 <= raw['hill'] < 400:
         s['hill'] = float(raw['hill'])
+    from .daily import tidy as tidy_daily       # (here, as daily.py needs this module)
+    s['daily'] = tidy_daily(raw.get('daily'))
     if isinstance(raw.get('times'), dict):
         s['times'] = {k: v for k, v in raw['times'].items()
                       if k in known and not campaign.is_boss(k) and type(v) is int and v > 0}

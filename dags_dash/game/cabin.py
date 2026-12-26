@@ -51,6 +51,11 @@ class CabinScene(Scene):
             self.sfx('menu_ok')
             self.game.save_slot()
             self.game.replace(ArcadeScene(self.game))
+        elif c.was_pressed('DOWN'):
+            from .daily import DayScene
+            self.sfx('menu_ok')
+            self.game.save_slot()
+            self.game.replace(DayScene(self.game))
         elif c.back():
             self.sfx('menu_back')
             self.game.save_slot()
@@ -73,9 +78,27 @@ class CabinScene(Scene):
         r.text(surf, f'{n} OF {campaign.TOTAL_MITTENS} MITTENS HOME AGAIN', X0 - 4, 30, (255, 255, 255), size=7.5)
         self.wall(surf, slot)
         self.arcade(surf, k)
+        self.calendar(surf, slot, k)
         r.sprite(surf, 'bestefar', int(k * 0.05), 194, FLOOR + 6)
         self.wardrobe(surf, slot)
-        r.text(surf, 'LEFT / RIGHT LOOK    A WEAR    UP ARCADE    B MAP', W / 2, 227, UI.SOFT, 'center', 7)
+        r.text(surf, "LEFT / RIGHT LOOK   A WEAR   UP ARCADE   DOWN TODAY'S THREE   B MAP", W / 2, 227, UI.SOFT, 'center', 6.5)
+
+    def calendar(self, surf, slot, k):
+        """The calendar on the wall: Down plays Today's Three. It is ticked off once they are done."""
+        from . import daily
+        r = self.r
+        x, y = 209, 46
+        day = daily.today()
+        pygame.draw.rect(surf, (244, 238, 222), (r.px(x), r.px(y), r.px(22), r.px(24)), border_radius=r.px(1))
+        pygame.draw.rect(surf, (200, 50, 50), (r.px(x), r.px(y), r.px(22), r.px(7)), border_radius=r.px(1))
+        if daily.best(slot, day):
+            pts = [(x + 5, y + 15), (x + 9.5, y + 20), (x + 17, y + 10)]
+            pygame.draw.lines(surf, (40, 150, 70), False, [(r.px(a), r.px(b)) for a, b in pts], r.px(2))
+        else:
+            r.text(surf, str(int(day[-2:])), x + 11, y + 9, (255, 255, 255), 'center', 10)
+            if k % 60 < 42:
+                b = y + 27 + math.sin(k * 0.1)
+                pygame.draw.polygon(surf, UI.GOLD, [(r.px(x + 7), r.px(b)), (r.px(x + 15), r.px(b)), (r.px(x + 11), r.px(b + 5))])
 
     def arcade(self, surf, k):
         """Bestefar's arcade cabinet, in the corner: Up plays it."""

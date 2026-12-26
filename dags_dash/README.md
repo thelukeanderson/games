@@ -145,6 +145,11 @@ wall, and 10, 25, 45, 70, 95 and all 117 of them each earn Dag an outfit.
 each with its table of the five best scores and their three letters. A game costs 10 gems, and
 today's challenge is free once a day: the same game and the same layout for everyone that day.
 
+**Today's Three.** Press Down in the cabin, at the calendar: three levels in a row against one clock,
+with a twist that changes every day (low gravity, darkness, half the time, thunder, or faster
+creatures). Everyone gets the same three on the same day. Dag has five lives for it, and his own lives
+and gems stay out of it. The first finish each day earns an extra life, and the days in a row are counted.
+
 **Ground with a mind of its own.** Some levels go further than left to right: 5-4 is a tower, six
 screens straight up; 6-2 runs right to left; the hollows in 2-3 flood once Dag is in; 10-1's
 belts roll the screen on by themselves. Thin ice cracks and gives way, drifts of snow can be
@@ -276,6 +281,7 @@ game/
   story.py           the story's pictures, and the way home
   cabin.py           Bestefar's cabin;  outfits.py: what mittens earn
   arcade.py          Bestefar's Arcade on screen;  arcadegames.py: the six games' rules
+  daily.py           Today's Three: the day's levels, the twist and its screens
   puzzles.py         Steinar's curling puzzles;  puzzlescene.py: on screen
   village.py         the villages and curling on screen;  jumping.py, racing.py: the other two sports
   wintergames.py     the Winter Games;  curling.py, skijump.py, biathlon.py: the sports' rules
