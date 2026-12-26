@@ -115,6 +115,9 @@ mountain, clockwork trolls and steaming kettles in the workshop.
 
 **Music that builds.** Big drums join in when a giant is half beaten or an avalanche is close behind.
 
+**The card after a level** shows the time, the gems, the score against your best and any new mittens. Press a
+button to go on, or wait a moment.
+
 **A web of roads.** Clearing a level opens every level next to it (each new road is laid stone by
 stone; press any button to skip that), so there are thousands of ways
 home: go round a level you don't like, or head for the realm you want. The Mountain King lets Dag in

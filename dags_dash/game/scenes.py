@@ -9,7 +9,7 @@ import random
 
 import pygame
 
-from . import campaign, lessons, level as level_mod, looks, saves, story, trolls
+from . import campaign, lessons, level as level_mod, looks, results, saves, story, trolls
 from .body import Body
 from .looks import UI
 from .consts import H, MAX_SCALE, T, W
@@ -527,6 +527,7 @@ class PlayScene(Scene):
         g = self.game
         slot = g.slot
         lid = self.L.id
+        card = results.tally(slot, self.world)
         first = saves.record_clear(slot, lid, self.world.level_score, sorted(self.world.mittens_found))
         slot['at'] = lid
         g.save_slot()
@@ -534,22 +535,29 @@ class PlayScene(Scene):
             saves.record_win(slot)
             g.save_slot()
             g.replace(story.finale(g))
-        elif lid in story.GIANTS and lid not in slot['told']:
+            return
+        if lid in story.GIANTS and lid not in slot['told']:
             slot['told'].append(lid)
             g.save_slot()
-            g.replace(story.StoryScene(g, story.after_giant(lid), lambda: MapScene(g, lid, first)))
+
+            def then():
+                return story.StoryScene(g, story.after_giant(lid), lambda: MapScene(g, lid, first))
         elif lid == campaign.SORIA.levels[-1] and first:
-            g.replace(SoriaScene(g))
+            def then():
+                return SoriaScene(g)
         else:
-            g.replace(MapScene(g, lid, first))
+            def then():
+                return MapScene(g, lid, first)
+        g.replace(results.ResultsScene(g, card, then))
 
     def found_secret(self):
         """Out by the secret exit: the level is cleared, and a hidden level appears on the map."""
         self.done()
         g = self.game
+        card = results.tally(g.slot, self.world)
         new = saves.record_secret(g.slot, self.L.id, self.world.level_score, sorted(self.world.mittens_found), self.L.secret)
         g.save_slot()
-        g.replace(MapScene(g, self.L.id, new, self.L.secret))
+        g.replace(results.ResultsScene(g, card, lambda: MapScene(g, self.L.id, new, self.L.secret)))
 
     def warped(self):
         """Down a troll tunnel: this level counts as cleared, and the tunnel's world opens."""

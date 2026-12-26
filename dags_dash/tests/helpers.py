@@ -77,3 +77,14 @@ def game():
     _game.controls.release_all()
     _game.controls.pressed.clear()
     return _game
+
+
+def past_results(g):
+    """The card after a cleared level is up: wait for it to take a press, and press on."""
+    from game.results import ResultsScene
+    assert isinstance(g.scene, ResultsScene), g.scene
+    for _ in range(11):
+        g.step()
+    g.controls.pressed.add('A')
+    g.scene.update()
+    g.controls.pressed.clear()

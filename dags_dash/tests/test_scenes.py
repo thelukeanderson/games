@@ -3,7 +3,7 @@ import unittest
 
 import pygame
 
-from tests.helpers import T, game
+from tests.helpers import T, game, past_results
 from game import campaign, level as level_mod, looks, saves, scenes, story, worldmap
 from game.consts import MAX_SCALE
 
@@ -179,6 +179,8 @@ class Flow(unittest.TestCase):
         play.world.level_score = 4321
         play.world.result = 'cleared'
         g.step()
+        self.assertEqual(saves.load(0)['cleared'], ['1-1'], 'saved before the card is even read')
+        past_results(g)
         self.assertIsInstance(g.scene, scenes.MapScene)
         s = saves.load(0)
         self.assertEqual(s['cleared'], ['1-1'])

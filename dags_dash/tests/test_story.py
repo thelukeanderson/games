@@ -1,7 +1,7 @@
 """The story: its pictures, when each is shown, and an ending that remembers the way."""
 import unittest
 
-from tests.helpers import game
+from tests.helpers import game, past_results
 from tests.test_scenes import draws, press, wait
 from game import campaign, level as level_mod, saves, scenes, story
 
@@ -64,6 +64,8 @@ class Showing(unittest.TestCase):
         g.replace(scenes.PlayScene(g, level_mod.load(lid)))
         g.scene.world.result = 'cleared'
         wait(g, 1)
+        if lid != campaign.KING:        # (after him, straight to the ending)
+            past_results(g)
 
     def test_a_giant_speaks_once(self):
         g = self.g

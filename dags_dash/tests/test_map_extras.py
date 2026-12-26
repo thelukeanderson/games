@@ -2,7 +2,7 @@
 import random
 import unittest
 
-from tests.helpers import T, flat_level, game, inp
+from tests.helpers import T, flat_level, game, inp, past_results
 from tests.test_scenes import highlight, press, wait
 from game import campaign, level as level_mod, saves, scenes
 from game.world import World
@@ -75,6 +75,7 @@ class SecretExits(unittest.TestCase):
         g.replace(scenes.PlayScene(g, level_mod.load('1-3')))
         g.scene.world.result = 'secret'
         wait(g, 2)
+        past_results(g)
         self.assertIsInstance(g.scene, scenes.MapScene)
         wait(g, 120)
         self.assertEqual(g.scene.at, '1-S')
@@ -119,6 +120,7 @@ class Map(unittest.TestCase):
         self.assertEqual(g.scene.world.P.size, 0)
         g.scene.world.result = 'cleared'
         wait(g, 1)
+        past_results(g)
         self.assertIsInstance(g.scene, scenes.SoriaScene)
         g.slot['size'] = 0
         g.replace(scenes.PlayScene(g, level_mod.load('1-1')))

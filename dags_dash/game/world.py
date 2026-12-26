@@ -172,6 +172,9 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
         self.flag_t = 0
         self.die_t = 0
         self.won_t = 0
+        self.gems_got = 0       # picked up in this attempt
+        self.goal_frame = 0     # when he got to the flag, or beat the giant
+        self.resumed = from_checkpoint      # this attempt began at the checkpoint
         self.level_score = 0    # points scored in this attempt, for the level's best
         self.rand = random.Random(level.id)
         sx = level.checkpoint if from_checkpoint else level.start
@@ -686,6 +689,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
 
     def add_gem(self):
         self.run['gems'] += 1
+        self.gems_got += 1
         self.sfx('coin')
         self.add_score(200)
         if self.run['gems'] >= 100:
@@ -2312,6 +2316,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
     def start_flag(self):
         P = self.P
         self.state = 'flag'
+        self.goal_frame = self.frame
         self.flag_phase = 0
         if P.goat:
             self.get_off('home')
@@ -2405,6 +2410,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
     def celebrate(self, frames):
         """The fight is won: a few hops for joy, and then the level is over."""
         self.state = 'won'
+        self.goal_frame = self.frame
         self.pull = 0.0
         self.bolt_t = 0
         self.P.climb = False
