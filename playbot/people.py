@@ -30,7 +30,7 @@ TYPES = {t.name: t for t in (
     Type('child', 28, 5.0, 14, 42, 6, 0, .5, .10))}
 
 TRIES = 10              # then they put the controller down
-PATIENCE = 30 * 60      # frames without getting any further before they give up a try
+PATIENCE = 30 * 60      # frames without getting any further before they give up a try (twice that against a giant)
 LANDING = 45            # frames more they follow a jump, to see where it comes down
 PRACTICE = 0.8          # what is left of the clumsiness at a place, for every death there
 MOOD = 150              # frames they go on walking, or running, before they may feel otherwise
@@ -95,6 +95,11 @@ class Player:
     def ideas(self, w, r, was):
         way, back = (RIGHT, LEFT) if w.way > 0 else (LEFT, RIGHT)
         t, long = self.type, 200
+        if not w.boss and (w.storeys or self.stalled > PUZZLED):        # the way on may well be back, or up
+            self.far(w)
+            leads = getattr(self.field[w.area == 'room'], 'ahead', lambda w: 0)(w)
+            if leads and leads != w.way or not leads and w.storeys and r.random() < .5:
+                way, back = back, way
         if w.boss:              # towards the giant, or away from it
             way, back = (RIGHT, LEFT) if w.boss.x > w.P.x else (LEFT, RIGHT)
         out = [[[way, long]], [[way | JUMP, 24], [way, long]], [[way | RUN, long]], [[0, 20], [way, long]]]
@@ -115,6 +120,19 @@ class Player:
                 [[back, r.randrange(10, 40)], [go, long]],
                 [[back, r.randrange(10, 40)], [go, 16], [go | JUMP, hold], [go, long]],
                 [[back | JUMP, hold], [0, 10], [go, long]])))
+        if w.boss and w.boss.state != 'wait' or w.boss and r.random() < .5:     # nobody ends every move by running into a giant
+            out = [p[:-1] + [[r.choice((way, 0, back, back | RUN)), long]] for p in out] + [[[0, long]], [[back | RUN, long]]]
+        if not w.boss and (w.storeys or self.stalled > PUZZLED):        # small ledges: jump, steer, and stand still
+            board = any(abs(b.x - w.P.x) < 5 * T for b in w.springs)
+            for _ in range(t.ideas):
+                go = r.choice((way, way, back)) | RUN * (r.random() < .4)
+                lead = r.choice(([], [], [[go, r.randrange(3, 20)]], [[(go ^ way ^ back) & ~RUN, r.randrange(4, 24)]]))
+                hold = 80 if board and r.random() < .4 else r.randrange(6, 30)      # (a springboard throws who holds jump higher)
+                out.append(lead + [[go | JUMP, hold], [go & ~RUN, r.randrange(1, 24)], [0, long]])
+            if not (w.P.on or w.P.riding):      # in the air: hold it, and steer
+                for go in (way, back, 0, way, back):
+                    up = JUMP * (w.P.vy < 0)
+                    out.append([[go | up, r.randrange(6, 40)], [r.choice((way, back, 0)) | up, r.randrange(4, 24)], [0, long]])
         if not w.boss and w.P.on:
             fast = way | RUN
             leads = [([], fast if self.running else way), ([], fast), ([[back, r.randrange(12, 45)]], fast)]
@@ -124,7 +142,7 @@ class Player:
                 edge = self.to_the_edge(w, lead, go, r, was)
                 if edge:
                     out.append(edge)
-        if was & JUMP:          # the button has to come up before it can go down again
+        if was & JUMP and (w.P.on or w.P.vy >= 0 or w.P.riding):        # (on the way up he can just go on holding it) the button has to come up before it can go down again
             out = [[[p[0][0] & ~JUMP, 3]] + p if p[0][0] & JUMP else p for p in out]
         return out
 
@@ -197,7 +215,7 @@ class Player:
     def far(self, w):
         inside = w.area == 'room'
         if inside not in self.field:
-            self.field[inside] = (expert.way_out(w.L) if inside else expert.to_flag(w.whole)).far
+            self.field[inside] = (expert.way_out(w.L) if inside else expert.to_flag(w.whole)).far         # (a Field, or a function)
         return self.field[inside](w)
 
     def clumsy(self, w):
@@ -297,7 +315,7 @@ class Player:
             far = w.boss.hp if w.boss else self.far(w)
             if best is None or far < best - 8 or w.boss and far < best:
                 best, since = far, w.frame
-            if w.frame - since > PATIENCE:
+            if w.frame - since > PATIENCE * (1 + bool(w.boss)):
                 return w, squeezed(played), 'gave up'
         return w, squeezed(played), 'cleared' if D.alive(w) else 'died'
 

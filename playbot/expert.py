@@ -25,7 +25,7 @@ GREED = 1.6             # above 1 it settles for a good run instead of proving t
 
 
 # when nothing is found: hurry on without looking for the best way; then bigger steps, for a long wait; then finer steps, for the tightest jumps
-AGAIN = ((CHUNK, 5, 1), (2 * CHUNK, 2, 1), (CHUNK // 2, 2, 2), (CHUNK // 2, 6, 2))
+AGAIN = ((CHUNK, 5, 1), (2 * CHUNK, 2, 1), (CHUNK // 2, 2, 2), (CHUNK // 2, 6, 2), (CHUNK, 4.5, 2))
 
 
 def open_to(L, x, way, top, y):
@@ -36,29 +36,49 @@ def open_to(L, x, way, top, y):
     return c
 
 
-def climbs(L):
-    """up(x, y, x2, y2): is there room for a jump from one tile to a higher one? Up in one of the columns
-    between them, then across. (levelcheck, which this grew out of, looks at no ceilings.)"""
+def clears(L):
+    """clear(x, y, x2, y2, top): is there room for a jump from one tile to another, no higher than row `top`?
+    Along the ground, up, across, down, and along again. (levelcheck, which this grew out of, looks at no
+    ceilings, and only at walls that close a whole column.)"""
     solid = [[c in D.SOLID and c not in '%/\\' for c in r] for r in L.rows]
-    top = {}                # how high it is open above each tile
+    before = []             # how many solid tiles there are before each column of a row
+    for r in solid:
+        n = [0]
+        for c in r:
+            n.append(n[-1] + c)
+        before.append(n)
+    roof = [[0] * L.len for _ in solid]         # how high it is open above each tile
+    for x in range(L.len):
+        y0 = 0
+        for y in range(len(solid)):
+            if solid[y][x]:
+                y0 = y + 1
+            roof[y][x] = y0
 
-    def open_above(x, y):
-        if (x, y) not in top:
-            y2 = y
-            while y2 > 0 and not solid[y2 - 1][x]:
-                y2 -= 1
-            top[x, y] = y2 if y2 else -9
-        return top[x, y]
-
-    def up(x, y, x2, y2):
+    def climb(x, y, x2, row):
+        """The columns from x towards x2 where he can walk to and get up to a row."""
         way = 1 if x2 >= x else -1
+        best = None
         for c in range(x, x2 + way, way):
             if solid[y][c]:
-                return False
-            if open_above(c, y) <= y2 and not any(solid[y2][k] for k in range(c, x2 + way, way)):
+                break
+            if roof[y][c] <= row:
+                best = c
+        return best
+
+    def clear(x, y, x2, y2, top):
+        for row in range(min(y, y2), top - 1, -1):
+            a = climb(x, y, x2, row)
+            if a is None:
+                continue
+            b = climb(x2, y2, x, row)
+            if b is None:
+                continue
+            lo, hi = min(a, b), max(a, b)
+            if (b - a) * (x2 - x) <= 0 or before[row][hi + 1] == before[row][lo]:
                 return True
         return False
-    return up
+    return clear
 
 
 _ways = {}
@@ -75,7 +95,7 @@ def ways(L):
 
 
 def _find_ways(L):
-    stand, up = levelcheck.standable(L), climbs(L)
+    stand, clear = levelcheck.standable(L), clears(L)
     high = levelcheck.jump_height(L)
     springs = levelcheck.spring_cells(L)
     far_jump = 1 / L.gravity
@@ -105,9 +125,9 @@ def _find_ways(L):
             for x2 in range(max(left, x - reach - RUN_UP), min(right, x + reach + RUN_UP) + 1):
                 if (x2, y2) in there:
                     cost = 40 if abs(x2 - x) > reach else 0     # only with a run-up: not the first thing to try
-                    if rise > 0 and not up(x, y, x2, y2) or rise < 0 and not up(x2, y2, x, y):
+                    if not clear(x, y, x2, y2, top):
                         cost += CEILING
-                    back[x2, y2].append(((x, y), cost + max(abs(x2 - x) * T / D.RUN_SPEED, 22 if rise > 0 else 6 * abs(rise))))
+                    back[x2, y2].append(((x, y), cost + max(abs(x2 - x) * T / D.RUN_SPEED, 14 + 6 * rise if rise > 0 else 6 * abs(rise))))
     return cells, back
 
 
@@ -151,6 +171,14 @@ class Field:
             if best is not None:
                 return best
             low = 0                 # high water, over what is dry land on the map: it carries him
+        if P.on:                    # his own tile knows best: one close by may be behind a wall
+            y = int((y0 + P.h + 1) // T) - 1
+            for x in (tx - 1, tx, tx + 1):
+                if (x, y) in self.dist:
+                    d = self.dist[x, y] + abs(P.x + P.w / 2 - x * T - T / 2) / D.RUN_SPEED
+                    best = d if best is None else min(best, d)
+            if best is not None:
+                return best
         wide = 3 if P.on else 9     # in the middle of a long jump: what he may still come down on
         for x in range(tx - wide, tx + wide + 1):
             for y, d in self.columns.get(x, ()):
@@ -162,6 +190,15 @@ class Field:
             return NOWHERE + min((abs(P.x - x * T) / D.RUN_SPEED for x in self.columns), default=0)
         return best
 
+
+    def ahead(self, w):
+        """Which way the way on leads from here: 1 to the right, -1 to the left, 0 up, down or unknown."""
+        x, y = int((w.P.x + w.P.w / 2) // T), int((D.height(w) + w.P.h + 1) // T) - 1
+        here = min(((d, cx) for cx in (x, x - 1, x + 1) for cy, d in self.columns.get(cx, ()) if cy == y), default=None)
+        if here is None:
+            return 0
+        sides = [min((d for k in (1, 2) for cy, d in self.columns.get(x + k * s, ()) if cy == y), default=NOWHERE) for s in (-1, 1)]
+        return 0 if min(sides) >= here[0] + 30 or sides[0] == sides[1] else 1 if sides[1] < sides[0] else -1
 
     def knows(self, w):
         """Is there a way from the very tiles he stands on?"""
@@ -198,6 +235,9 @@ class Spells:
         if w.switch_t > 0:
             return min(plain, self.under(w))
         return min([plain] + [to(w) + on for to, on in self.ways])
+
+    def ahead(self, w):
+        return self.plain.ahead(w)
 
     def knows(self, w):
         return self.plain.knows(w) or w.switch_t > 0 and self.under.knows(w) or any(to.knows(w) for to, _ in self.ways)
@@ -455,13 +495,13 @@ def by_stages(w, errand, spans, mishaps=None, stages=STAGES, first=None):
         got = seek(v, errand, so_far, STAGE * share, chunk, greed, mishaps)
         if got.ok:
             return got
-        if got.far < best.far - 30:
+        if got.far < best.far - 4:
             back = 0
         if got.far < best.far:
             best = got
         if tried + 1 < len(AGAIN):
             path.append((v, so_far, tried + 1, far))
-        if got.far < far - 30:
+        if got.far < far - 4:
             path.append((got.w, got.spans, 0, got.far))
         elif tried:
             # it may have been too late already, where he stood: from a little earlier in the best run
