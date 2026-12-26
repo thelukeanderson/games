@@ -11,6 +11,7 @@ import random
 from . import checks, dagsdash as D
 from .dagsdash import DOWN, JUMP, LEFT, RIGHT, RUN, T, UP
 from game import levelcheck
+from game.consts import SOLID
 
 NOWHERE = 4000.0         # as far as it gets: no way known from here
 WAIT = 40
@@ -324,6 +325,31 @@ def way_in(L):
     return out
 
 
+def through_the_wall(L):
+    """Bricks at the foot of a wall are broken by kicking a snail's shell at them: the errand for each, where there is a snail."""
+    foot = D.ROWS - 3
+    if not any(kind == 'snail' for kind, _, _ in L.ents):
+        return []
+    return [with_a_shell(x, y) for x, y in tiles(L, 'B') if y == foot and L.rows[y - 1][x] in SOLID and L.rows[y + 1][x] in SOLID]
+
+
+def with_a_shell(x, y):
+    def far(w):
+        out = NOWHERE
+        for e in w.enemies:
+            if e.type != 'snail' or e.dead or e.state not in ('walk', 'shell', 'kicked'):
+                continue
+            side = 1 if x * T > e.x else -1                 # which way it has to go
+            flight = abs(x * T - e.x) / 3.6
+            if e.state == 'kicked':
+                out = min(out, flight if e.vx * side > 0 else 400 + flight)
+            else:                                           # stomp it first; then touch it from the side away from the wall
+                at = e.x - side * T if e.state == 'shell' else e.x
+                out = min(out, flight + abs(w.P.x - at) / D.RUN_SPEED + (30 if e.state == 'shell' else 120))
+        return out
+    return Errand('a shell through the wall', lambda w: w.rows[y][x] != 'B', far)
+
+
 def way_out(R):
     doors = tiles(R, 'D')
     x, y = max(doors, key=lambda c: c[1])
@@ -334,7 +360,7 @@ def way_out(R):
 def tour(L, what='flag'):
     """The errands for a whole level. what: 'flag', 'mittens' (all of them, then the flag), 'secret' or 'tunnel'."""
     if what == 'secret':
-        return way_in(L) + [to_flag(L.room, L.secret_flag)]
+        return way_in(L) + through_the_wall(L.room) + [to_flag(L.room, L.secret_flag)]
     if what == 'tunnel':
         x, y = tiles(L, 'Z')[0]
         return [Errand('troll tunnel', lambda w: w.warping or w.result == 'warp', field(L, lambda cx, cy: 0 if (cx, cy) == (x, y - 1) else None), (DOWN,))]

@@ -109,6 +109,12 @@ class Routes(unittest.TestCase):
         D.play(w, [[0, 2]])
         self.assertGreater(far(w), out - 8 * D.T / D.RUN_SPEED)
 
+    def test_a_wall_of_bricks_is_broken_with_a_shell(self):
+        got, log = expert.solve('2-2', 'secret')
+        self.assertEqual([(name, ok) for name, _, ok in log], [('down the hatch', True), ('a shell through the wall', True), ('secret flag', True)])
+        self.assertEqual(D.see_out(D.play(D.start('2-2'), got.spans)), 'secret')
+        self.assertEqual(expert.through_the_wall(D.level_mod.load('3-1').room), [])
+
     def test_towers_water_doors_and_dough_are_finished(self):
         for lid in ('5-4', '2-S', '8-4', '7-2'):
             with self.subTest(lid):

@@ -80,7 +80,9 @@ class Rerun(unittest.TestCase):
 class Meaning(unittest.TestCase):
     def test_a_row_of_gems_behind_the_score_bar_is_one_comment(self):
         found = [f for f in sweep.map_says(['5-5']) if f['kind'] == 'behind-bar' and 430 < f['column'] < 445]
-        self.assertEqual([(f['column'], f['title']) for f in found], [(436, 'A gem and 2 more like it are hidden behind the score bar')])
+        self.assertEqual([(f['column'], f['title']) for f in found], [(436, 'A gem (3 in a row) hidden behind the score bar')])
+        found = [f for f in sweep.map_says(['2-2']) if f['kind'] == 'behind-bar']
+        self.assertEqual([f['title'] for f in found], ['A gem box and a brick full of gems (3 in a row) hidden behind the score bar'])
 
     def test_what_was_tried_out_is_not_called_an_opinion(self):
         self.assertNotIn('an opinion', F.describe(finding(opinion=False), 'DD-1', 'aaa'))

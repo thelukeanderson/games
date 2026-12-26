@@ -180,7 +180,7 @@ def expert_says(s):
         for what, name in (('flag', 'the goal'), ('checkpoint', 'the goal from the checkpoint'), ('secret', 'the secret flag'), ('tunnel', 'the troll tunnel')):
             g = got(what)
             if g and not g['ok'] and (what != 'flag' or not any(w['ok'] for w in ways.values())):
-                out.append(comment('no-way-' + what, 'bug', lid, g['best'], 100 if what == 'flag' else 80, f'No way found to {name}',
+                out.append(comment('no-way-' + what, 'bug' if what == 'flag' else 'possibly a bug', lid, g['best'], 100 if what == 'flag' else 80, f'No way found to {name}',
                                    f"The expert never got to {name}; the furthest it came was {D.place(lid, g['best'])}.",
                                    'Try it by hand first: the bot may be missing a trick. If nobody can, the level needs a way.', 'the expert', replay=g))
         wrong = [(what, k, g) for (at, what, k), g in s.solved.items() if at == lid and g['ok'] and g['end'] != ENDS.get(what, 'cleared') and not g['mishaps']]
@@ -465,16 +465,17 @@ def map_says(levels):
         if L.storeys:
             continue
         up = [(x, c) for y in range(BAR) for x, c in enumerate(L.rows[y]) if c in THINGS] + [(x, '*') for kind, x, y in L.ents if kind == 'mitten' and y < BAR]
-        rows = []                       # [[the same thing, side by side]]: one comment for each
-        for x, c in sorted(up, key=lambda u: (u[1], u[0])):
-            if rows and rows[-1][-1][1] == c and x - rows[-1][-1][0] <= 2:
+        rows = []                       # [[things side by side]]: one comment for each
+        for x, c in sorted(up):
+            if rows and x - rows[-1][-1][0] <= 2:
                 rows[-1].append((x, c))
             else:
                 rows.append([(x, c)])
-        for row in sorted(rows):
-            x, c = row[0]
-            what, many = THINGS[c].capitalize(), len(row) > 1
-            out.append(comment('behind-bar', 'observation', lid, x, 50, f'{what} {f"and {len(row) - 1} more like it are" if many else "is"} hidden behind the score bar',
+        for row in rows:
+            x, many = row[0][0], len(row) > 1
+            kinds = list(dict.fromkeys(THINGS[c] for _, c in row))
+            what = ' and '.join(kinds).capitalize()
+            out.append(comment('behind-bar', 'observation', lid, x, 50, f'{what} {f"({len(row)} in a row) " if many else ""}hidden behind the score bar',
                                f"{'They are' if many else 'It is'} in the top {BAR} rows of the map, where the score bar is drawn over {'them' if many else 'it'}.",
                                'Move it down a row or two, or fade the bar while Dag is high up. If it is meant as a secret, a hint (a gem trail) would help.', 'anyone'))
     return out

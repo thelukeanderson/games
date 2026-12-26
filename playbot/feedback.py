@@ -154,7 +154,7 @@ def start_here(live):
         return [f"**{name}** ({'all' if len(some) == total else f'the first {len(some)} of'} {total})", ''] + [f'- {c.level}: [{c.title}]({anchor(h)})' for c, h in heads] + [''] if some else []
     todo = [c for c in live if c.decision]
     new = [c for c in live if not c.decision]
-    bugs = [c for c in new if c.type.startswith('bug')]
+    bugs = [c for c in new if c.type.startswith(('bug', 'possibly a bug'))]
     hard = [c for c in new if c.type.startswith(('too hard', 'hard for beginners'))]
     easy = [c for c in new if c.type.startswith('too easy')]
     out = (lines('Bugs', few(bugs, len(bugs)), len(bugs)) + lines('Too hard', few(hard, HARD), len(hard)) + lines('Too easy', few(easy, EASY), len(easy)))
