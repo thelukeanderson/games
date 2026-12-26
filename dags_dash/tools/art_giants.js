@@ -169,5 +169,8 @@ function giantSprites(sprite,range){
   for(const [look,pal] of Object.entries(OUTFITS))
     for(const [name,sc,box] of [['hero_small',0.92,[-10,-19,10,2]],['hero_big',1.4,[-14,-28,14,2]],['hero_card',1.8,[-18,-36,18,2]]])
       heroSprites(sprite,look+'_'+name,pal,sc,box,name==='hero_big');
+  // Dagny, in the same poses; her snowball clothes are her own as well
+  for(const [name,pal,sc,box] of [['hero_small',DAGNY,0.92,[-10,-19,10,2]],['hero_big',DAGNY,1.4,[-14,-28,14,2]],['hero_frost',DAGNY_FROST,1.4,[-14,-28,14,2]],['hero_card',DAGNY,1.8,[-18,-36,18,2]]])
+    heroSprites(sprite,'dagny_'+name,pal,sc,box,name==='hero_big'||name==='hero_frost');
   sprite('cabin',[-17,-33,17,1],[g=>{g.translate(-13.5,0);g.scale(0.42,0.42);drawHut(g,THEMES_NORWAY.meadow)}]);
 }

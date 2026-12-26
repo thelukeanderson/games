@@ -401,6 +401,214 @@
    "h": 102,
    "w": 96
   },
+  "dagny_hero_big_blink": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/dagny_hero_big_blink.png",
+   "frames": 1,
+   "h": 180,
+   "w": 168
+  },
+  "dagny_hero_big_crouch": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/dagny_hero_big_crouch.png",
+   "frames": 1,
+   "h": 180,
+   "w": 168
+  },
+  "dagny_hero_big_jump": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/dagny_hero_big_jump.png",
+   "frames": 4,
+   "h": 180,
+   "w": 168
+  },
+  "dagny_hero_big_skid": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/dagny_hero_big_skid.png",
+   "frames": 1,
+   "h": 180,
+   "w": 168
+  },
+  "dagny_hero_big_stand": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/dagny_hero_big_stand.png",
+   "frames": 8,
+   "h": 180,
+   "w": 168
+  },
+  "dagny_hero_big_swim": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/dagny_hero_big_swim.png",
+   "frames": 8,
+   "h": 180,
+   "w": 168
+  },
+  "dagny_hero_big_walk": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/dagny_hero_big_walk.png",
+   "frames": 8,
+   "h": 180,
+   "w": 168
+  },
+  "dagny_hero_card_blink": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/dagny_hero_card_blink.png",
+   "frames": 1,
+   "h": 228,
+   "w": 216
+  },
+  "dagny_hero_card_jump": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/dagny_hero_card_jump.png",
+   "frames": 4,
+   "h": 228,
+   "w": 216
+  },
+  "dagny_hero_card_skid": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/dagny_hero_card_skid.png",
+   "frames": 1,
+   "h": 228,
+   "w": 216
+  },
+  "dagny_hero_card_stand": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/dagny_hero_card_stand.png",
+   "frames": 8,
+   "h": 228,
+   "w": 216
+  },
+  "dagny_hero_card_swim": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/dagny_hero_card_swim.png",
+   "frames": 8,
+   "h": 228,
+   "w": 216
+  },
+  "dagny_hero_card_walk": {
+   "ax": 108,
+   "ay": 216,
+   "file": "sprites/dagny_hero_card_walk.png",
+   "frames": 8,
+   "h": 228,
+   "w": 216
+  },
+  "dagny_hero_frost_blink": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/dagny_hero_frost_blink.png",
+   "frames": 1,
+   "h": 180,
+   "w": 168
+  },
+  "dagny_hero_frost_crouch": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/dagny_hero_frost_crouch.png",
+   "frames": 1,
+   "h": 180,
+   "w": 168
+  },
+  "dagny_hero_frost_jump": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/dagny_hero_frost_jump.png",
+   "frames": 4,
+   "h": 180,
+   "w": 168
+  },
+  "dagny_hero_frost_skid": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/dagny_hero_frost_skid.png",
+   "frames": 1,
+   "h": 180,
+   "w": 168
+  },
+  "dagny_hero_frost_stand": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/dagny_hero_frost_stand.png",
+   "frames": 8,
+   "h": 180,
+   "w": 168
+  },
+  "dagny_hero_frost_swim": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/dagny_hero_frost_swim.png",
+   "frames": 8,
+   "h": 180,
+   "w": 168
+  },
+  "dagny_hero_frost_walk": {
+   "ax": 84,
+   "ay": 168,
+   "file": "sprites/dagny_hero_frost_walk.png",
+   "frames": 8,
+   "h": 180,
+   "w": 168
+  },
+  "dagny_hero_small_blink": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/dagny_hero_small_blink.png",
+   "frames": 1,
+   "h": 126,
+   "w": 120
+  },
+  "dagny_hero_small_jump": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/dagny_hero_small_jump.png",
+   "frames": 4,
+   "h": 126,
+   "w": 120
+  },
+  "dagny_hero_small_skid": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/dagny_hero_small_skid.png",
+   "frames": 1,
+   "h": 126,
+   "w": 120
+  },
+  "dagny_hero_small_stand": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/dagny_hero_small_stand.png",
+   "frames": 8,
+   "h": 126,
+   "w": 120
+  },
+  "dagny_hero_small_swim": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/dagny_hero_small_swim.png",
+   "frames": 8,
+   "h": 126,
+   "w": 120
+  },
+  "dagny_hero_small_walk": {
+   "ax": 60,
+   "ay": 114,
+   "file": "sprites/dagny_hero_small_walk.png",
+   "frames": 8,
+   "h": 126,
+   "w": 120
+  },
   "den": {
    "ax": 60,
    "ay": 18,

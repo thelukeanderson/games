@@ -21,6 +21,15 @@ function shade(c,k){const n=parseInt(c.slice(1),16),f=v=>Math.round(k<0?v*(1+k):
 
 let PAL_HERO={skin:'#f6c9a0',beard:'#f2cd6a',beardD:'#c8963a',wool:'#1d2f63',woolD:'#111c40',yoke:'#f4efe2',hat:'#f4efe2',hatD:'#c8202e',pants:'#4a4038',sock:'#e6dcc8',boot:'#3a2418'};
 let PAL_FROST={skin:'#f6c9a0',beard:'#f2cd6a',beardD:'#c8963a',wool:'#eef4fa',woolD:'#bccde2',yoke:'#c8202e',hat:'#ffffff',hatD:'#2f6fd0',pants:'#33415e',sock:'#ffffff',boot:'#2a1830'};
+// Dagny, his sister: the same little body, but plaits for a beard and a skirt over her breeches
+const DAGNY={plaits:1,skin:'#f8d0aa',beard:'#f0b850',beardD:'#b8782a',wool:'#b8283c',woolD:'#7a1428',yoke:'#f4efe2',hat:'#f4efe2',hatD:'#2f7ac8',pants:'#3a3450',sock:'#f4efe2',boot:'#3a2418',skirt:'#24407a',ribbon:'#e8384a'};
+const DAGNY_FROST={...DAGNY,wool:'#eef4fa',woolD:'#bccde2',yoke:'#2f7ac8',skirt:'#8fb4dc',hatD:'#58b0e8',sock:'#ffffff',ribbon:'#2f6fd0'};
+// one plait, hanging from (x,y) and swinging by a, tied with a ribbon
+function drawPlait(g,x,y,a,pal){
+  g.save();g.translate(x,y);g.rotate(a);
+  for(let i=0;i<4;i++){ell(g,i%2?0.35:-0.35,0.7+i*1.35,1.25-i*0.08,0.95);fs(g,i%2?pal.beard:shade(pal.beard,-0.12),OUT,0.35)}
+  ell(g,0,6.6,0.8,1.1);fs(g,pal.beard,OUT,0.35);
+  rrect(g,-1.2,5.1,2.4,0.95,0.4);fs(g,pal.ribbon,OUT,0.35);g.restore()}
 // Dag, a little Norwegian man, with feet at (0,0), facing +x. pose: stand|walk|jump|skid; t: stride phase; k: frame count for idle motion
 function drawHero(g,pose,t,k,pal){
   g.lineJoin=g.lineCap='round';
@@ -44,7 +53,11 @@ function drawHero(g,pose,t,k,pal){
   g.save();body();g.clip();g.fillStyle=pal.yoke;g.fillRect(-5,-10+bob,10,3);g.fillRect(-5,-4.2+bob,10,1.1);
   g.fillStyle=pal.wool;for(let x=-4;x<=4;x+=2){poly(g,[[x,-7.9+bob],[x+0.7,-7.2+bob],[x,-6.5+bob],[x-0.7,-7.2+bob]]);g.fill()}
   g.restore();body();g.strokeStyle=OUT;g.lineWidth=0.55;g.stroke();
-  leg(-1,A[0],0);arm(-1.8,H[0],0);
+  leg(-1,A[0],0);
+  if(pal.plaits){const f=air||swim?1.1:Math.abs(sw)*0.5;
+    poly(g,[[-3.9,-4.9+bob],[3.9,-4.9+bob],[5+f,-1.9+bob*0.6],[-5-f,-1.9+bob*0.6]]);fs(g,pal.skirt,OUT,0.5);
+    g.strokeStyle=pal.yoke;g.lineWidth=0.6;g.beginPath();g.moveTo(-4.5-f,-2.6+bob*0.6);g.lineTo(4.5+f,-2.6+bob*0.6);g.stroke()}
+  arm(-1.8,H[0],0);
   // head
   g.save();g.translate(1.2,-11+bob*1.2);if(air)g.rotate(-0.08);
   // long knitted hat flopping out behind, with a pompom on the end
@@ -53,12 +66,22 @@ function drawHero(g,pose,t,k,pal){
   g.beginPath();g.moveTo(1,-5.6);g.quadraticCurveTo(-5,-6.4,hx,hy);g.quadraticCurveTo(-4.6,-2.2,-3.6,-1.8);g.closePath();
   fs(g,grad(g,1,0,hx,0,[pal.hat,pal.hatD,pal.hat,pal.hatD]));
   ell(g,hx,hy,1.5,1.5);fs(g,'#fff');
-  // face and big beard
+  // face and big beard, or plaits
+  const swing=Math.sin(k*0.25+0.8)*0.12+(air?1.15:swim?1.3:pose==='walk'?0.4+sw*0.18:pose==='skid'?-0.35:crouch?1.25:0.08);
+  if(pal.plaits)drawPlait(g,1.4,0.6,swing*0.8,pal);
   ell(g,0.2,-0.6,3.5,3.2);fs(g,pal.skin);
+  if(pal.plaits){
+    ell(g,0.3,0.2,3.6,3.1);fs(g,pal.skin);
+    g.fillStyle='rgba(238,110,100,.55)';ell(g,1.2,0.9,0.95,0.65);g.fill();
+    g.beginPath();g.moveTo(1.7,1.6);g.quadraticCurveTo(2.5,2.3,3.2,1.5);g.strokeStyle=OUT;g.lineWidth=0.45;g.stroke();
+    g.beginPath();g.moveTo(-3.6,-2.6);g.quadraticCurveTo(-4,1.6,-2.2,2.4);g.quadraticCurveTo(-1.6,-0.6,1.8,-2.6);g.closePath();fs(g,pal.beard,OUT,0.4);
+    drawPlait(g,-2.4,1.2,swing,pal);
+  }else{
   g.beginPath();g.moveTo(-3.3,-0.5);g.bezierCurveTo(-3.6,3.4,-0.8,5.6,2.4,5.2);g.bezierCurveTo(4.6,4.2,4.8,1.6,3.8,0.6);g.quadraticCurveTo(0.6,1.5,-0.5,-0.4);g.quadraticCurveTo(-1.8,-1,-3.3,-0.5);g.closePath();
   fs(g,grad(g,0,-0.5,0,5.4,[pal.beard,pal.beardD]));
   g.strokeStyle=pal.beardD;g.lineWidth=0.35;for(const [x,y] of [[-1.2,2.2],[0.6,3.2],[2.2,2.4]]){g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+0.3,y+0.8,x+0.1,y+1.3);g.stroke()}
-  ell(g,3.5,0,1.2,1);fs(g,'#ee9a7c');
+  }
+  ell(g,3.5,0,pal.plaits?0.9:1.2,pal.plaits?0.8:1);fs(g,'#ee9a7c');
   if(k%220<6){g.beginPath();g.moveTo(0.8,-1.2);g.quadraticCurveTo(1.5,-0.7,2.2,-1.2);g.strokeStyle=OUT;g.lineWidth=0.5;g.stroke()}
   else{ell(g,1.6,-1.2,0.65,0.9);g.fillStyle=OUT;g.fill();ell(g,1.8,-1.55,0.25,0.3);g.fillStyle='#fff';g.fill()}
   // hat crown and folded brim

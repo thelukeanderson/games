@@ -109,7 +109,7 @@ class Renderer:
 
     def dressed(self, name):
         """A sprite's name with Dag's outfit on, if it is one of Dag."""
-        if self.outfit and name.startswith(('hero_small_', 'hero_big_', 'hero_card_')):
+        if self.outfit and name.startswith(('hero_small_', 'hero_big_', 'hero_card_')) or self.outfit == 'dagny' and name.startswith('hero_frost_'):
             return self.outfit + '_' + name
         return name
 
@@ -913,10 +913,7 @@ class Renderer:
     def player(self, surf, w, cam, k, P=None):
         P = P or w.P
         if P is w.guest:
-            # a stand-in until Dagny has pictures of her own: Dag's, in other colours
-            was = self.outfit
-            look = 'selbu' if P.size == 2 and not P.form else 'aurora'      # (black and white: she has snowballs)
-            self.outfit = 'royal' if look == was else look
+            was, self.outfit = self.outfit, 'dagny'         # (her pictures are kept as an outfit is)
             try:
                 self.figure(surf, w, cam, k, P)
             finally:
@@ -934,7 +931,7 @@ class Renderer:
                             alpha=round((0.65 + 0.3 * math.sin(k * 0.4)) * 255))
 
         pose, i, left = hero_pose(w, k, P)
-        base = 'hero_big' if P.form in ('cloak', 'horns') or P is w.guest and P.size else HEROES[P.size]
+        base = 'hero_big' if P.form in ('cloak', 'horns') else HEROES[P.size]
         if P.form == 'mouse':
             self.small(surf, f'{base}_{pose}', i, P.x + P.w / 2 - cam, P.y if w.state == 'dying' else P.y + P.h, left)
             return

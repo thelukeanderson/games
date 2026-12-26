@@ -31,7 +31,9 @@ class JoinScene(Scene):
         self.shade(surf, 205)
         r = self.r
         r.text(surf, 'PLAY TOGETHER', W / 2, 24, UI.GOLD, 'center', 18)
-        r.text(surf, "Dag's sister Dagny comes along. She is the friend's.", W / 2, 50, (255, 255, 255), 'center', 8.5)
+        r.text(surf, "The friend plays Dagny, Dag's sister.", W / 2, 50, (255, 255, 255), 'center', 8.5)
+        for x, name, left in ((34, 'hero_card_stand', False), (W - 34, 'dagny_hero_card_stand', True)):
+            r.sprite(surf, name, self.t // 8, x, 66, left)
         if self.game.frame % 60 < 46:
             r.text(surf, 'FRIEND: PRESS A ON YOUR CONTROLLER', W / 2, 74, UI.ORANGE, 'center', 10)
         r.text(surf, 'OR SPACE, TO SHARE THE KEYBOARD:', W / 2, 92, UI.ORANGE, 'center', 8)

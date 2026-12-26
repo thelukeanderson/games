@@ -187,6 +187,31 @@ class Joining(unittest.TestCase):
             self.assertIsNone(s.world.guest)
             self.assertNotIn('friend', scenes.PauseScene(g, s).what)
 
+    def test_dagny_has_a_picture_for_everything_dag_does(self):
+        sprites = self.g.assets.manifest['sprites']
+        style = self.g.assets.manifest['styles']['norway']['sprites']
+        poses = [n for n in style if n.startswith(('hero_small_', 'hero_big_', 'hero_frost_', 'hero_card_'))]
+        self.assertGreater(len(poses), 20)
+        for n in poses:
+            self.assertIn('dagny_' + n, sprites)
+            self.assertEqual(sprites['dagny_' + n]['frames'], style[n]['frames'], n)
+
+    def test_she_wears_her_own_clothes_whatever_dag_has_on(self):
+        r = self.g.renderer
+        self.g.controls.join(7)
+        self.play.friend_joins()
+        w, drawn = self.play.world, []
+        real = r.dressed
+        r.dressed = lambda name: drawn.append(real(name)) or drawn[-1]
+        self.addCleanup(r.__dict__.pop, 'dressed', None)
+        self.addCleanup(setattr, r, 'outfit', '')
+        r.outfit = 'golden'
+        w.guest.size, w.guest.inv = 2, 0
+        r.player(self.g.screen, w, w.cam, 1, w.guest)
+        self.assertTrue(any(n.startswith('dagny_hero_frost_') for n in drawn), drawn)
+        self.assertFalse(any(n.startswith('golden') for n in drawn), drawn)
+        self.assertEqual(r.outfit, 'golden')
+
     def test_both_draw_in_every_state(self):
         g, play = self.g, self.play
         g.controls.join(7)

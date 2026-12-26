@@ -3,7 +3,8 @@
 ## Two-player co-op: Dag and his sister
 
 **Status:** steps 1 to 4 are built, and it can be played: `game/together.py` and `game/joining.py`,
-`tests/test_two_players.py` and `tests/test_joining.py`. Dagny still looks like Dag in other colours, and a dozen recorded runs (`tests/test_same_play.py`) prove that
+`tests/test_two_players.py` and `tests/test_joining.py`. Dagny has pictures of her own
+(step 5: `drawHero` in `tools/art.js`, with plaits), and a dozen recorded runs (`tests/test_same_play.py`) prove that
 one-player play stays the same.
 
 A friend picks up a second controller and joins as Dag's sister, **Dagny**, on the same screen.
@@ -51,7 +52,7 @@ A friend picks up a second controller and joins as Dag's sister, **Dagny**, on t
 | 2 | `players` list; enemies and hazards (**done**) | Large |
 | 3 | Controllers and joining (**done**) | Small |
 | 4 | Camera, snow globes, dying (**done**) | Medium |
-| 5 | Dagny's art | Medium |
+| 5 | Dagny's art (**done**) | Medium |
 | 6 | Carrying each other, a bonus for the second at the flag | Medium |
 | 7 | Play it with a real friend, and tune | Needs people |
 
