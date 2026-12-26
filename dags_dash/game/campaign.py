@@ -46,15 +46,16 @@ SECRETS = {
     '3-S': Secret('3-1', '3-4'),
     '4-S': Secret('4-1', '4-4'),
 }
-# levels played another way (on skis, in a mine cart, or with something behind you). They hide no mittens
-RUNS = {'2-5': 'THE CAVE-IN', '5-5': 'THE LONG SKI RUN', '5-6': 'THE AVALANCHE', '10-4': 'THE RUNAWAY MINE CART'}
+# levels played another way (on skis, in a mine cart, with something behind you, lost among doors, or in the thick of it). They hide no mittens
+RUNS = {'2-5': 'THE CAVE-IN', '5-5': 'THE LONG SKI RUN', '5-6': 'THE AVALANCHE', '10-4': 'THE RUNAWAY MINE CART',
+        '8-4': 'THE HAUNTED CHURCH', '10-5': "THE TROLLS' ARMOURY"}
 LEVELS = ORDER + SORIA.levels + [lid for w in REALMS for lid in w.levels + [w.boss]] + list(SECRETS) + list(RUNS)     # every level there is
 GIANTS = [w.boss for w in ALL_WORLDS if w.boss]         # every giant, the King among them
 HOUSES = {f'{w.num}-H': w.levels[1] for w in WORLDS}    # each storehouse, and the level it stands by
 VILLAGES = {'1-V': '1-B', '3-V': '3-B', '4-V': '4-B'}   # each village, and the boss it lies beyond
 VILLAGE_NAMES = {'1-V': 'CURLING VILLAGE', '3-V': 'SKI JUMP VILLAGE', '4-V': 'BIATHLON VILLAGE'}
 CABIN = '1-D'                                           # Bestefar's cabin: the mittens, and Dag's wardrobe
-TUNNELS = {'1-2': '3-1', '2-1': '4-1'}                  # where each level's troll tunnel comes out
+TUNNELS = {'1-2': '3-1', '2-1': '4-1', '8-4': '5-1'}                  # where each level's troll tunnel comes out
 GATES = {'6-1': 20, '6-2': 35, '6-3': 50}               # mittens needed to open each gate
 KING = ORDER[-1]
 DANGER = {1: 1, 2: 2, 7: 2, 3: 3, 8: 3, 9: 3, 4: 4, 6: 4, 10: 4, 5: 5}    # how hard each realm is, of 5
@@ -77,6 +78,7 @@ ROADS = """
 3-B 3-V 10-1
 3-3 8-1 8-2 8-3 9-1
 8-1 8-3
+8-2 8-4
 4-1 4-2 4-3 4-4 4-B 5-1
 4-2 4-4
 4-B 4-V
@@ -93,7 +95,7 @@ ROADS = """
 5-1 5-3 5-4
 2-4 2-5
 5-3 5-5 5-6 5-4
-10-2 10-4
+10-2 10-4 10-5
 """
 
 # where each realm lies on the map, in screens across and down, and each stop within it
@@ -111,9 +113,9 @@ SPOTS = {
     '5-1': (44, 140), '5-2': (120, 96), '5-3': (120, 186), '5-4': (200, 140), '5-B': (276, 136), '5-H': (126, 140), '5-5': (176, 210), '5-6': (244, 198),
     '6-1': (56, 176), '6-2': (140, 124), '6-3': (250, 110),
     '7-1': (190, 106), '7-2': (80, 150), '7-3': (240, 190), '7-B': (150, 208),
-    '8-1': (150, 190), '8-2': (70, 122), '8-3': (230, 126), '8-B': (196, 70),
+    '8-1': (150, 190), '8-2': (70, 122), '8-3': (230, 126), '8-B': (196, 70), '8-4': (134, 78),
     '9-1': (80, 170), '9-2': (170, 104), '9-3': (260, 166), '9-B': (180, 200),
-    '10-1': (50, 130), '10-2': (168, 96), '10-3': (240, 180), '10-B': (150, 204), '10-4': (244, 72),
+    '10-1': (50, 130), '10-2': (168, 96), '10-3': (240, 180), '10-B': (150, 204), '10-4': (244, 72), '10-5': (286, 122),
 }
 
 

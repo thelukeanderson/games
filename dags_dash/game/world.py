@@ -14,6 +14,8 @@ from .classics import Classics, FUSE
 from .consts import H, ROWS, SOLID, T, W
 from .goat import Goats, UP as GOAT_UP
 from .creatures import ALL as CREATURES, Creatures, FREE, SHEEP_CYCLE, SHEEP_SPARKS, WALKERS
+from .doors import Doors
+from .trolls import Throwers
 from .surprises import Surprises
 from .moves import Chase, Moves, MOUSE_H, SKI_BASH
 
@@ -131,7 +133,7 @@ class Press(Body):
             w.hurt()
 
 
-class World(Moves, Creatures, Surprises, Classics, Goats):
+class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers):
     def __init__(self, level, run=None, from_checkpoint=False, mittens_known=(), mittens_taken=(), hard=False, easy=False):
         self.L = level
         self.rows = self.harden([list(r) for r in level.rows]) if hard else [list(r) for r in level.rows]
@@ -191,6 +193,9 @@ class World(Moves, Creatures, Surprises, Classics, Goats):
         self.trans = None       # going through a hatch or door: down, dark, light or up
         self.trans_t = 0
         self.hatch_y = 0
+        self.up_was = False     # and Up (a door needs a fresh press as well)
+        self.stepped_out = False    # he came by a door, not a hatch
+        self.door_to = None     # the column of the door he is on his way out of
         self.down_was = False   # Down was held last frame (a ground pound needs a fresh press)
         self.switch_t = 0       # frames left of a troll switch's spell
         self.bolt_x = 0.0       # where lightning is about to strike (while bolt_t is above 0)
@@ -274,7 +279,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats):
                 self.place_ring(x, y)
             elif kind == 'rowan':
                 self.berries.append(Body(x * T + 1, y * T + 1, 14, 14))
-            elif kind in ('shade', 'garm'):
+            elif kind in ('shade', 'garm', 'thrower'):
                 if x > skip_to:
                     self.enemies.append(getattr(self, 'place_' + kind)(x, y))
             elif kind in CREATURES:
@@ -537,7 +542,12 @@ class World(Moves, Creatures, Surprises, Classics, Goats):
             if t >= self.FADE_T and self.warping:
                 self.state, self.result = 'warp', 'warp'
                 return
-            if t >= self.FADE_T:
+            if t >= self.FADE_T and self.door_to is not None:
+                self.out_of_door(P)
+                self.snap_camera()
+                self.trans, self.trans_t = 'light', 0
+                self.stepped_out = True
+            elif t >= self.FADE_T:
                 self.swap_area()
                 if self.area == 'room':
                     col = self.L.start
@@ -560,7 +570,8 @@ class World(Moves, Creatures, Surprises, Classics, Goats):
                 self.trans, self.trans_t = 'light', 0
         elif self.trans == 'light':
             if t >= self.FADE_T:
-                up = self.area == 'main' and not self.sky
+                up = self.area == 'main' and not self.sky and not self.stepped_out
+                self.stepped_out = False
                 self.trans, self.trans_t = ('up' if up else None), 0
                 if up:
                     self.sfx('hatch')
@@ -1006,7 +1017,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats):
         acc = (0.04 if slip else 0.11 if run else 0.08) if p.on else 0.07
         down_pressed = inp.down and not self.down_was
         self.down_was = inp.down
-        if self.try_hatch(p, inp) or self.try_pipe(p, inp):
+        if self.try_hatch(p, inp) or self.try_pipe(p, inp) or self.try_door(p, inp):
             return
         if self.update_climb(p, inp):
             self.player_tail(p)
@@ -1696,6 +1707,8 @@ class World(Moves, Creatures, Surprises, Classics, Goats):
                 continue
             if e.type in WALKERS:
                 self.prepare(e)
+            elif e.type == 'thrower':
+                self.prepare_thrower(e)
             e.vy = min(e.vy + 0.4 * self.L.gravity, 5)
             self.carry_along(e)
             e.x += e.vx
@@ -1925,7 +1938,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats):
         if e.type in CREATURES:
             self.touch_creature(e, inp, stomp)
             return
-        if e.type in ('fish', 'gull'):
+        if e.type in ('fish', 'gull', 'thrower'):
             if stomp:
                 self.bounce(inp, e.x, e.y)
                 self.sfx('stomp')
@@ -2361,13 +2374,17 @@ class World(Moves, Creatures, Surprises, Classics, Goats):
         self.update_camera()
 
     def boss_beaten(self):
+        self.celebrate(200)
+        self.add_score(5000, self.boss.x, self.boss.y)
+
+    def celebrate(self, frames):
+        """The fight is won: a few hops for joy, and then the level is over."""
         self.state = 'won'
         self.pull = 0.0
         self.bolt_t = 0
         self.P.climb = False
-        self.won_t = 200
+        self.won_t = frames
         self.hazards = [h for h in self.hazards if h.kind == 'press' or h.kind == 'icicle' and h.state == 'hang']
-        self.add_score(5000, self.boss.x, self.boss.y)
 
     # ---------- one frame ----------
     def step(self, inp):
@@ -2416,6 +2433,8 @@ class World(Moves, Creatures, Surprises, Classics, Goats):
                 self.update_storm()
                 if self.boss:
                     self.boss.update(self)
+                if self.state == 'play' and self.fight_over():
+                    self.celebrate(150)
             self.update_parts()
             self.update_camera()
         elif self.state == 'dying':

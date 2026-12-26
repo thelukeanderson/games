@@ -1,6 +1,6 @@
 """Check every level file for mistakes.
 
-    python tools/check_levels.py          check all campaign levels
+    python tools/check_levels.py          check all campaign levels and the trolls' fights
     python tools/check_levels.py 2-3      check some
 
 Reports gaps Dag cannot cross, unreachable mittens, enemies over thin air, misplaced
@@ -10,12 +10,12 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from game import campaign, level, levelcheck  # noqa: E402
+from game import campaign, level, levelcheck, trolls  # noqa: E402
 
 
 def main(ids):
     bad = 0
-    for lid in ids or campaign.LEVELS:
+    for lid in ids or campaign.LEVELS + sorted({t.fight for t in trolls.TROLLS.values()}):
         try:
             L = level.load(lid)
         except (OSError, level.LevelError) as e:

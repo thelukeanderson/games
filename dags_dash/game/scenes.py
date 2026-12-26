@@ -9,7 +9,7 @@ import random
 
 import pygame
 
-from . import campaign, lessons, level as level_mod, looks, saves, story
+from . import campaign, lessons, level as level_mod, looks, saves, story, trolls
 from .looks import UI
 from .consts import H, MAX_SCALE, T, W
 from .render import frame_of
@@ -367,7 +367,7 @@ class PlayScene(Scene):
         elif self.L.water is not None and self.L.water <= 3 and self.L.theme != 'deep':
             name = 'underwater'
         else:
-            name = cw.theme if cw else self.L.theme
+            name = cw.theme if cw and self.L.theme != 'church' else self.L.theme     # the church has its own
         return name + '_fast' if w.hurry and w.start_time > 100 else name
 
     def heat(self):
@@ -570,7 +570,56 @@ class PlayScene(Scene):
             surf.blit(band, (0, r.px(92)))
             r.text(surf, self.banner, W / 2 + (1 - k) * 120, 100, UI.GOLD, 'center', 16)
         if self.world.state == 'won' and self.world.won_t < 170:
-            self.r.text(surf, 'BOSS DEFEATED!', W / 2, 96, UI.GOLD, 'center', 18)
+            self.r.text(surf, 'THE ROAD IS CLEAR!' if self.L.fight else 'BOSS DEFEATED!', W / 2, 96, UI.GOLD, 'center', 18)
+
+
+class FightScene(PlayScene):
+    """A wandering troll on the road from one stop to another: a fight on one screen."""
+
+    def __init__(self, game, name, start, onward):
+        self.name, self.start, self.onward = name, start, onward
+        L = level_mod.load(trolls.TROLLS[name].fight)
+        L.id = ''               # not a stop on the map
+        L.theme = campaign.world_of(start).theme
+        if game.slot['easy']:   # one troll fewer, if there are two
+            foes = [e for e in L.ents if e[0] == 'thrower']
+            L.ents = [e for e in L.ents if e not in foes[1:]]
+        super().__init__(game, L)
+        self.banner, self.banner_t = 'A TROLL IN THE ROAD!', 150
+
+    def restart(self):
+        self.gave_up('restart')
+        self.abandon()
+        self.game.replace(FightScene(self.game, self.name, self.start, self.onward))
+
+    def back(self, news, onward=None):
+        self.game.save_slot()
+        self.game.replace(MapScene(self.game, news=news, onward=onward))
+
+    def won(self):
+        """The troll drops what it had. Returns what Dag really got."""
+        self.done()
+        return trolls.beaten(self.game.slot, self.name)
+
+    def cleared(self):
+        self.back('THE TROLL DROPPED ' + StabburScene.NAMES[self.won()] + '!', self.onward)
+
+    def died(self):
+        slot = self.game.slot
+        bored = trolls.lost(slot, self.name)
+        if slot['lives'] <= 0:
+            saves.game_over(slot)
+            self.game.log.note('game_over', level='troll')
+            self.game.save_slot()
+            self.game.replace(GameOverScene(self.game))
+            return
+        self.back('THE TROLL GOT BORED AND WANDERED OFF' if bored else 'THE TROLL STILL STANDS IN THE ROAD')
+
+    def quitting(self):
+        if self.world.state == 'won':
+            self.won()
+        else:
+            self.abandon()
 
 
 class PauseScene(Scene):

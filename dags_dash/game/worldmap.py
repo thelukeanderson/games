@@ -4,7 +4,7 @@ import math
 
 import pygame
 
-from . import campaign, outfits, saves, trials
+from . import campaign, outfits, saves, trials, trolls
 from .consts import H, W
 from .looks import UI
 from .ui import INK, Scene
@@ -131,7 +131,7 @@ def scenery(game):
 class MapScene(Scene):
     """Walk Dag between levels; A starts the one he stands on."""
 
-    def __init__(self, game, just_cleared=None, first_clear=False, found=None):
+    def __init__(self, game, just_cleared=None, first_clear=False, found=None, news=None, onward=None):
         super().__init__(game)
         slot = game.slot
         self.place(slot['at'])
@@ -139,9 +139,10 @@ class MapScene(Scene):
         self.anim = 0.0
         self.popped = []        # levels that have just opened: they pop up on the map
         self.pop_t = 0
-        self.news = None
-        self.news_t = 0
+        self.news, self.news_t = news, 300 if news else 0
         self._icons = {}
+        if onward:              # the troll is out of the way: on he goes
+            self.walk_to(onward)
         if just_cleared and first_clear:
             self.popped = [found] if found else campaign.newly_open(slot, just_cleared)
             if self.popped:
@@ -151,7 +152,8 @@ class MapScene(Scene):
                 names = '  ·  '.join(campaign.title(lid) for lid in self.popped[:3])
                 self.news = ('A NEW ROAD: ' if len(self.popped) == 1 else 'NEW ROADS: ') + names
             # with only one way on, Dag sets off by himself
-            if len(self.popped) == 1 and self.popped[0] in campaign.neighbours(slot, self.at).values():
+            if len(self.popped) == 1 and self.popped[0] in campaign.neighbours(slot, self.at).values() \
+                    and not trolls.in_the_way(slot, self.at, self.popped[0]):
                 self.walk_to(self.popped[0])
 
     def place(self, stop):
@@ -184,6 +186,8 @@ class MapScene(Scene):
         self.target = lid
         self.way = list(ROAD[(self.at, lid)] if (self.at, lid) in ROAD else ROAD[(lid, self.at)][::-1])
         self.face = 1 if campaign.node_pos(lid)[0] > self.x else -1
+        self.foe = trolls.in_the_way(self.game.slot, self.at, lid)
+        self.meet_at = len(self.way) // 2 + 2       # stones still to go when he bumps into it
 
     def update(self):
         super().update()
@@ -220,11 +224,21 @@ class MapScene(Scene):
                 self.y += (ty - self.y) / d * left
             left -= d
         self.anim += 0.25
+        if self.foe and len(self.way) <= self.meet_at:
+            self.fight()
+            return
         if not self.way:
             self.at = self.game.slot['at'] = self.target
             self.target = None
             self.advise()
             self.game.log.note('walk', to=self.at)
+
+    def fight(self):
+        """A troll in the road: Dag has to get past it."""
+        from .scenes import FightScene
+        self.sfx('squawk')
+        self.game.save_slot()
+        self.game.replace(FightScene(self.game, self.foe, self.at, self.target))
 
     def go_in(self):
         """Play, or visit, the stop Dag stands at."""
@@ -265,6 +279,11 @@ class MapScene(Scene):
         self.land(surf, cam, cam_y)
         self.roads(surf, cam, cam_y)
         self.stops(surf, cam, cam_y)
+        for _, link in trolls.shown(self.game.slot):
+            pts = ROAD[link if link in ROAD else link[::-1]]
+            tx, ty = pts[len(pts) // 2]
+            step = math.sin(self.game.frame * 0.03 + tx) * 5
+            r.sprite(surf, 'thrower_walk', int(self.game.frame / 6) % 6, tx + step - cam, ty + 2 - cam_y, math.cos(self.game.frame * 0.03 + tx) < 0)
         x, y = self.x - cam, self.y - cam_y
         moving = self.target is not None
         if not moving:
@@ -418,6 +437,8 @@ class MapScene(Scene):
             return f'THE KING FIGHTS ONLY GIANT-BEATERS: {campaign.BOSSES_NEEDED - beaten} MORE TO BEAT'
         if outfits.news(slot) and campaign.is_open(slot, campaign.CABIN):
             return "A NEW OUTFIT IS WAITING IN BESTEFAR'S CABIN"
+        if any(self.at in link for _, link in trolls.shown(slot)):
+            return 'A TROLL IN THE ROAD: IT WANTS A FIGHT'
         village = next((v for v, b in campaign.VILLAGES.items() if b == self.at and v not in slot['medals'] and campaign.is_open(slot, v)), None)
         if village:
             return 'A VILLAGE NEARBY NEEDS HELP'

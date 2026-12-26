@@ -25,7 +25,7 @@ class Goats:
     def goat_welcome(self):
         """Is this a level he can be ridden into?"""
         L = self.L
-        return not (L.boss or L.skis or L.cart)
+        return not (L.boss or L.fight or L.skis or L.cart)
 
     def bring_goat(self):
         """The start of a level: he comes along if Dag rode him to the end of the last."""

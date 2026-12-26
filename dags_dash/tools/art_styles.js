@@ -168,6 +168,10 @@ THEMES_NORWAY.moon={sky:['#070818','#2a2450'],ground:'#8a88a8',gDark:'#4e4c6c',g
    brick:'#6a62a0',brickLight:'#9c94d4',mortar:'#221c44',pillar:'#a8a4c8',pDark:'#5a5680',pLight:'#eceaff',bark:'stone',stone:'#9a98b8',sDark:'#54527a',sLight:'#dcdaf2',hut:'#a8322a',roof:'#c8c6e4',banner:'#ba0c2f',song:8,label:'MOON MOUNTAIN'};
 THEMES_NORWAY.work={sky:['#1c1210','#5a2c18'],ground:'#5a4438',gDark:'#2c1e18',gLight:'#8e705c',grass:null,
    brick:'#8a4a2a',brickLight:'#c07a4a',mortar:'#2a140a',pillar:'#9a7a44',pDark:'#54401e',pLight:'#dcbc7c',bark:'stone',stone:'#6a625c',sDark:'#34302c',sLight:'#a49a90',hut:'#8a3a2a',roof:'#6a5a4a',banner:'#ba0c2f',song:9,label:'THE TROLL WORKSHOP'};
+// inside the haunted stave church
+THEMES_NORWAY.church={sky:['#0d0a14','#2a1c1e'],ground:'#5c4026',gDark:'#2e1d10',gLight:'#93683c',grass:null,
+   brick:'#6e3a30',brickLight:'#9c6050',mortar:'#22100c',pillar:'#7a522c',pDark:'#3a2412',pLight:'#b88848',bark:'log',stone:'#5a4a44',sDark:'#2a201e',sLight:'#8e7a6e',hut:'#5a3a20',roof:'#2e2420',banner:'#ba0c2f',song:3,label:'THE STAVE CHURCH'};
+THEMES_COLORFUL.church=Object.assign({},THEMES_NORWAY.church,{sky:['#1a0e3a','#4a2460'],ground:'#7a4a7a',gDark:'#3e2246',gLight:'#b480b4',stone:'#6a5a92',sDark:'#342a52',sLight:'#a294cc',brick:'#a04a6a',brickLight:'#d47a98',banner:'#5ef0d0'});
 THEMES_COLORFUL.deep=Object.assign({},THEMES_NORWAY.deep,{sky:['#1466b4','#3ce0d0'],ground:'#4a7ab0',gDark:'#244470',gLight:'#8ab8e4',grass:'#ff8aa8',grassDark:'#b84a72',grassLight:'#ffc4d4',hut:'#f0d0a0',roof:'#ff8a6a',banner:'#ffe05a'});
 THEMES_COLORFUL.storm=Object.assign({},THEMES_NORWAY.storm,{sky:['#3a3a78','#9a9ad0'],ground:'#5a5a88',gDark:'#2e2c50',gLight:'#8e8ec0',grass:'#5ac0a0',grassDark:'#2c7a66',grassLight:'#a0f0d4',hut:'#ffe8c0',roof:'#6a5ac0',banner:'#ffd040'});
 THEMES_COLORFUL.moon=Object.assign({},THEMES_NORWAY.moon,{sky:['#140a3a','#5a2c8a'],ground:'#a88ad0',gDark:'#5c4488',gLight:'#dcc8f8',grass:'#ffe6a0',grassDark:'#c8a04a',grassLight:'#fff8d8',hut:'#f0d0ff',roof:'#8a5ae0',banner:'#5ef0d0'});
@@ -238,6 +242,27 @@ BG_NORWAY.work=BG_COLORFUL.work={
       g.fillStyle='#1c100a';for(let i=0;i<5;i++)g.fillRect(x+106+i*10,H-80,2.4,56)}},
     {span:170,f:0.58,m:2,y0:H-78,y1:H,piece:(g,x,id)=>{g.fillStyle='#180e0a';g.fillRect(x-1,H-14,172,14);gear(g,x+36+h1(id)*20,H-38,20,9,'#22140d');gear(g,x+74+h1(id)*20,H-34,13,8,'#2a1910');
       rrect(g,x+112,H-62,26,30,3);g.fillStyle='#22140d';g.fill();g.fillRect(x+116,H-72,5,12);g.fillStyle='#ff9a40';ell(g,x+125,H-48,4,4);g.fill()}}]};
+
+BG_NORWAY.church=BG_COLORFUL.church={
+  sky(g){for(let x=0;x<W;x+=10){g.fillStyle=h1(x)<0.5?'rgba(120,80,50,.13)':'rgba(0,0,0,.16)';g.fillRect(x,0,9.2,H);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x+9.2,0,0.8,H)}
+    g.fillStyle=rgrad(g,160,60,200,['rgba(120,150,220,.22)','rgba(80,100,180,0)']);g.fillRect(0,0,W,H)},
+  layers:[
+    // tall round-arched windows with the moon behind them, and its light on the boards
+    {span:150,f:0.14,m:2,y0:0,y1:H,piece:(g,x,id)=>{const wx=x+52,wy=46,ww=34,wh=84;
+      g.beginPath();g.moveTo(wx-5,wy+wh+5);g.lineTo(wx-5,wy+16);g.arc(wx+ww/2,wy+16,ww/2+5,Math.PI,0);g.lineTo(wx+ww+5,wy+wh+5);g.closePath();g.fillStyle='#1c120c';g.fill();
+      g.save();g.beginPath();g.moveTo(wx,wy+wh);g.lineTo(wx,wy+16);g.arc(wx+ww/2,wy+16,ww/2,Math.PI,0);g.lineTo(wx+ww,wy+wh);g.closePath();g.clip();
+      g.fillStyle=grad(g,0,wy,0,wy+wh,['#22386a','#4a6aa0','#7a96b8']);g.fillRect(wx,wy-4,ww,wh+8);if(id%2===0){ell(g,wx+21,wy+22,8,8);g.fillStyle='#f4f2dc';g.fill();ell(g,wx+18,wy+20,1.8,1.4);g.fillStyle='rgba(150,150,130,.4)';g.fill()}
+      poly(g,[[wx-2,wy+wh],[wx+8,wy+52],[wx+16,wy+wh]]);g.fillStyle='#16243c';g.fill();poly(g,[[wx+14,wy+wh],[wx+26,wy+44],[wx+38,wy+wh]]);g.fill();g.restore();
+      g.fillStyle='#1c120c';g.fillRect(wx+ww/2-1.2,wy-2,2.4,wh+4);for(const y of [wy+26,wy+54])g.fillRect(wx,y,ww,2);
+      poly(g,[[wx,wy+wh],[wx+ww,wy+wh],[wx+ww+34,H],[wx+14,H]]);g.fillStyle='rgba(130,160,220,.10)';g.fill()}},
+    // carved staves, with arches between them and a dragon's head on each
+    {span:120,f:0.3,m:2,y0:0,y1:H,piece:(g,x,id)=>{g.fillStyle='#1a100a';g.beginPath();g.moveTo(x,0);g.lineTo(x+120,0);g.lineTo(x+120,58);g.quadraticCurveTo(x+116,24,x+60,20);g.quadraticCurveTo(x+4,24,x,58);g.closePath();g.fill();
+      g.fillStyle=grad(g,x-9,0,x+9,0,['#1c110a','#5a3a20','#1c110a']);g.fillRect(x-9,0,18,H);g.strokeStyle='rgba(190,140,80,.35)';g.lineWidth=1;
+      for(let y=70;y<H;y+=20){g.beginPath();g.moveTo(x-6,y);g.bezierCurveTo(x+8,y+5,x-8,y+14,x+6,y+20);g.stroke();g.beginPath();g.moveTo(x+6,y);g.bezierCurveTo(x-8,y+5,x+8,y+14,x-6,y+20);g.stroke()}
+      g.fillStyle='#3e2614';g.fillRect(x-12,56,24,6);const d=id%2?-1:1;g.save();g.translate(x,50);g.scale(d,1);g.beginPath();g.moveTo(-4,6);g.quadraticCurveTo(-2,-12,14,-14);g.lineTo(27,-10);g.lineTo(17,-6);g.lineTo(25,-2);g.quadraticCurveTo(10,-2,8,6);g.closePath();g.fillStyle='#4a2e18';g.fill();ell(g,14,-10,1.4,1.4);g.fillStyle='#e8b850';g.fill();g.restore()}},
+    // pews, and candles burning on their stands
+    {span:180,f:0.55,m:2,y0:H-92,y1:H,piece:(g,x,id)=>{g.fillStyle='#120b08';g.fillRect(x-1,H-20,182,20);for(let i=0;i<3;i++){const px=x+12+i*30;rrect(g,px,H-52,6,36,2);g.fill();g.fillRect(px,H-36,22,4);g.fillRect(px+18,H-36,4,18)}
+      const cx=x+134+h1(id)*20;g.fillRect(cx-1.4,H-66,2.8,50);g.fillRect(cx-13,H-66,26,2.6);for(const d of [-12,0,12]){g.fillStyle='#d8ccb0';g.fillRect(cx+d-1.4,H-75,2.8,9);g.fillStyle=rgrad(g,cx+d,H-79,13,['rgba(255,220,120,.75)','rgba(255,150,50,.2)','rgba(255,150,50,0)']);ell(g,cx+d,H-79,13,13);g.fill();ell(g,cx+d,H-78,1.3,2.8);g.fillStyle='#fff2b0';g.fill();g.fillStyle='#120b08'}}}]};
 
 const THEMES_DARK=Object.fromEntries(Object.entries(THEMES_NORWAY).map(([k,v])=>[k,darkTheme(v)]));
 

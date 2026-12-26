@@ -9,7 +9,7 @@ the Fjord Meadows (the Great Moose), the Troll Caves (the Glimmer Mole), the Mid
 Cliffs (the Sea Eagle), the Northern Lights Forest (the Forest Troll) and Jotunheimen (the
 Mountain King, fought to Grieg's *In the Hall of the Mountain King*). Around them lie the Deep
 Fjord (the Kraken), the Storm Isles (the Draug), Moon Mountain (Hati the Moon Wolf), the Troll
-Workshop (the Iron Troll) and Soria Moria. That's 39 levels with three hidden mittens each, 4 wild runs and 9 giants, a world map and three save slots. A waffle heart makes Dag
+Workshop (the Iron Troll) and Soria Moria. That's 39 levels with three hidden mittens each, 6 side levels without any, and 9 giants, a world map and three save slots. A waffle heart makes Dag
 big; a frost crystal lets him throw snowballs that bounce along the ground. Lemmings and
 snails can be stomped; hedgehogs can't. Salmon leap out of the fjord gaps (stomp them or keep clear).
 
@@ -79,6 +79,16 @@ other way. Between two walls he can climb as high as they go.
 **The runs.** Four levels off the main road, with no mittens to look for. On **skis** (5-5) the slopes do
 the work, Down tucks and Run in the air is a spin, as long as he lands it. An **avalanche** (5-6) and
 a **cave-in** (2-5) come after him, and the **mine cart** (10-4) has no brakes at all.
+
+**The haunted church** (8-4, beyond 8-2). Press Up at a door to go through it. Some doors lead on, some
+lead back, and some are not doors at all: they go up in smoke and let a gjenganger out. One wall hides a
+troll tunnel to Jotunheimen.
+
+**Trolls on the roads.** Stone-throwing trolls wander the map, one in each of four realms, and move each
+time Dag clears a new level. Walk into one and it is a fight on one screen: knock out every thrower and it
+drops something for the lunchbox. Lose three times and it gets bored and leaves. They turn up in some
+late levels too, and in **the trolls' armoury** (10-5, beyond the mine cart) with their powder, drums,
+music blocks and Garm.
 
 **A drum, a ring and a ghost.** Bump, pound or send a shell into a **thunder drum** and every enemy
 standing on the ground on the screen is knocked out, once. Jump through a **rowan ring** and eight

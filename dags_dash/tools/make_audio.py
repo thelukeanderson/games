@@ -191,6 +191,10 @@ SONGS = {
     'work': dict(style='works', step=0.15, chords='Dm Dm Dm A/Dm Gm F/Dm Bb/Gm A', mel=
                  '62 . 62 65 . 62 68 . | 67 65 62 . 60 62 . . | 62 . 62 65 . 62 69 . | 68 67 65 62 61 62 . . |'
                  '74 . 72 . 70 69 67 . | 69 . 67 . 65 64 62 . | 70 70 . 69 69 . 67 67 | 69 . 57 . 69 73 76 .'),
+    # the haunted stave church
+    'church': dict(style='sneak', step=0.25, chords='Dm Dm Gm A Dm Bb Gm/A Dm', mel=
+                   '62 . 69 . 68 - 65 . | 62 . 65 . 61 - - . | 67 . 70 . 69 . 67 65 | 64 . 61 . 57 - - . |'
+                   '74 - 73 . 74 - 69 . | 70 - 69 . 65 - 62 . | 67 65 64 62 61 . 64 . | 62 - - - . . 50 .'),
     # under the fjord
     'underwater': dict(style='deep', step=0.25, chords='Em D C D/G Em D C B/Em', mel=
                        '64 67 71 72 71 67 64 . | 62 66 69 71 69 66 62 . | 60 64 67 69 67 64 60 . | 62 66 69 74 72 71 67 . |'
@@ -385,7 +389,7 @@ def render_song(song, quick=1.0):
 
 
 BOSS_SONGS = ('boss_moose', 'boss_mole', 'boss_eagle', 'boss_troll', 'final', 'boss_kraken', 'boss_draug', 'boss_wolf', 'boss_iron')
-HURRY_SONGS = ('meadow', 'cave', 'dusk', 'night', 'snow', 'gold', 'deep', 'storm', 'moon', 'work', 'underwater') + BOSS_SONGS
+HURRY_SONGS = ('meadow', 'cave', 'dusk', 'night', 'snow', 'gold', 'deep', 'storm', 'moon', 'work', 'church', 'underwater') + BOSS_SONGS
 
 
 BEAT_SONGS = BOSS_SONGS + ('ski', 'cart', 'chase')

@@ -182,6 +182,14 @@ def goat(t):
                 [(beast, 0, x if on else 32, up)])
 
 
+def doors(t):
+    t %= 170
+    x = 8 + 16 * ease(t, 0, 40) if t < 74 else 54 + 12 * ease(t, 96, 140)
+    hero = walk(x) if t < 40 or 96 < t < 140 else ('hero_small_stand', 0, x, 0, False)
+    return Shot(hero, {'UP'} if 46 < t < 66 else {'RIGHT'} if t < 40 or t > 96 else set(),
+                [(name, 0, x, h) for x in (24, 54) for name, h in (('#D', 0), ('#Dt', 16))])
+
+
 def cart(t):
     t %= 140
     x = 4 + 64 * ease(t, 0, 130)
@@ -202,6 +210,7 @@ LESSONS = {
     'skis': Lesson('ON SKIS', 'Let the hill do the work! Hold [DOWN] to tuck. In the air, [B] is a spin: be round before you land.', skis),
     'cart': Lesson('THE MINE CART', 'It has no brakes. Jump with [A]. Lean back with [LEFT], forward with [RIGHT].', cart),
     'goat': Lesson('BUKKEN THE GOAT', 'Jump on his back! [B] bites, and [A] in the air hops again. [DOWN] with [A] hops off.', goat),
+    'doors': Lesson('MIND THE DOORS', 'Press [UP] at a door to go in. Not every door leads where you want, or anywhere at all!', doors),
     # the first time it happens
     'cloak': Lesson('THE EAGLE CLOAK', 'Hold [A] as you fall, and glide. Warm winds will lift you!', glide),
     'horns': Lesson("THE RAM'S HORNS", 'Press [B] and put your head down! Cracked rock is no match for you.', ram),

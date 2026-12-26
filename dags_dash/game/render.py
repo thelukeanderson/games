@@ -739,6 +739,10 @@ class Renderer:
             if e.type == 'garm':
                 self.garm(surf, w, e, x, y, cam, k, flip)
                 continue
+            if e.type == 'thrower':
+                up = w.lifting(e)
+                self.sprite(surf, 'thrower_throw' if up else 'thrower_walk', 0 if up else frame_of(k * 0.2, 6), x, y, e.left, flip)
+                continue
             if e.type == 'keg':
                 lit = e.state != 'walk' and e.fuse
                 fast = 3 if lit and e.fuse < 70 else 8
@@ -820,6 +824,8 @@ class Renderer:
                 self.sprite(surf, 'press', 0, x + jig, h.y + h.h)
             elif kind == 'shard':
                 self.sprite(surf, 'shard', h.t // 3, x, h.y + h.h / 2)
+            elif kind == 'stone':
+                self.sprite(surf, 'stone', frame_of(h.t * 0.25, 6), x, h.y + h.h, h.vx < 0)
             elif kind == 'log':
                 self.sprite(surf, 'log', frame_of(-h.x / 6, 8), x, h.y + h.h)
             elif kind == 'gear':

@@ -2185,6 +2185,14 @@
    "h": 114,
    "w": 120
   },
+  "stone": {
+   "ax": 30,
+   "ay": 54,
+   "file": "sprites/stone.png",
+   "frames": 6,
+   "h": 60,
+   "w": 60
+  },
   "stone_blue": {
    "ax": 48,
    "ay": 48,
@@ -2223,6 +2231,22 @@
    "file": "sprites/tentacle.png",
    "frames": 8,
    "h": 528,
+   "w": 144
+  },
+  "thrower_throw": {
+   "ax": 72,
+   "ay": 180,
+   "file": "sprites/thrower_throw.png",
+   "frames": 1,
+   "h": 192,
+   "w": 144
+  },
+  "thrower_walk": {
+   "ax": 72,
+   "ay": 168,
+   "file": "sprites/thrower_walk.png",
+   "frames": 6,
+   "h": 180,
    "w": 144
   },
   "troll_dazed": {
@@ -2428,6 +2452,30 @@
      ],
      "liveFirst": null,
      "sky": "colorful/bg/cave_sky.png"
+    },
+    "church": {
+     "layers": [
+      {
+       "f": 0.14,
+       "file": "colorful/bg/church_layer0.png",
+       "period": 300,
+       "y0": 0
+      },
+      {
+       "f": 0.3,
+       "file": "colorful/bg/church_layer1.png",
+       "period": 240,
+       "y0": 0
+      },
+      {
+       "f": 0.55,
+       "file": "colorful/bg/church_layer2.png",
+       "period": 360,
+       "y0": 148
+      }
+     ],
+     "liveFirst": null,
+     "sky": "colorful/bg/church_sky.png"
     },
     "deep": {
      "layers": [
@@ -2651,6 +2699,14 @@
      "ax": 24,
      "ay": 24,
      "file": "colorful/sprites/debris_cave.png",
+     "frames": 1,
+     "h": 48,
+     "w": 48
+    },
+    "debris_church": {
+     "ax": 24,
+     "ay": 24,
+     "file": "colorful/sprites/debris_church.png",
      "frames": 1,
      "h": 48,
      "w": 48
@@ -2943,6 +2999,14 @@
      "h": 444,
      "w": 480
     },
+    "hut_church": {
+     "ax": 48,
+     "ay": 438,
+     "file": "colorful/sprites/hut_church.png",
+     "frames": 1,
+     "h": 444,
+     "w": 480
+    },
     "hut_deep": {
      "ax": 48,
      "ay": 438,
@@ -3019,6 +3083,14 @@
      "ax": 138,
      "ay": 24,
      "file": "colorful/sprites/pennant_cave.png",
+     "frames": 8,
+     "h": 132,
+     "w": 144
+    },
+    "pennant_church": {
+     "ax": 138,
+     "ay": 24,
+     "file": "colorful/sprites/pennant_church.png",
      "frames": 8,
      "h": 132,
      "w": 144
@@ -3103,6 +3175,14 @@
      "h": 60,
      "w": 300
     },
+    "platform_church": {
+     "ax": 6,
+     "ay": 6,
+     "file": "colorful/sprites/platform_church.png",
+     "frames": 1,
+     "h": 60,
+     "w": 300
+    },
     "platform_deep": {
      "ax": 6,
      "ay": 6,
@@ -3179,6 +3259,14 @@
      "ax": 156,
      "ay": 18,
      "file": "colorful/sprites/vimpel_cave.png",
+     "frames": 8,
+     "h": 78,
+     "w": 162
+    },
+    "vimpel_church": {
+     "ax": 156,
+     "ay": 18,
+     "file": "colorful/sprites/vimpel_church.png",
      "frames": 8,
      "h": 78,
      "w": 162
@@ -3280,6 +3368,31 @@
      ],
      "song": 1,
      "stone": "#58608e"
+    },
+    "church": {
+     "banner": "#5ef0d0",
+     "bark": "log",
+     "brick": "#a04a6a",
+     "brickLight": "#d47a98",
+     "gDark": "#3e2246",
+     "gLight": "#b480b4",
+     "grass": null,
+     "ground": "#7a4a7a",
+     "hut": "#5a3a20",
+     "label": "THE STAVE CHURCH",
+     "mortar": "#22100c",
+     "pDark": "#3a2412",
+     "pLight": "#b88848",
+     "pillar": "#7a522c",
+     "roof": "#2e2420",
+     "sDark": "#342a52",
+     "sLight": "#a294cc",
+     "sky": [
+      "#1a0e3a",
+      "#4a2460"
+     ],
+     "song": 3,
+     "stone": "#6a5a92"
     },
     "deep": {
      "banner": "#ffe05a",
@@ -3568,6 +3681,56 @@
      ],
      "}": [
       "colorful/tiles/cave_pl_r.png"
+     ]
+    },
+    "church": {
+     "B": [
+      "colorful/tiles/church_B.png"
+     ],
+     "D": [
+      "colorful/tiles/church_D.png"
+     ],
+     "Dt": [
+      "colorful/tiles/church_Dt.png"
+     ],
+     "G": [
+      "colorful/tiles/church_G0.png",
+      "colorful/tiles/church_G1.png",
+      "colorful/tiles/church_G2.png"
+     ],
+     "Gtop": [
+      "colorful/tiles/church_Gtop0.png",
+      "colorful/tiles/church_Gtop1.png",
+      "colorful/tiles/church_Gtop2.png"
+     ],
+     "I": [
+      "colorful/tiles/church_I.png"
+     ],
+     "K": [
+      "colorful/tiles/church_K.png"
+     ],
+     "Q": [
+      "colorful/tiles/church_Q0.png",
+      "colorful/tiles/church_Q1.png",
+      "colorful/tiles/church_Q2.png"
+     ],
+     "S": [
+      "colorful/tiles/church_S.png"
+     ],
+     "U": [
+      "colorful/tiles/church_U.png"
+     ],
+     "[": [
+      "colorful/tiles/church_pl_tl.png"
+     ],
+     "]": [
+      "colorful/tiles/church_pl_tr.png"
+     ],
+     "{": [
+      "colorful/tiles/church_pl_l.png"
+     ],
+     "}": [
+      "colorful/tiles/church_pl_r.png"
      ]
     },
     "deep": {
@@ -4048,6 +4211,30 @@
      "liveFirst": null,
      "sky": "dark/bg/cave_sky.png"
     },
+    "church": {
+     "layers": [
+      {
+       "f": 0.14,
+       "file": "dark/bg/church_layer0.png",
+       "period": 300,
+       "y0": 0
+      },
+      {
+       "f": 0.3,
+       "file": "dark/bg/church_layer1.png",
+       "period": 240,
+       "y0": 0
+      },
+      {
+       "f": 0.55,
+       "file": "dark/bg/church_layer2.png",
+       "period": 360,
+       "y0": 148
+      }
+     ],
+     "liveFirst": null,
+     "sky": "dark/bg/church_sky.png"
+    },
     "deep": {
      "layers": [
       {
@@ -4270,6 +4457,14 @@
      "ax": 24,
      "ay": 24,
      "file": "dark/sprites/debris_cave.png",
+     "frames": 1,
+     "h": 48,
+     "w": 48
+    },
+    "debris_church": {
+     "ax": 24,
+     "ay": 24,
+     "file": "dark/sprites/debris_church.png",
      "frames": 1,
      "h": 48,
      "w": 48
@@ -4562,6 +4757,14 @@
      "h": 444,
      "w": 480
     },
+    "hut_church": {
+     "ax": 48,
+     "ay": 438,
+     "file": "dark/sprites/hut_church.png",
+     "frames": 1,
+     "h": 444,
+     "w": 480
+    },
     "hut_deep": {
      "ax": 48,
      "ay": 438,
@@ -4638,6 +4841,14 @@
      "ax": 138,
      "ay": 24,
      "file": "dark/sprites/pennant_cave.png",
+     "frames": 8,
+     "h": 132,
+     "w": 144
+    },
+    "pennant_church": {
+     "ax": 138,
+     "ay": 24,
+     "file": "dark/sprites/pennant_church.png",
      "frames": 8,
      "h": 132,
      "w": 144
@@ -4722,6 +4933,14 @@
      "h": 60,
      "w": 300
     },
+    "platform_church": {
+     "ax": 6,
+     "ay": 6,
+     "file": "dark/sprites/platform_church.png",
+     "frames": 1,
+     "h": 60,
+     "w": 300
+    },
     "platform_deep": {
      "ax": 6,
      "ay": 6,
@@ -4798,6 +5017,14 @@
      "ax": 156,
      "ay": 18,
      "file": "dark/sprites/vimpel_cave.png",
+     "frames": 8,
+     "h": 78,
+     "w": 162
+    },
+    "vimpel_church": {
+     "ax": 156,
+     "ay": 18,
+     "file": "dark/sprites/vimpel_church.png",
      "frames": 8,
      "h": 78,
      "w": 162
@@ -4900,6 +5127,31 @@
      ],
      "song": 1,
      "stone": "#353a4b"
+    },
+    "church": {
+     "banner": "#ba0c2f",
+     "bark": "log",
+     "brick": "#402425",
+     "brickLight": "#593937",
+     "gDark": "#1c1414",
+     "gLight": "#543e2c",
+     "grass": null,
+     "ground": "#362820",
+     "hut": "#35241c",
+     "label": "THE STAVE CHURCH",
+     "mortar": "#160d11",
+     "pDark": "#231815",
+     "pLight": "#684f32",
+     "pillar": "#463223",
+     "roof": "#1c181c",
+     "sDark": "#1a161b",
+     "sLight": "#514847",
+     "sky": [
+      "#02040a",
+      "#0c1426"
+     ],
+     "song": 3,
+     "stone": "#352d30"
     },
     "deep": {
      "banner": "#ba0c2f",
@@ -5193,6 +5445,56 @@
      ],
      "}": [
       "dark/tiles/cave_pl_r.png"
+     ]
+    },
+    "church": {
+     "B": [
+      "dark/tiles/church_B.png"
+     ],
+     "D": [
+      "dark/tiles/church_D.png"
+     ],
+     "Dt": [
+      "dark/tiles/church_Dt.png"
+     ],
+     "G": [
+      "dark/tiles/church_G0.png",
+      "dark/tiles/church_G1.png",
+      "dark/tiles/church_G2.png"
+     ],
+     "Gtop": [
+      "dark/tiles/church_Gtop0.png",
+      "dark/tiles/church_Gtop1.png",
+      "dark/tiles/church_Gtop2.png"
+     ],
+     "I": [
+      "dark/tiles/church_I.png"
+     ],
+     "K": [
+      "dark/tiles/church_K.png"
+     ],
+     "Q": [
+      "dark/tiles/church_Q0.png",
+      "dark/tiles/church_Q1.png",
+      "dark/tiles/church_Q2.png"
+     ],
+     "S": [
+      "dark/tiles/church_S.png"
+     ],
+     "U": [
+      "dark/tiles/church_U.png"
+     ],
+     "[": [
+      "dark/tiles/church_pl_tl.png"
+     ],
+     "]": [
+      "dark/tiles/church_pl_tr.png"
+     ],
+     "{": [
+      "dark/tiles/church_pl_l.png"
+     ],
+     "}": [
+      "dark/tiles/church_pl_r.png"
      ]
     },
     "deep": {
@@ -5673,6 +5975,30 @@
      "liveFirst": null,
      "sky": "norway/bg/cave_sky.png"
     },
+    "church": {
+     "layers": [
+      {
+       "f": 0.14,
+       "file": "norway/bg/church_layer0.png",
+       "period": 300,
+       "y0": 0
+      },
+      {
+       "f": 0.3,
+       "file": "norway/bg/church_layer1.png",
+       "period": 240,
+       "y0": 0
+      },
+      {
+       "f": 0.55,
+       "file": "norway/bg/church_layer2.png",
+       "period": 360,
+       "y0": 148
+      }
+     ],
+     "liveFirst": null,
+     "sky": "norway/bg/church_sky.png"
+    },
     "deep": {
      "layers": [
       {
@@ -5895,6 +6221,14 @@
      "ax": 24,
      "ay": 24,
      "file": "norway/sprites/debris_cave.png",
+     "frames": 1,
+     "h": 48,
+     "w": 48
+    },
+    "debris_church": {
+     "ax": 24,
+     "ay": 24,
+     "file": "norway/sprites/debris_church.png",
      "frames": 1,
      "h": 48,
      "w": 48
@@ -6187,6 +6521,14 @@
      "h": 444,
      "w": 480
     },
+    "hut_church": {
+     "ax": 48,
+     "ay": 438,
+     "file": "norway/sprites/hut_church.png",
+     "frames": 1,
+     "h": 444,
+     "w": 480
+    },
     "hut_deep": {
      "ax": 48,
      "ay": 438,
@@ -6263,6 +6605,14 @@
      "ax": 138,
      "ay": 24,
      "file": "norway/sprites/pennant_cave.png",
+     "frames": 8,
+     "h": 132,
+     "w": 144
+    },
+    "pennant_church": {
+     "ax": 138,
+     "ay": 24,
+     "file": "norway/sprites/pennant_church.png",
      "frames": 8,
      "h": 132,
      "w": 144
@@ -6347,6 +6697,14 @@
      "h": 60,
      "w": 300
     },
+    "platform_church": {
+     "ax": 6,
+     "ay": 6,
+     "file": "norway/sprites/platform_church.png",
+     "frames": 1,
+     "h": 60,
+     "w": 300
+    },
     "platform_deep": {
      "ax": 6,
      "ay": 6,
@@ -6423,6 +6781,14 @@
      "ax": 156,
      "ay": 18,
      "file": "norway/sprites/vimpel_cave.png",
+     "frames": 8,
+     "h": 78,
+     "w": 162
+    },
+    "vimpel_church": {
+     "ax": 156,
+     "ay": 18,
+     "file": "norway/sprites/vimpel_church.png",
      "frames": 8,
      "h": 78,
      "w": 162
@@ -6525,6 +6891,31 @@
      ],
      "song": 1,
      "stone": "#5a6274"
+    },
+    "church": {
+     "banner": "#ba0c2f",
+     "bark": "log",
+     "brick": "#6e3a30",
+     "brickLight": "#9c6050",
+     "gDark": "#2e1d10",
+     "gLight": "#93683c",
+     "grass": null,
+     "ground": "#5c4026",
+     "hut": "#5a3a20",
+     "label": "THE STAVE CHURCH",
+     "mortar": "#22100c",
+     "pDark": "#3a2412",
+     "pLight": "#b88848",
+     "pillar": "#7a522c",
+     "roof": "#2e2420",
+     "sDark": "#2a201e",
+     "sLight": "#8e7a6e",
+     "sky": [
+      "#0d0a14",
+      "#2a1c1e"
+     ],
+     "song": 3,
+     "stone": "#5a4a44"
     },
     "deep": {
      "banner": "#ba0c2f",
@@ -6818,6 +7209,56 @@
      ],
      "}": [
       "norway/tiles/cave_pl_r.png"
+     ]
+    },
+    "church": {
+     "B": [
+      "norway/tiles/church_B.png"
+     ],
+     "D": [
+      "norway/tiles/church_D.png"
+     ],
+     "Dt": [
+      "norway/tiles/church_Dt.png"
+     ],
+     "G": [
+      "norway/tiles/church_G0.png",
+      "norway/tiles/church_G1.png",
+      "norway/tiles/church_G2.png"
+     ],
+     "Gtop": [
+      "norway/tiles/church_Gtop0.png",
+      "norway/tiles/church_Gtop1.png",
+      "norway/tiles/church_Gtop2.png"
+     ],
+     "I": [
+      "norway/tiles/church_I.png"
+     ],
+     "K": [
+      "norway/tiles/church_K.png"
+     ],
+     "Q": [
+      "norway/tiles/church_Q0.png",
+      "norway/tiles/church_Q1.png",
+      "norway/tiles/church_Q2.png"
+     ],
+     "S": [
+      "norway/tiles/church_S.png"
+     ],
+     "U": [
+      "norway/tiles/church_U.png"
+     ],
+     "[": [
+      "norway/tiles/church_pl_tl.png"
+     ],
+     "]": [
+      "norway/tiles/church_pl_tr.png"
+     ],
+     "{": [
+      "norway/tiles/church_pl_l.png"
+     ],
+     "}": [
+      "norway/tiles/church_pl_r.png"
      ]
     },
     "deep": {

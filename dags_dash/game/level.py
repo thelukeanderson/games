@@ -10,7 +10,7 @@ per tile, read left to right. Tiles:
     L  extra-life box (looks like a power-up box; holds Dag's bobble hat)
     H  hidden extra-life box: invisible and see-through until Dag jumps into it from below
     K  a cellar hatch in the ground: press Down on it to climb into the level's bonus room
-    D  the bonus room's door out (two tiles tall): walk into it
+    D  the bonus room's door out (two tiles tall): walk into it. On the main map, a door to press Up at
     O  a tørrfisk cannon: fires dried cod at Dag
     V  a vine box (looks like a gem box): bumped from below, a rowan vine grows to the sky
     A  cloud (solid), for sky gardens
@@ -57,6 +57,9 @@ in by, and a `D` door in the room. Optional: room_start (the column Dag drops in
 default 2), room_theme (the look of its walls, default cave) and room_water (as water, for
 a flooded room) and room_shore (as shore). Boss levels have no rooms.
 
+Doors on the main map: `door = <column> <column>` says where the door in the first column leads, one line
+for each way, and every door that is led to must lead somewhere too. A door with no line is a false one.
+
 Water: `water = <row>` floods every row from that one down (0 is a level entirely under
 water), and `shore = <column>` is where the water ends, so a level can finish on dry land.
     m  jellyfish: bobs up and down in the water; it can't be stomped
@@ -73,6 +76,7 @@ water), and `shore = <column>` is where the water ends, so a level can finish on
     i  a gjenganger: a ghost that follows Dag through walls, but only while his back is turned
     $  a music block: bounces whoever lands on it (hold jump to go higher), a note at a time
     z  Garm, a hound on a chain five tiles long: a ground pound on his post sets him free
+    +  a stone-thrower: a troll that strolls by its post and lobs stones at Dag
     &  a powder keg: a stomp lights it, and it blows open bricks and cracked rock
     n  Bukken the goat, to ride (not to a giant's, on skis or in the cart)
     b  balance lift: two b's on a row, 3 to 12 columns apart, hang on one rope
@@ -87,6 +91,7 @@ The outer realms bend the rules, each with a setting of its own:
     gravity = <share>  how hard things fall: 1 as usual, 0.5 for great floating leaps
 
 Levels that are played another way:
+    fight = yes        one screen and no flag: over when no stone-thrower is left (the map's trolls, see trolls.py)
     skis = yes         Dag is on skis: slopes speed him up, Down tucks, Run in the air spins
     cart = yes         Dag rides a mine cart that never stops; he can only jump
     chase = <what>     an avalanche or a cavein follows him at chase_speed until near the flag
@@ -123,11 +128,11 @@ ENTITIES = {'l': 'lemming', 's': 'snail', 'h': 'hedgehog', '*': 'mitten', '=': '
             'w': 'winglemming', 'g': 'gull', 'r': 'wisps', 'R': 'wisps_ccw', '_': 'platform_fall',
             'b': 'platform_pair', 't': 'switch', 'p': 'press',
             'e': 'eel', 'c': 'crab', 'd': 'petrel', 'u': 'sheep', 'x': 'hare', 'o': 'calf', 'k': 'clock', 'q': 'kettle',
-            '(': 'ring', 'a': 'rowan', 'i': 'shade', 'z': 'garm', '&': 'keg', 'n': 'goat'}
+            '(': 'ring', 'a': 'rowan', 'i': 'shade', 'z': 'garm', '&': 'keg', 'n': 'goat', '+': 'thrower'}
 LEAVES = {'r': 'S', 'R': 'S'}       # entities that leave a tile behind them (the wisps' stone)
 TILES = set('GBPMUSI?CLNHKD[]{}OVAZEJ<>QT123^/\\~%WF!$ ')
 PAIR_GAP = (3, 12)  # how far apart the two planks of a balance lift may be, in columns
-THEMES = ('meadow', 'cave', 'dusk', 'night', 'snow', 'gold', 'deep', 'storm', 'moon', 'work')
+THEMES = ('meadow', 'cave', 'dusk', 'night', 'snow', 'gold', 'deep', 'storm', 'moon', 'work', 'church')
 INT_KEYS = ('time', 'start', 'checkpoint', 'flag', 'hut', 'arena', 'exit', 'room_start', 'water', 'shore',
             'room_water', 'room_shore', 'sky_start', 'sky_exit', 'secret_flag', 'secret_hut', 'floors')
 FLOAT_KEYS = {'scroll': (0.3, 2), 'wind': (-2, 2), 'current': (-0.9, 0.9), 'tide': (0, 8), 'gravity': (0.35, 1), 'chase_speed': (0.5, 4.5)}     # and how far each may go
@@ -157,10 +162,12 @@ class Level:
         self.gravity = 1.0  # how hard things fall
         self.storm = False  # lightning
         self.skis = False   # Dag is on skis all the way
+        self.fight = False  # over when the last stone-thrower is knocked out
         self.cart = False   # Dag rides a mine cart all the way
         self.chase = None   # what comes after him: see moves.Chase
         self.chase_speed = 2.0
         self.surprise = None    # (column, name): see surprises.py
+        self.doors = {}     # column -> the column its door leads to (main map only)
         self.lessons = []   # (column, name): where Bestefar stands, and what he teaches
         self.floors = 1     # a tower's floors, each a screen tall
         self.storeys = []   # a tower's floors as Levels of their own, the bottom one first
@@ -223,13 +230,18 @@ def parse(text, level_id=''):
             if not col.isdigit() or name.strip() not in lessons.LESSONS:
                 raise LevelError(f'{level_id}: lesson should be a column and one of {", ".join(lessons.LESSONS)}, not {v!r}')
             L.lessons.append((int(col), name.strip()))
+        elif k == 'door':
+            a, _, b = v.partition(' ')
+            if not (a.isdigit() and b.strip().isdigit()) or int(a) in L.doors:
+                raise LevelError(f'{level_id}: door should be a column and the column it leads to, once for each door, not {v!r}')
+            L.doors[int(a)] = int(b)
         elif k == 'surprise':
             from .surprises import SURPRISES
             col, _, name = v.partition(' ')
             if not col.isdigit() or name.strip() not in SURPRISES:
                 raise LevelError(f'{level_id}: surprise should be a column and the name of one, not {v!r}')
             L.surprise = (int(col), name.strip())
-        elif k in ('dark', 'storm', 'skis', 'cart', 'backwards'):
+        elif k in ('dark', 'storm', 'skis', 'cart', 'backwards', 'fight'):
             setattr(L, k, v.lower() in ('yes', 'true', '1'))
         elif k == 'flood':
             col, _, row = v.partition(' ')
@@ -276,9 +288,14 @@ def parse(text, level_id=''):
     read_grid(L, lines[m + 1:second], level_id, 'map', ROWS * L.floors)
     if L.floors > 1:
         stack(L, level_id, r if r is not None else s)
+    for a, b in L.doors.items():
+        if L.floors > 1 or any(not 0 < x < L.len or not any(row[x] == 'D' for row in L.rows) for x in (a, b)) or b not in L.doors:
+            raise LevelError(f'{level_id}: door {a} {b} needs a D door at each end, the far one leading somewhere too')
     if any(not 0 < x < L.len for x, _ in L.lessons):
         raise LevelError(f'{level_id}: a lesson is outside the map')
-    if not L.boss and not 0 < L.flag < L.len:
+    if L.fight and not any(kind == 'thrower' for kind, _, _ in L.ents):
+        raise LevelError(f'{level_id}: a fight needs a stone-thrower (+)')
+    if not L.boss and not L.fight and not 0 < L.flag < L.len:
         raise LevelError(f'{level_id}: the flag column is outside the map')
     if r is not None:
         read_room(L, lines[r + 1:], level_id)

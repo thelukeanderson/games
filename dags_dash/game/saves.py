@@ -2,8 +2,7 @@
 scores, and the lives, gems, score and power-up Dag carries into the next level."""
 import os
 
-from . import campaign, lessons, outfits, paths, puzzles, storage, trials
-from .world import RANK
+from . import campaign, lessons, outfits, paths, puzzles, storage, trials, trolls
 from .world import RANK
 
 SLOTS = 3
@@ -38,6 +37,7 @@ def new_slot(easy=False):
             'form': '',             # the power-up Dag has on (see moves.FORMS)
             'reserve': 0,           # the lunchbox: a place in world.RESERVE
             'goat': False,          # Bukken the goat is with him (goat.py)
+            'trolls': [],           # trolls gone from the map's roads this round (trolls.py)
             'houses': [],           # storehouses already visited this round
             'times': {},            # level -> best time trial, in frames
             'easy': easy,           # the relaxed way: more lives, no clock, gentler giants, levels can be skipped
@@ -95,6 +95,8 @@ def tidy(raw):
     s['goat'] = raw.get('goat') is True
     if isinstance(raw.get('houses'), list):
         s['houses'] = [h for h in campaign.HOUSES if h in raw['houses']]
+    if isinstance(raw.get('trolls'), list):
+        s['trolls'] = [n for n in trolls.TROLLS if n in raw['trolls']]
     if isinstance(raw.get('medals'), dict):
         s['medals'] = {v: int(m) for v, m in raw['medals'].items() if v in campaign.VILLAGES and m in (1, 2, 3)}
     if isinstance(raw.get('puzzles'), dict):
@@ -109,7 +111,7 @@ def tidy(raw):
     s['blessed'] = raw.get('blessed') is True
     s['easy'] = raw.get('easy') is True
     if isinstance(raw.get('falls'), dict):
-        s['falls'] = {k: min(v, 9999) for k, v in raw['falls'].items() if k in known and type(v) is int and v > 0}
+        s['falls'] = {k: min(v, 9999) for k, v in raw['falls'].items() if (k in known or k in trolls.TROLLS) and type(v) is int and v > 0}
     for k, among in (('skipped', s['cleared']), ('told', campaign.GIANTS)):
         if isinstance(raw.get(k), list):
             s[k] = [lid for lid in among if lid in raw[k]]
@@ -310,6 +312,7 @@ def start_round_two(slot):
     slot['opened'] = []
     slot['tunnels'] = []
     slot['houses'] = []
+    slot['trolls'] = []
     slot['skipped'] = []
     slot['falls'] = {}
     slot['journey'] = []

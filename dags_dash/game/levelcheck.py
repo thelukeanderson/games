@@ -9,12 +9,14 @@ standing room where it hangs and a little below; a balance lift anywhere along i
 a vine (from a V box) anywhere up its column, climbing up and down it.
 Where things fall more slowly (a level's gravity), jumps reach higher and further to match.
 Slopes are somewhere to stand. Wall jumps, gliding and charging are never needed, so they don't count.
+A door on the main map is joined to the one it leads to.
 A troll switch Dag can reach adds everything he can get to while its spell lasts.
 Ceilings are ignored, except that nothing gets past a column that is solid from top to bottom (a brick or a snowdrift in it will do: shells break bricks, and Dag digs through drifts). So it catches impossible gaps and walls, not every awkward ceiling.
 """
 import copy
 from collections import deque
 
+from . import campaign
 from .consts import ROWS, SOLID
 
 
@@ -109,6 +111,8 @@ def spread(L, first):
     walls = [x for x in range(L.len) if all(L.rows[y][x] in SOLID and L.rows[y][x] not in 'B%' for y in range(ROWS - 1))]
     seen = {first}
     q = deque([first])
+    sill = lambda c: max(y for y in range(ROWS) if L.rows[y][c] == 'D')
+    doors = {(a, sill(a)): (b, sill(b)) for a, b in L.doors.items()}
     while q:
         x, y = q.popleft()
         for y2 in range(0, ROWS - 1):
@@ -125,6 +129,9 @@ def spread(L, first):
                 if (x2, y2) not in seen and stand(x2, y2):
                     seen.add((x2, y2))
                     q.append((x2, y2))
+        if (x, y) in doors and doors[x, y] not in seen:
+            seen.add(doors[x, y])
+            q.append(doors[x, y])
         if (x, y) in vines:
             # climbing: up and down the vine
             for y2 in (y - 1, y + 1):
@@ -200,7 +207,9 @@ def problems(L):
     sol = lambda x, y: 0 <= y < ROWS and (x < 0 or x >= L.len or rows[y][x] in SOLID)
     if not (sol(L.start, ROWS - 2) and not sol(L.start, ROWS - 3)):
         out.append('the start is not on open ground')
-    if L.boss:
+    if L.fight:
+        out += [f'the arena floor has a hole at column {x}' for x in range(L.len) if not sol(x, 13)]
+    elif L.boss:
         if L.arena + 20 != L.len:
             out.append('a boss arena should be the last 20 columns (arena = length - 20)')
         if not any(k == 'boss' for k, _, _ in L.ents):
@@ -227,13 +236,17 @@ def problems(L):
         n = sum(1 for k, _, _ in L.ents if k == 'mitten')
         if L.room:
             n += sum(1 for k, _, _ in L.room.ents if k == 'mitten')
-        want = 0 if L.skis or L.cart or L.chase else 3
+        want = 0 if L.skis or L.cart or L.chase or L.id in campaign.RUNS else 3
         if n != want:
             out.append(f'there are {n} mittens, not {want}')
+    for y, row in enumerate(rows):
+        for x, c in enumerate(row):
+            if c == 'D' and not (sol(x, y + 1) or rows[y + 1][x] == 'D'):
+                out.append(f'the door at column {x}, row {y} hangs over nothing')
     for x, name in L.lessons:
         out += lesson_problems(L, x, name, sol)
     for k, x, y in L.ents:
-        if k in ('lemming', 'snail', 'hedgehog', 'spring', 'fox', 'winglemming', 'switch', 'eel', 'crab', 'sheep', 'hare', 'clock', 'kettle', 'garm', 'keg', 'goat') and not sol(x, y + 1):
+        if k in ('lemming', 'snail', 'hedgehog', 'spring', 'fox', 'winglemming', 'switch', 'eel', 'crab', 'sheep', 'hare', 'clock', 'kettle', 'garm', 'keg', 'goat', 'thrower') and not sol(x, y + 1):
             out.append(f'the {k} at column {x}, row {y} starts over nothing')
         if k == 'platform_pair' and not 4 <= y % 15 <= 11:
             out.append(f'the balance lift at column {x}, row {y} needs to hang between rows 4 and 11')
@@ -251,9 +264,11 @@ def problems(L):
         from .surprises import SURPRISES
         if SURPRISES[L.surprise[1]].kind in ('ride', 'catch', 'launch'):
             out.append('a backwards level\'s surprise cannot carry Dag or run away: they all go right')
-    if not reaches_goal(L):
+    if not L.fight and not reaches_goal(L):
         out.append('no route from the start to the ' + ('arena' if L.boss else 'flag'))
     seen = reachable(L)
+    if L.fight:
+        out += [f'the thrower at column {x}, row {y} looks out of reach' for k, x, y in L.ents if k == 'thrower' and (x, y) not in seen]
     for i, (x, y) in enumerate(L.mittens()):
         if not mitten_reachable(L, x, y, seen):
             out.append(f'mitten {i + 1} at column {x}, row {y} looks out of reach')

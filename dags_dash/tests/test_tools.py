@@ -42,7 +42,7 @@ class CheckLevels(unittest.TestCase):
     def test_with_no_names_it_checks_them_all(self):
         with mock.patch.object(levelcheck, 'problems', return_value=[]):
             code, out = quietly(check_levels.main, [])
-        self.assertEqual((code, out.count(': ok')), (0, len(campaign.LEVELS)))
+        self.assertEqual((code, out.count(': ok')), (0, len(campaign.LEVELS) + 3))
 
     def test_a_missing_level_and_a_bad_one_are_told_and_the_rest_still_checked(self):
         with mock.patch.object(levelcheck, 'problems', side_effect=[['a pit too wide', 'no flag'], []]):
@@ -92,7 +92,9 @@ class MakeRuns(unittest.TestCase):
             os.mkdir(os.path.join(d, 'levels'))
             with mock.patch.object(make_runs, 'ROOT', d):
                 make_runs.main()
-            for lid in campaign.RUNS:
+            made = sorted(f[:-4] for f in os.listdir(os.path.join(d, 'levels')))
+            self.assertEqual(made, sorted(set(campaign.RUNS) - {'8-4', '10-5'}))    # these two are laid out by hand
+            for lid in made:
                 with open(os.path.join(d, 'levels', lid + '.txt')) as a, open(os.path.join(ROOT, 'levels', lid + '.txt')) as b:
                     self.assertEqual(a.read(), b.read(), lid + ' was edited by hand, or make_runs.py was not run')
 
