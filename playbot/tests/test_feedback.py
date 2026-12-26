@@ -29,6 +29,23 @@ class Rerun(unittest.TestCase):
         self.assertIn('Ouch, twice.', c.body)
         self.assertIn('bbb', c.body)
 
+    def test_the_top_names_what_matters_and_has_no_decision_yet(self):
+        found = [finding(type='bug', weight=95, title='It hangs (for good)!')] + [finding(type='too hard', level=f'2-{n}', column=20 * m, weight=40 + n, title=f'Spot {n} {m}') for n in range(1, 8) for m in range(3)] + \
+            [finding('quiet', type='too easy', column=90, title='Dull')]
+        text = F.write(F.merge([], found, 'aaa', everything), 'head')
+        top = text[text.index('## Start here'):text.index('## The latest run')]
+        self.assertIn('[It hangs (for good)!](#dd-', top)
+        self.assertIn('-it-hangs-for-good)', top)
+        self.assertEqual((top.count('Spot'), top.count('Spot 7'), top.count('Dull')), (F.HARD, F.A_LEVEL, 1))
+        self.assertIn('the first 10 of 21', top)
+        c = next(c for c in F.read(text) if c.type == 'bug')
+        i = text.index(F.ASK + '\n', text.index(f'id={c.id} '))
+        out = again(text[:i] + F.ASK + ' do it' + text[i + len(F.ASK):], found)
+        top = out[out.index('## Start here'):out.index('## The latest run')]
+        self.assertNotIn('It hangs', top)
+        self.assertIn('1 comment has a decision', top)
+        self.assertEqual(F.notes_of(out), F.notes_of(FIRST))         # the bot's own list is not taken for a note of ours
+
     def test_running_twice_changes_nothing(self):
         found = [finding(), finding('quiet', column=90, weight=20)]
         self.assertEqual(again(FIRST, found, 'aaa'), again(again(FIRST, found, 'aaa'), found, 'aaa'))

@@ -3,6 +3,8 @@
     python3 -m playbot                      play every level and bring the feedback file up to date (over an hour)
     python3 -m playbot world3               only this world
     python3 -m playbot 1-2 1-4              only these levels
+    python3 -m playbot changed              only the levels whose map was changed since they were last played
+    python3 -m playbot tidy                 play nothing; only write the top of the file and the notes by hand again
     python3 -m playbot --dry                the same, but print it and write nothing
     python3 -m playbot show DD-1a2b         watch a comment happen, in a window
     python3 -m playbot monkey 2 0           the random keys of one round again (seed, round)
@@ -47,10 +49,11 @@ def evidence(f, id):
 
 
 def update(levels, dry=False):
+    """Play these levels (none: play nothing) and write the file."""
     from . import feedback, sweep
     t = time.time()
-    s = sweep.run(levels)
-    found, now = sweep.findings(s), commit()
+    s = sweep.run(levels) if levels else sweep.Sweep([])
+    found, now = sweep.findings(s) if levels else [], commit()
     text = open(FILE, encoding='utf-8').read() if os.path.exists(FILE) else ''
     old = feedback.read(text)
     opinions = []
@@ -59,7 +62,7 @@ def update(levels, dry=False):
             opinions = [dict({'opinion': True}, **o) for o in json.load(f)]        # ("opinion": false for what was tried out)
 
     def covered(c):
-        if 'an opinion, from the pictures' in c.body or c.kind.startswith('menu-'):
+        if 'an opinion, from the pictures' in c.body or c.kind == 'world-curve' or levels and c.kind.startswith('menu-'):
             return True
         return c.level in levels and (c.kind != 'curve' or sweep.before(c.level) in levels)
     if not dry:
@@ -67,12 +70,12 @@ def update(levels, dry=False):
         for f, c in zip(found, feedback.merge(old, found, now, covered)):
             if f.get('replay') and not c.settled:
                 evidence(f, c.id)
-    comments = feedback.merge(old, found + opinions, now, covered)
     known = {}
     if os.path.exists(LEVELS):
         with open(LEVELS, encoding='utf-8') as f:
             known = json.load(f)
     known.update(sweep.facts(s, now))
+    comments = feedback.merge(old, found + opinions + sweep.worlds_say(known), now, covered)
     out = feedback.write(comments, sweep.summary(known), feedback.notes_of(text))
     if dry:
         print(out)
@@ -87,6 +90,22 @@ def update(levels, dry=False):
         if name.startswith('DD-') and name.rsplit('.', 1)[0] not in {c.id for c in comments}:
             os.remove(os.path.join(folder, name))       # of a comment that is no longer in the file
     print(f'{len(found)} findings and {len(opinions)} opinions in {FILE} ({time.time() - t:.0f} s)')
+
+
+def changed(known, levels):
+    """The levels whose map is not the one that was played last (or that never were). Says so if the rules changed too."""
+    def differs(since, path):
+        return subprocess.run(['git', '-C', os.path.dirname(HERE), 'diff', '--quiet', since, '--', 'dags_dash/' + path], capture_output=True).returncode != 0
+    out, rules = [], set()
+    for lid in levels:
+        since = known[lid]['commit'] if lid in known else ''
+        if not since or ' ' in since or differs(since, f'levels/{lid}.txt'):        # ("abc (with changes)": nobody knows which)
+            out.append(lid)
+        else:
+            rules.add(since)
+    if any(differs(since, 'game') for since in rules):
+        print('The rules of the game (dags_dash/game) have changed too. That may touch every level: run it with no levels named, when there is time.')
+    return out
 
 
 def show(id):
@@ -133,6 +152,18 @@ def main(argv):
         os.environ['DAGSDASH_DATA'] = os.path.join(os.environ['DAGSDASH_DATA'], 'playbot-monkey')
         print(monkey.one_round(int(argv[1]), int(argv[2])))
         return 0
+    if argv == ['tidy']:
+        update([])
+        return 0
+    if argv[:1] == ['changed']:
+        known = {}
+        if os.path.exists(LEVELS):
+            with open(LEVELS, encoding='utf-8') as f:
+                known = json.load(f)
+        argv = changed(known, [lid for world in D.WORLDS.values() for lid in world]) + argv[1:]
+        print('To play:', ', '.join(a for a in argv if a[0] != '-') or 'nothing')
+        if not argv or argv[0][0] == '-':
+            return 0
     asked = [a for a in argv if not a.startswith('-')]
     levels = [lid for a in asked or D.WORLDS for lid in (D.WORLDS[a[5:]] if a[5:] in D.WORLDS and a[:5] == 'world' else D.WORLDS[a] if not asked else [a])]
     known = [lid for world in D.WORLDS.values() for lid in world]

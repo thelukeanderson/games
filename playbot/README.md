@@ -1,11 +1,14 @@
 # playbot: a bot that plays the games and says what it thinks
 
 It plays Dag's Dash and writes comments in [feedback/dags_dash.md](feedback/dags_dash.md). It never changes the game.
-We write what to do about each comment on its **Decision:** line; later runs keep that.
+We write what to do about each comment on its **Decision:** line; later runs keep that. **Start here**, at the top, names
+what matters most and has no decision yet: all bugs, then the worst of what is too hard and too easy.
 
     python3 -m playbot                 play all 55 levels and update the file (needs pygame; it writes after every world, so it can be stopped)
     python3 -m playbot world3          only this world
     python3 -m playbot 1-2 1-4         only these levels
+    python3 -m playbot changed         only the levels whose map was changed since they were last played
+    python3 -m playbot tidy            play nothing, only write the top of the file (and the notes by hand) again
     python3 -m playbot --dry           print the file and write nothing
     python3 -m playbot show DD-1a2b    watch a comment happen, in a window
     python3 playbot/run_tests.py       the bot's own tests

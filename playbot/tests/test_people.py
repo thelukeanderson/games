@@ -249,6 +249,28 @@ class Saying(unittest.TestCase):
         self.assertIn('abc, old', text)
         self.assertIn('guesses', text)
 
+    def known(self, **tries):
+        """What is known when every level of world n took n's number of tries."""
+        return {lid: {'people': {type: [.5, .9, n] for type in TYPES}, 'lost': []} for num, n in tries.items() for w in D.campaign.ALL_WORLDS if w.num == int(num[1:])
+                for lid in w.levels + ([w.boss] if w.boss else [])}
+
+    def test_worlds_are_compared_by_how_hard_they_are_meant_to_be(self):
+        def said(**tries):
+            return [(f['level'], f['type']) for f in sweep.worlds_say(self.known(**tries))]
+        self.assertEqual(said(w1=2, w2=3, w3=4), [])
+        self.assertEqual(said(w1=4, w2=2.5), [('2-1', 'too easy')])
+        self.assertEqual(said(w1=2, w2=6), [('2-1', 'too hard')])
+        self.assertEqual(said(w2=3, w7=3.5, w5=6, w4=5), [])        # 7 lies between 2 and 4
+        self.assertEqual(said(w1=4), [])
+
+    def test_a_world_is_only_judged_whole_and_without_levels_they_lost_the_way_in(self):
+        known = self.known(w1=2, w2=6)
+        for lid in ('2-1', '2-2'):
+            known[lid]['lost'] = ['regular', 'beginner']
+        self.assertEqual(sweep.climb(known), {1: 2, 2: 6})
+        del known['2-3']
+        self.assertEqual((sweep.climb(known), sweep.worlds_say(known)), ({1: 2}, []))
+
     def test_a_slow_place_is_named_and_a_quick_one_is_not(self):
         s = self.sweep('1-1', '1-2')
         s.speed = {'1-1': (1.0, sweep.SLOW - 1, 30), '1-2': (2.0, sweep.SLOW + 1, 40)}

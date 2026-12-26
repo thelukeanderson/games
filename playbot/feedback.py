@@ -25,6 +25,15 @@ class Comment:
     def settled(self):
         return bool(SETTLED.match(self.decision))
 
+    @property
+    def type(self):
+        m = re.search(r'^- \*\*Type:\*\* (.*)$', self.body, re.M)
+        return m[1] if m else ''
+
+    @property
+    def title(self):
+        return self.body.strip().split('\n')[0].split(': ', 1)[-1]
+
     def text(self):
         mark = f'<!-- playbot id={self.id} kind={self.kind} level={self.level} column={self.column} weight={self.weight}' + (f' sig={self.sig}' if self.sig else '') + ' -->'
         return f'### {self.body.strip()}\n{mark}\n\n{ASK}{(" " + self.decision) if self.decision else ""}\n'
@@ -35,7 +44,7 @@ def number(kind, level, column, sig=''):
 
 
 OURS = '## Our notes'
-SECTIONS = ('The latest run', 'Comments', 'Not seen any more', 'Settled')
+SECTIONS = ('Start here', 'The latest run', 'Comments', 'Not seen any more', 'Settled')
 
 
 def read(text):
@@ -122,6 +131,38 @@ def merge(old, findings, commit, covered):
     return out
 
 
+HARD, EASY, A_LEVEL = 10, 5, 2      # how many are named at the top, and at most for one level
+
+
+def anchor(heading):
+    """The link GitHub gives a heading."""
+    return '#' + re.sub(r'[^\w\- ]', '', heading.strip().lower()).replace(' ', '-')
+
+
+def start_here(live):
+    """What to read first: the comments nobody has decided on yet, the ones that matter most."""
+    def few(some, most):
+        out, of = [], {}
+        for c in sorted(some, key=lambda c: (-c.weight, c.level, c.column)):
+            of[c.level] = of.get(c.level, 0) + 1
+            if len(out) < most and of[c.level] <= A_LEVEL:
+                out.append(c)
+        return out
+
+    def lines(name, some, total):
+        heads = [(c, f'{c.id}: {c.title}') for c in some]
+        return [f"**{name}** ({'all' if len(some) == total else f'the first {len(some)} of'} {total})", ''] + [f'- {c.level}: [{c.title}]({anchor(h)})' for c, h in heads] + [''] if some else []
+    todo = [c for c in live if c.decision]
+    new = [c for c in live if not c.decision]
+    bugs = [c for c in new if c.type.startswith('bug')]
+    hard = [c for c in new if c.type.startswith(('too hard', 'hard for beginners'))]
+    easy = [c for c in new if c.type.startswith('too easy')]
+    out = (lines('Bugs', few(bugs, len(bugs)), len(bugs)) + lines('Too hard', few(hard, HARD), len(hard)) + lines('Too easy', few(easy, EASY), len(easy)))
+    if todo:
+        out += [f"{len(todo)} comment{'s have' if len(todo) > 1 else ' has'} a decision of ours already, not listed here.", '']
+    return '\n'.join(out).strip() or 'Nothing that needs a decision.'
+
+
 def write(comments, head, notes=''):
     """The whole file. head: what the last run did. notes: our own section, kept as it is."""
     def block(title, some, none):
@@ -129,7 +170,7 @@ def write(comments, head, notes=''):
         return f'## {title}\n\n' + ('\n'.join(c.text() for c in some) if some else none + '\n')
     gone = [c for c in comments if GONE in c.body and not c.settled]
     live = [c for c in comments if c not in gone and not c.settled]
-    return '\n'.join([f"# Dag's Dash: feedback from the bot\n\n{HOW}\n", '## The latest run\n\n' + head.strip() + '\n',
+    return '\n'.join([f"# Dag's Dash: feedback from the bot\n\n{HOW}\n", '## Start here\n\n' + start_here(live) + '\n', '## The latest run\n\n' + head.strip() + '\n',
                       block('Comments', live, 'Nothing to say.'),
                       block('Not seen any more', gone, 'None.'),
                       block('Settled', [c for c in comments if c.settled], 'None yet.'),

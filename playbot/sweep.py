@@ -20,6 +20,7 @@ SPOTS = 3               # places named for one level, the worst first
 SLOW = 4.0              # ms a frame on this computer (rules and drawing) that a small one may not keep up with
 CAME, DIED = 20, 5      # tries that must have come by, and died there, before that is judged
 STAIRS = 2.0            # tries more to finish a level than the one before it, that make it a big step up
+EASIER, LEAP = 1.0, 2.5  # the same between two whole worlds: fewer tries, and more
 SEEDS, TRIES = 4, 24     # careless tries from each place: enough that another seed would say the same
 ENDS = {'secret': 'secret', 'tunnel': 'warp'}       # how a level should end; anything else is 'cleared'
 
@@ -272,6 +273,45 @@ def before(lid):
     return None
 
 
+def by_danger():
+    """The worlds, the gentlest first. (Not by number: the realms, 6 to 10, are reached from the early worlds.)"""
+    return sorted(D.campaign.ALL_WORLDS, key=lambda w: (D.campaign.DANGER[w.num], w.num))
+
+
+def climb(known):
+    """{world: the tries regular players and beginners need for one of its levels, on average}, of the worlds
+    that were played whole, in the order of how hard they are meant to be. Levels where they only lost the way are left out."""
+    out = {}
+    for w in by_danger():
+        levels = w.levels + ([w.boss] if w.boss else [])
+        if all(lid in known and {'regular', 'beginner'} <= set(known[lid]['people']) for lid in levels):
+            tries = [known[lid]['people'][type][2] for lid in levels for type in ('regular', 'beginner') if type not in known[lid].get('lost', ())]
+            if tries:
+                out[w.num] = average_of(tries)
+    return out
+
+
+def average_of(numbers):
+    return sum(numbers) / len(numbers)
+
+
+def worlds_say(known):
+    """Do the worlds get harder in step with what they are meant to be?"""
+    out, tries = [], climb(known)
+    order = [w for w in by_danger() if w.num in tries]
+    for a, b in zip(order, order[1:]):
+        x, y = tries[a.num], tries[b.num]
+        meant = D.campaign.DANGER[b.num] - D.campaign.DANGER[a.num]
+        said = f'Regular players and beginners need {x:.1f} tries on average for a level of world {a.num}, and {y:.1f} for one of world {b.num}.'
+        if y < x - EASIER:
+            out.append(comment('world-curve', 'too easy', b.levels[0], 0, 55, f'World {b.num} is easier than world {a.num}', said + f" It is meant to be {'harder' if meant else 'as hard'}.",
+                               f'Ease the worst spots of world {a.num}, or give world {b.num} more to do.', 'the human-like players'))
+        elif y > x + LEAP:
+            out.append(comment('world-curve', 'too hard', b.levels[0], 0, 55, f'World {b.num} is a big step up from world {a.num}', said,
+                               f'Start world {b.num} with a gentler level that shows its new ideas one at a time.', 'the human-like players'))
+    return out
+
+
 def careless_say(s):
     out = []
     for lid, places in s.danger.items():
@@ -453,6 +493,7 @@ def facts(s, commit):
         out[lid] = {'commit': commit, 'seconds': round(f['frames'] / 60) if f['ok'] else None, 'mittens': [sum(got), len(got)] if got else None,
                     'harm': round(average(s.danger[lid]), 3) if f['ok'] and lid in s.danger else None,
                     'people': {type: [round(n, 3) for n in fares(s.people[lid, type])] for type in people.TYPES if s.people.get((lid, type))},
+                    'lost': [type for type in people.TYPES if baffling(s.people.get((lid, type), []))],
                     'ms': [round(n, 1) for n in s.speed[lid][:2]] if lid in s.speed else None,
                     'random': s.frames // 3600 // len(s.levels)}
     return out
@@ -469,6 +510,10 @@ def summary(known):
         crowd = [f"{100 * k['people'][type][1]:.0f}% ({k['people'][type][2]:.1f})" if type in k['people'] else '-' for type in people.TYPES]
         out.append(f"| {lid} | {D.danger(lid)} of 5 | " + ' | '.join(crowd) + f" | {'%d s' % k['seconds'] if k['seconds'] is not None else 'not finished'} | {'%d of %d' % tuple(k['mittens']) if k['mittens'] else '-'} | "
                    f"{'%.0f%%' % (100 * k['harm']) if k['harm'] is not None else '-'} | {'%.1f ms' % k['ms'][1] if k['ms'] else '-'} |")
+    tries = climb(known)
+    if len(tries) > 1:
+        out += ['', '| World | ' + ' | '.join(map(str, tries)) + ' |', '|---' * (1 + len(tries)) + '|', '| Meant to be | ' + ' | '.join(f'{D.campaign.DANGER[n]} of 5' for n in tries) + ' |',
+                '| Tries for a level | ' + ' | '.join(f'{n:.1f}' for n in tries.values()) + ' |', '', 'Tries are those of the regular players and the beginners. It should climb with what the worlds are meant to be.']
     return '\n'.join(out + ['', f'- **Skilled to child:** how many cleared it within {people.TRIES} tries, and the tries they needed on average. They start small, and go on from the checkpoint once they reached it. '
                             'Their reaction times and clumsiness are guesses, not measured on people: trust the comparisons between levels and places more than the percentages.',
                             '- **Expert:** a clear by a player who sees everything ahead; not always the fastest there is. **Mittens:** how many it got starting small.',

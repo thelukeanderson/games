@@ -1,7 +1,11 @@
 """Every world: are all levels known, and does the bot understand what each kind of level asks for?"""
+import os
+import subprocess
+import tempfile
 import unittest
+from unittest import mock
 
-from playbot import __main__ as cli, dagsdash as D, expert, sweep
+from playbot import __main__ as cli, dagsdash as D, expert, feedback, sweep
 from playbot.tests.test_players import ground, level
 
 
@@ -41,6 +45,47 @@ class Worlds(unittest.TestCase):
             cli.update = real
         self.assertEqual(asked[:2], [D.WORLDS['3'], ['1-2']])
         self.assertEqual(sorted(sum(asked[2:], [])), sorted(D.campaign.LEVELS))
+
+
+class Changed(unittest.TestCase):
+    def test_only_levels_whose_map_was_changed_are_played_again(self):
+        with tempfile.TemporaryDirectory() as home:
+            def git(*a):
+                return subprocess.run(['git', '-C', home, '-c', 'user.name=t', '-c', 'user.email=t@example.com', *a], capture_output=True, text=True, check=True).stdout.strip()
+
+            def put(path, text):
+                path = os.path.join(home, 'dags_dash', path)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, 'w') as f:
+                    f.write(text)
+            git('init', '-q')
+            for lid in ('1-1', '1-2', '1-3', '1-4'):
+                put(f'levels/{lid}.txt', 'a map')
+            put('game/world.py', 'rules')
+            git('add', '-A')
+            git('commit', '-qm', 'one')
+            now = git('log', '-1', '--format=%h')
+            known = {'1-1': {'commit': now}, '1-2': {'commit': now}, '1-3': {'commit': now + ' (with changes)'}}
+            put('levels/1-2.txt', 'another map')
+            with mock.patch.object(cli, 'HERE', os.path.join(home, 'playbot')), mock.patch('builtins.print') as said:
+                self.assertEqual(cli.changed(known, ['1-1', '1-2', '1-3', '1-4']), ['1-2', '1-3', '1-4'])
+                said.assert_not_called()
+                put('game/world.py', 'other rules')
+                self.assertEqual(cli.changed(known, ['1-1']), [])
+                said.assert_called_once()
+
+    def test_tidy_plays_nothing_and_keeps_comments_and_decisions(self):
+        with tempfile.TemporaryDirectory() as home:
+            file = os.path.join(home, 'dags_dash.md')
+            f = sweep.comment('hot', 'too hard', '1-1', 40, 50, 'A spot', 'Ouch.', 'Look.', 'the bot')
+            with open(file, 'w') as out:
+                out.write(feedback.write(feedback.merge([], [f], 'aaa', lambda c: True), 'head').replace(feedback.ASK + '\n', feedback.ASK + ' do it\n'))
+            with mock.patch.multiple(cli, OUT=home, FILE=file, LEVELS=os.path.join(home, 'l.json'), NOTES=os.path.join(home, 'n.json')), \
+                    mock.patch.object(sweep, 'run', side_effect=AssertionError('it played')), mock.patch('builtins.print'):
+                cli.main(['tidy'])
+            with open(file) as got:
+                (c,) = feedback.read(got.read())
+            self.assertEqual((c.decision, feedback.GONE in c.body, 'aaa' in c.body), ('do it', False, True))
 
 
 class Routes(unittest.TestCase):
