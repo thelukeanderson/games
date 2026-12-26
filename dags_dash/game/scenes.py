@@ -10,6 +10,7 @@ import random
 import pygame
 
 from . import campaign, lessons, level as level_mod, looks, saves, story, trolls
+from .body import Body
 from .looks import UI
 from .consts import H, MAX_SCALE, T, W
 from .render import frame_of
@@ -586,8 +587,70 @@ class FightScene(PlayScene):
             L.ents = [e for e in L.ents if e not in foes[1:]]
         super().__init__(game, L)
         self.banner, self.banner_t = 'A TROLL IN THE ROAD!', 150
+        self.got = None         # the prize, once he has won
+        self.troll = self.gift = None
+        self.t_won = 0
+
+    # ---------- the end of it: the troll runs for it, and Dag picks up what it dropped ----------
+    HANDS = 80              # frames until the prize is in Dag's hands
+
+    def update(self):
+        super().update()
+        if self.world.state == 'won' and self.game.scene is self:
+            if self.got is None:
+                self.flee()
+            self.after_the_fight()
+
+    def flee(self):
+        w = self.world
+        e = [e for e in w.enemies if e.type == 'thrower'][-1:] or [w.P]
+        x, y = max(12, min(W - 12, e[0].x + 7)), min(e[0].y + 20, 13 * T)
+        w.enemies = [o for o in w.enemies if o.type != 'thrower']
+        self.got = self.won()
+        self.troll = Body(x, y, 0, 0, vx=2.6 if x >= w.P.x else -2.6)
+        self.gift = Body(x, y - 10, 0, 0)
+        self.gift.vy = -4.5
+        self.sfx('squawk')
+
+    def after_the_fight(self):
+        P, a, b = self.world.P, self.troll, self.gift
+        self.t_won += 1
+        a.vy = -2.4 if a.y >= 13 * T else a.vy + 0.3        # away it goes, in little hops
+        a.x += a.vx
+        a.y = min(a.y + a.vy, 13 * T)
+        if self.t_won < self.HANDS - 24:
+            b.vy += 0.25
+            b.y += b.vy
+            if b.y >= 13 * T:
+                b.y, b.vy = 13 * T, -b.vy * 0.5
+        else:
+            near = min(1.0, 0.15 + max(0, self.t_won - self.HANDS + 24) / 24)
+            b.x += (P.x + P.w / 2 - b.x) * near
+            b.y += (P.y - 4 - b.y) * near
+            if self.t_won == self.HANDS:
+                self.sfx('power')
+
+    def draw(self, surf):
+        super().draw(surf)
+        if not self.gift:
+            return
+        r, k = self.r, self.game.frame
+        r.sprite(surf, 'thrower_walk', k // 3 % 6, self.troll.x, self.troll.y, self.troll.vx < 0)
+        if self.got == 'gems':
+            r.sprite(surf, 'gem', 0, self.gift.x, self.gift.y - 7)
+        else:
+            r.sprite(surf, self.got, k // 5 % 8 if self.got == 'star' else 0, self.gift.x, self.gift.y)
+        if self.t_won > self.HANDS:
+            r.text(surf, StabburScene.NAMES[self.got] + '!', W / 2, 120, (255, 255, 255), 'center', 9)
+
+    def abandon(self):
+        if self.got is None:        # (once won, it stays won)
+            super().abandon()
 
     def restart(self):
+        if self.got:
+            self.cleared()
+            return
         self.gave_up('restart')
         self.abandon()
         self.game.replace(FightScene(self.game, self.name, self.start, self.onward))
@@ -602,7 +665,7 @@ class FightScene(PlayScene):
         return trolls.beaten(self.game.slot, self.name)
 
     def cleared(self):
-        self.back('THE TROLL DROPPED ' + StabburScene.NAMES[self.won()] + '!', self.onward)
+        self.back('THE TROLL DROPPED ' + StabburScene.NAMES[self.got or self.won()] + '!', self.onward)
 
     def died(self):
         slot = self.game.slot
@@ -616,10 +679,9 @@ class FightScene(PlayScene):
         self.back('THE TROLL GOT BORED AND WANDERED OFF' if bored else 'THE TROLL STILL STANDS IN THE ROAD')
 
     def quitting(self):
-        if self.world.state == 'won':
-            self.won()
-        else:
-            self.abandon()
+        if self.world.state == 'won' and self.got is None:
+            self.got = self.won()
+        self.abandon()
 
 
 class PauseScene(Scene):

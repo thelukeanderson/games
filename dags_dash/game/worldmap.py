@@ -540,6 +540,8 @@ class WholeMapScene(Scene):
         self.realms = found_realms(game.slot)
         self.here = self.sel = campaign.world_of(game.slot['at']).num
         self.tip = campaign.suggest(game.slot, game.slot['at'])
+        img = game.assets.sprite('thrower_walk').get(0)[0]
+        self.troll = pygame.transform.smoothscale(img, (round(img.get_width() * 0.4), round(img.get_height() * 0.4)))
 
     def move(self, d):
         """The nearest found realm in a direction, or None."""
@@ -611,6 +613,9 @@ class WholeMapScene(Scene):
             rad = 2.6 if campaign.is_boss(stop) else 1.8
             r.dot(surf, x, y, rad + 0.9, INK + (255,))
             r.dot(surf, x, y, rad, ((120, 200, 255) if stop in campaign.VILLAGES else stop_colour(slot, stop)) + (255,))
+        for _, link in trolls.shown(slot):      # and the trolls in the road
+            pts = ROAD[link if link in ROAD else link[::-1]]
+            surf.blit(self.troll, self.troll.get_rect(midbottom=[r.px(v) for v in self.spot(*pts[len(pts) // 2])]))
         cell = campaign.CELLS[self.sel]
         x, y = self.spot(cell[0] * W, cell[1] * H)
         if self.game.frame % 40 < 30:

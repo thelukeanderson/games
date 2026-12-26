@@ -494,7 +494,7 @@ class Renderer:
             self.sprite(surf, f'{HEROES[ghost.size]}_{ghost.pose}', ghost.i, ghost.x - cam, ghost.y, ghost.flip, alpha=95)
         if w.boss:
             self.boss(surf, w, cam, k)
-        if w.trans and w.area == 'main':
+        if w.trans and w.area == 'main' and w.door_to is None and not w.stepped_out:
             # going into or out of a hatch: only the part of Dag above the hatch shows
             surf.set_clip((0, 0, surf.get_width(), self.px(w.hatch_y) + self.oy))
             self.player(surf, w, cam, k)

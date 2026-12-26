@@ -420,21 +420,46 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                 return y * T
         return ROWS * T
 
+    def under_foot(self, p):
+        """The tile under the middle of Dag's feet, as (column, row), or None off the map."""
+        tx, ty = int((p.x + p.w / 2) // T), int(round(p.y + p.h) // T)
+        return (tx, ty) if 0 <= ty < ROWS and 0 <= tx < self.L.len else None
+
+    def hatch_here(self, p):
+        """The hatch or troll tunnel he could go down from where he stands, or None."""
+        at = self.under_foot(p) if p.on and self.area == 'main' else None
+        c = self.rows[at[1]][at[0]] if at else ''
+        return at if c == 'Z' and self.L.warp or c == 'K' and self.other and at[0] != self.L.exit else None
+
+    def pipe_here(self, p):
+        """(the pipe he stands on, the one it leads to), or None if it leads nowhere just now."""
+        at = self.under_foot(p) if p.on and not p.climb else None
+        if not at or self.rows[at[1]][at[0]] != 'E':
+            return None
+        tx, ty = at
+        here = (tx if tx == 0 or self.rows[ty][tx - 1] != 'E' else tx - 1, ty)
+        others = [m for m in self.pipe_mouths() if m != here]
+        return (here, others[0]) if len(others) == 1 and not self.pipe_blocked(*others[0]) else None
+
+    def offer(self):
+        """The button that would take Dag somewhere from where he stands, or None."""
+        P = self.P
+        if self.state != 'play' or self.trans or self.mount or self.held:
+            return None
+        if self.door_here(P):
+            return 'UP'
+        return 'DOWN' if self.hatch_here(P) or self.pipe_here(P) else None
+
     def try_hatch(self, p, inp):
         """Down on a hatch (not the exit one) takes Dag into the bonus room."""
-        if not (inp.down and p.on and self.area == 'main' and (self.other or self.L.warp)):
+        at = self.hatch_here(p) if inp.down else None
+        if not at:
             return False
-        ty = int(round(p.y + p.h) // T)
-        tx = int((p.x + p.w / 2) // T)
-        if not (0 <= ty < ROWS and 0 <= tx < self.L.len):
-            return False
-        c = self.rows[ty][tx]
-        if c == 'Z' and self.L.warp:
+        tx, ty = at
+        if self.rows[ty][tx] == 'Z':
             self.warping = True
             world = self.L.warp.split('-')[0]
             self.events.append(('banner', f'TROLL TUNNEL TO WORLD {world}!'))
-        elif not (c == 'K' and tx != self.L.exit):
-            return False
         p.x = tx * T + (T - p.w) / 2
         p.vx = 0
         self.hatch_y = ty * T
@@ -465,21 +490,15 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
 
     def try_pipe(self, p, inp):
         """Down on top of a pipe sends Dag down it and up out of the other one."""
-        if not (inp.down and p.on and not p.climb):
+        pipe = self.pipe_here(p) if inp.down else None
+        if not pipe:
             return False
-        ty = int(round(p.y + p.h) // T)
-        tx = int((p.x + p.w / 2) // T)
-        if not (0 <= ty < ROWS and 0 <= tx < self.L.len) or self.rows[ty][tx] != 'E':
-            return False
-        here = tx if tx == 0 or self.rows[ty][tx - 1] != 'E' else tx - 1
-        others = [m for m in self.pipe_mouths() if m != (here, ty)]
-        if len(others) != 1 or self.pipe_blocked(*others[0]):
-            return False
+        (here, ty), there = pipe
         p.x = here * T + T - p.w / 2
         p.vx = 0
         p.crouch = False
         self.hatch_y = ty * T
-        self.pipe_to = others[0]
+        self.pipe_to = there
         self.trans, self.trans_t = 'pipe', 0
         self.sfx('hatch')
         return True
@@ -2441,7 +2460,7 @@ class World(Moves, Creatures, Surprises, Classics, Goats, Doors, Throwers, Walls
                 if self.boss:
                     self.boss.update(self)
                 if self.state == 'play' and self.fight_over():
-                    self.celebrate(150)
+                    self.celebrate(190)
             self.update_parts()
             self.update_camera()
         elif self.state == 'dying':

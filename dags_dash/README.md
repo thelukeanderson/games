@@ -87,7 +87,7 @@ some rise out of the floor and lift Dag, others come down from the ceiling, and 
 
 **Trolls on the roads.** Stone-throwing trolls wander the map, one in each of four realms, and move each
 time Dag clears a new level. Walk into one and it is a fight on one screen: knock out every thrower and it
-drops something for the lunchbox. Lose three times and it gets bored and leaves. They turn up in some
+drops something for the lunchbox. Lose three times and it gets bored and leaves. The whole map (B) shows where they are. They turn up in some
 late levels too, and in **the trolls' armoury** (10-5, beyond the mine cart) with their powder, drums,
 music blocks and Garm.
 
@@ -146,6 +146,9 @@ screens straight up; 6-2 runs right to left; the hollows in 2-3 flood once Dag i
 belts roll the screen on by themselves. Thin ice cracks and gives way, drifts of snow can be
 ploughed through at a run, a grassy patch may be a stash to ground-pound open, and a wall that
 shimmers when Dag is close is no wall at all.
+
+Stop at a door, a hatch, a pipe or a tunnel and the button for it shows over Dag's head (turn it off with
+Bestefar's tips, in Options).
 
 Lost? A green arrow and flag on the map point to a good next level, and the little mountains
 under a realm's name say how hard it is, from one to five.

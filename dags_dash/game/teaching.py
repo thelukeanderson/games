@@ -8,6 +8,7 @@ from .looks import UI
 from .ui import INK
 
 KEYS = {'A': 'Z', 'B': 'X', 'START': 'ENTER'}       # the buttons' names on a keyboard
+LINGER = 14             # frames in front of a door before its button shows: not as he runs past
 ARROWS = ('LEFT', 'RIGHT', 'UP', 'DOWN')
 
 
@@ -23,6 +24,7 @@ class Teaching:
         self.left = 0           # frames a lesson without Bestefar stays
         self.fade = 0.0
         self.still = 0
+        self.offered = 0        # how long he has been where a button would take him somewhere
         self.on = scene.game.settings['tips']
         if not self.on:
             scene.world.teachers = []
@@ -36,6 +38,7 @@ class Teaching:
     def update(self, before):
         """After each step of the world; before is lessons.state() from just before it."""
         w = self.scene.world
+        self.offered = self.offered + 1 if self.on and w.offer() else 0
         if not self.on or w.state != 'play':
             self.hide()
             return
@@ -67,8 +70,22 @@ class Teaching:
     def hide(self):
         self.name, self.left = None, 0
 
+    @property
+    def offering(self):
+        return self.offered > LINGER
+
     # ---------- drawing ----------
+    def draw_offer(self, surf):
+        """Over his head, the button for the door, hatch or pipe he is at."""
+        w, r = self.scene.world, self.scene.r
+        key = w.offer()
+        if not self.offering or not key:
+            return
+        x = w.P.x + w.P.w / 2 - w.cam
+        self.cap(surf, r, key, x - 5.5, w.P.y - 17 - (self.offered // 18) % 2 * 1.5, 11, True)
+
     def draw(self, surf):
+        self.draw_offer(surf)
         if not self.name:
             return
         r = self.scene.r
