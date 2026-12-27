@@ -6,11 +6,29 @@
   "column": 92,
   "weight": 96,
   "opinion": false,
+  "explains": [
+   "DD-6af9"
+  ],
   "title": "With horns or as a mouse, Dag can get stuck for good under the tower's flag",
   "what": "On the ledge just under the top floor (floor 5, columns 10 to 12), a jump with run held (the horns' charge), or a running jump as a mouse, brings him out inside the ground of the top floor, below the flag pole. The flag counts as reached, he walks into the stone the pole stands on, and the level never ends: the player has to quit. Tried with every power-up; small, big, snowball and cloak did not get stuck.",
   "suggestion": "In change_storey (game/world.py), do not let him up into a floor where there is ground above him: treat it as a ceiling. Also let the walk to the hut start on top of the stone whatever height the flag was touched at, so no level can hang there. Done, with tests, on the branch dags-dash-tower-flag.",
   "who": "Claude, after the random player got stuck there; replayed and traced",
   "place": "floor 5, column 12"
+ },
+ {
+  "kind": "late-checkpoint",
+  "type": "too hard",
+  "level": "2-5",
+  "column": 276,
+  "weight": 90,
+  "opinion": false,
+  "explains": [
+   "DD-6fb3"
+  ],
+  "title": "The checkpoint of 2-5 is 95% of the way through, and it is why beginners do not finish it",
+  "what": "It stands at column 276 and the flag at 290; in every other level it is between 36% and 62% of the way. Whoever dies in the landslide starts all over: none of the beginners' tries began at it. The level is laid out by tools/make_runs.py, which wants low, flat ground for a checkpoint, and after the middle of this cave there is none before the landing at the flag. Tried out in the bot's memory with the checkpoint at column 141: 13 of 24 beginners finish it instead of 1, and 24 of 24 regular players instead of 23.",
+  "suggestion": "Put it at column 141. That takes a change in the rules as well: World starts Dag at the height of the lowest ground whatever stands at the checkpoint, so there he would be inside the rock and die at once, every time. Start him on top of the ground (checkpoint_ground in game/world.py knows where that is).",
+  "who": "Claude, after the human-like players; measured with the checkpoint moved"
  },
  {
   "kind": "same-ending",

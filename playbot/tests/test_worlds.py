@@ -1,4 +1,5 @@
 """Every world: are all levels known, and does the bot understand what each kind of level asks for?"""
+import json
 import os
 import subprocess
 import tempfile
@@ -87,6 +88,29 @@ class Changed(unittest.TestCase):
                 (c,) = feedback.read(got.read())
             self.assertEqual((c.decision, feedback.GONE in c.body, 'aaa' in c.body), ('do it', False, True))
 
+    def test_ways_only_touches_what_the_expert_can_tell(self):
+        with tempfile.TemporaryDirectory() as home:
+            file, levels, notes = (os.path.join(home, n) for n in ('dags_dash.md', 'l.json', 'n.json'))
+            say = lambda kind, column: sweep.comment(kind, 'too hard', '1-1', column, 50, 'A spot', 'Ouch.', 'Look.', 'the bot')
+            old = feedback.merge([], [say('hot', 40), say('mitten-none', 80), say('no-end', 100)], cli.commit(), lambda c: True)
+            with open(file, 'w') as out:
+                out.write(feedback.write(old, 'head'))
+            with open(levels, 'w') as out:
+                json.dump({'1-1': {'commit': 'aaa', 'seconds': 99, 'mittens': [0, 3], 'people': {}, 'harm': .5, 'ms': None, 'random': 7}}, out)
+            with open(notes, 'w') as out:
+                json.dump([dict(say('traced', 100), explains=[old[2].id])], out)
+            s = sweep.Sweep(['1-1'])
+            run = {'ok': True, 'end': 'cleared', 'spans': [], 'to_the_end': [], 'frames': 600, 'log': [(f'mitten {n}', 5, True) for n in (1, 2, 3)], 'best': 1, 'start': {}, 'mishaps': []}
+            s.solved = {('1-1', what, kit): run for what, kit in sweep.errands('1-1')}
+            with mock.patch.multiple(cli, OUT=home, FILE=file, LEVELS=levels, NOTES=notes), mock.patch.object(sweep, 'run', return_value=s) as played, mock.patch('builtins.print'):
+                cli.main(['ways', '1-1'])
+            self.assertEqual(played.call_args, mock.call(['1-1'], only_ways=True))
+            with open(file) as got:
+                self.assertEqual(sorted(c.kind for c in feedback.read(got.read())), ['hot', 'traced'])      # the mitten was found, and the third one is explained
+            with open(levels) as got:
+                known = json.load(got)['1-1']
+            self.assertEqual((known['seconds'], known['mittens'], known['harm'], known['random']), (10, [3, 3], .5, 7))
+
 
 class Routes(unittest.TestCase):
     def test_a_jump_needs_room(self):
@@ -114,6 +138,33 @@ class Routes(unittest.TestCase):
         self.assertEqual([(name, ok) for name, _, ok in log], [('down the hatch', True), ('a shell through the wall', True), ('secret flag', True)])
         self.assertEqual(D.see_out(D.play(D.start('2-2'), got.spans)), 'secret')
         self.assertEqual(expert.through_the_wall(D.level_mod.load('3-1').room), [])
+
+    def test_the_bottom_of_the_sea_is_a_swim_away(self):
+        # water stops a fall: from the surface it takes longer to get down than along
+        L = level(rows={9: '.' * 30 + '*'}, water=3)
+        w = D.start(L)
+        far = expert.to_mitten(L, 0, *expert.mittens(L)[0]).far
+        w.P.x, w.P.y = 30 * D.T, 2 * D.T
+        self.assertGreater(far(w), 5 * expert.STROKE)
+        for lid, idx in (('7-1', 0), ('7-1', 2), ('3-3', 0)):
+            with self.subTest(lid, idx=idx):
+                self.assertEqual(expert.alone(lid, idx)[0], 'safe')
+
+    def test_a_tunnel_behind_a_door_is_found(self):
+        got, log = expert.solve('8-4', 'tunnel')
+        self.assertTrue(got.ok, log)
+        self.assertEqual(D.see_out(got.w), 'warp')
+
+    def test_a_mitten_behind_bricks_is_got_with_a_shell(self):
+        self.assertEqual(expert.alone('4-S', 0)[0], 'safe')
+
+    def test_a_mitten_over_a_pit_costs_a_life_and_one_in_the_sky_is_out_of_reach(self):
+        pit = {13: ground(60, (20, 40)), 14: ground(60, (20, 40))}
+        how, got = expert.alone(level(rows={**pit, 10: '.' * 21 + '*'}), 0, budget=1500, stages=2)
+        self.assertEqual(how, 'safe')                       # out and back
+        how, got = expert.alone(level(rows={**pit, 11: '.' * 24 + '*'}), 0, budget=1500, stages=2)
+        self.assertEqual((how, got.w.mittens_found), ('a life', {0}))
+        self.assertIsNone(expert.alone(level(rows={2: '.' * 20 + '*'}), 0, budget=300, stages=2)[0])
 
     def test_towers_water_doors_and_dough_are_finished(self):
         for lid in ('5-4', '2-S', '8-4', '7-2'):

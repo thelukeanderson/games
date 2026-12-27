@@ -1,7 +1,9 @@
 """The feedback file: our decisions are ours, and a run never says the same thing twice."""
 import unittest
+from unittest import mock
 
 from playbot import feedback as F, sweep
+from playbot.tests.test_players import level
 
 
 def finding(kind='hot', level='1-1', column=40, **more):
@@ -88,6 +90,12 @@ class Meaning(unittest.TestCase):
         self.assertNotIn('an opinion', F.describe(finding(opinion=False), 'DD-1', 'aaa'))
         self.assertIn('an opinion', F.describe(finding(opinion=True), 'DD-1', 'aaa'))
 
+    def test_a_checkpoint_close_to_the_flag_is_named(self):
+        for column, kinds in ((30, []), (45, ['checkpoint']), (6, ['checkpoint']), (0, [])):
+            L = level(checkpoint=column)
+            with self.subTest(column=column), mock.patch.object(sweep.D.level_mod, 'load', return_value=L):
+                self.assertEqual([f['kind'] for f in sweep.map_says(['T-1'])], kinds)
+
     def test_a_box_behind_the_score_bar_is_seen(self):
         self.assertIn(('1-4', 123), [(f['level'], f['column']) for f in sweep.map_says(['1-1', '1-4'])])
 
@@ -125,7 +133,20 @@ class Honest(unittest.TestCase):
         self.assertEqual(sorted(f['kind'] for f in got), ['mitten-none', 'mitten-none', 'no-way-in'])
 
 
+    def test_a_mitten_that_costs_a_life_is_not_called_out_of_reach(self):
+        log = [('mitten 1', 5, False), ('flag', 9, True)]
+        runs = [(('4-2', 'mittens', k), {'log': log, 'snatched': {'mitten 1': [[2, 5]]}}) for k in ('small', 'big')]
+        (f,) = sweep.expert_says(self.sweep('4-2', runs=runs))
+        self.assertEqual((f['kind'], f['replay']['spans']), ('mitten-life', [[2, 5]]))
+
+
 class Ours(unittest.TestCase):
+    def test_what_the_bot_takes_back_is_gone_unless_we_answered(self):
+        self.assertEqual(F.read(again(FIRST, [finding()], 'aaa')).__len__(), 1)            # the same game, and it no longer says so
+        self.assertEqual(len(F.read(again(FIRST, [finding()], 'bbb'))), 2)                  # the game has changed: worth knowing
+        answered = FIRST.replace(F.ASK, F.ASK + ' do it')
+        self.assertEqual(len(F.read(again(answered, [finding()], 'aaa'))), 2)
+
     def test_a_decision_goes_with_the_nearest_place(self):
         text = F.write(F.merge([], [finding(column=40), finding(column=46)], 'aaa', everything), 'head')
         cs = F.read(text)

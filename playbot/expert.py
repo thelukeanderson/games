@@ -20,6 +20,7 @@ CHUNK = 8               # frames a choice is held
 HURT = 400              # frames of detour a blow is worth to the expert
 STROKE = 13             # frames to swim a tile
 CEILING = 500           # frames held against a jump there seems to be no room for
+SWERVE = 60             # frames more for a mitten he can only pass by in the air
 DOOR = 60               # frames to go through a door
 RUN_UP = 3              # columns further than levelcheck allows, for a jump at full speed
 GREED = 1.6             # above 1 it settles for a good run instead of proving the best one
@@ -125,7 +126,7 @@ def _find_ways(L):
             reach = 4 if rise >= high - 1 + boost else 5 if rise > 0 else 5 + min(2, -rise // 2)
             reach = int((reach + quick) * far_jump)
             for x2 in range(max(left, x - reach - RUN_UP), min(right, x + reach + RUN_UP) + 1):
-                if (x2, y2) in there:
+                if (x2, y2) in there and not (levelcheck.wet(L, x2, y2) and levelcheck.wet(L, x2, y2 - 1)):     # (water stops a fall: from there he swims)
                     cost = 40 if abs(x2 - x) > reach else 0     # only with a run-up: not the first thing to try
                     if rise > high:
                         cost += BOARDING
@@ -187,7 +188,8 @@ class Field:
         for x in range(tx - wide, tx + wide + 1):
             for y, d in self.columns.get(x, ()):
                 if y >= ty:
-                    d += abs(P.x + P.w / 2 - x * T - T / 2) / D.RUN_SPEED + (y - ty) * low
+                    under = y - max(ty, self.L.water) if levelcheck.wet(self.L, x, y) else 0     # he falls to the water, and swims from there
+                    d += abs(P.x + P.w / 2 - x * T - T / 2) / D.RUN_SPEED + (y - ty) * low + max(0, under) * STROKE
                     if best is None or d < best:
                         best = d
         if best is None:            # no way known: towards the nearest place that has one, all the same
@@ -290,8 +292,20 @@ def to_last_thrower(L):
 
 def to_mitten(L, idx, x, y):
     high = levelcheck.jump_height(L)
-    return Errand(f'mitten {idx + 1}', lambda w: idx in w.mittens_found,
-                  field(L, lambda cx, cy: abs(cx - x) * 6 + 12 * max(0, cy - y) if abs(cx - x) <= 2 and cy - high <= y <= cy + 1 else None), doing(L))
+
+    def near(cx, cy):
+        if abs(cx - x) <= 2 and cy - high <= y <= cy + 1:
+            return abs(cx - x) * 6 + 12 * max(0, cy - y)
+        if abs(cx - x) <= 4 and cy - high <= y <= cy + 3:
+            return SWERVE + abs(cx - x) * 6         # out over a pit and back, or under what he stands on
+        return None
+    to = field(L, near)
+
+    def done(w):
+        """He has it, and is safe with it: one snatched on the way down a pit is no use."""
+        P = w.P
+        return idx in w.mittens_found and bool(P.on or P.riding or P.climb or w.in_water(P))
+    return Errand(f'mitten {idx + 1}', done, lambda w: 0 if idx in w.mittens_found else to(w), doing(L))
 
 
 def mittens(L):
@@ -327,10 +341,14 @@ def way_in(L):
 
 def through_the_wall(L):
     """Bricks at the foot of a wall are broken by kicking a snail's shell at them: the errand for each, where there is a snail."""
+    return [with_a_shell(x, y) for x, y in bricks_to_kick(L)]
+
+
+def bricks_to_kick(L):
     foot = D.ROWS - 3
     if not any(kind == 'snail' for kind, _, _ in L.ents):
         return []
-    return [with_a_shell(x, y) for x, y in tiles(L, 'B') if y == foot and L.rows[y - 1][x] in SOLID and L.rows[y + 1][x] in SOLID]
+    return [(x, y) for x, y in tiles(L, 'B') if y == foot and L.rows[y - 1][x] in SOLID and L.rows[y + 1][x] in SOLID]
 
 
 def with_a_shell(x, y):
@@ -363,7 +381,7 @@ def tour(L, what='flag'):
         return way_in(L) + through_the_wall(L.room) + [to_flag(L.room, L.secret_flag)]
     if what == 'tunnel':
         x, y = tiles(L, 'Z')[0]
-        return [Errand('troll tunnel', lambda w: w.warping or w.result == 'warp', field(L, lambda cx, cy: 0 if (cx, cy) == (x, y - 1) else None), (DOWN,))]
+        return [Errand('troll tunnel', lambda w: w.warping or w.result == 'warp', field(L, lambda cx, cy: 0 if (cx, cy) == (x, y - 1) else None), (*doing(L), DOWN))]
     out = []
     if what == 'mittens':
         spots = mittens(L)
@@ -379,6 +397,57 @@ def tour(L, what='flag'):
     return out + [to_flag(L)]
 
 
+def ledges(L, x, y):
+    """The places around a mitten to set off from, to snatch it out of the air: a tile of each, the nearest first."""
+    stand = levelcheck.standable(L)
+    near = sorted((abs(cx - x) + abs(cy - y), cx, cy) for cx in range(x - 7, x + 8) for cy in range(max(0, y - 4), min(len(L.rows) - 1, y + 5)) if stand(cx, cy))
+    out = []
+    for _, cx, cy in near:
+        if not any(cy == b and all(stand(c, cy) for c in range(min(a, cx), max(a, cx))) for a, b in out):
+            out.append((cx, cy))
+    return out[:4]
+
+
+def alone(L, idx, budget=6000, stages=12, mishaps=None, **start):
+    """One mitten and nothing else, for one that was missed on a tour. Returns (how, the last Found): 'safe', 'a life'
+    (he can touch it, but no way was found to live on; the game lets him keep it) or None."""
+    w = D.start(L, **start)
+    L = w.whole
+    spots = mittens(L)
+    if idx < len(spots):
+        M, (x, y), first = L, spots[idx], []
+    else:
+        M, (x, y), first = L.room, mittens(L.room)[idx - len(spots)], way_in(L)
+    if M is L and not L.storeys:
+        foot = D.ROWS - 3
+        first = [with_a_shell(bx, foot) for bx, _ in bricks_to_kick(L) if abs(bx - x) <= 10 and abs(y - foot) <= 1]
+    spans = []
+    for errand in [*first, to_mitten(M, idx, x, y)]:
+        got = seek(w, errand, spans, budget, mishaps=mishaps)
+        if not got.ok:
+            got = by_stages(w, errand, spans, mishaps, stages, got)
+        if not got.ok:
+            if errand.name[:6] != 'mitten':
+                if errand.name == 'a shell through the wall':
+                    continue            # perhaps there is another way
+                return None, got
+            break
+        w, spans = got.w, got.spans
+    if got.ok:
+        return 'safe', got
+    # nobody lives to tell: can it be touched at all?
+    straight = Errand('snatch', lambda v: idx in v.mittens_found,
+                      lambda v: abs(v.P.x + v.P.w / 2 - (x + .5) * T) / D.RUN_SPEED + abs(D.height(v) + v.P.h / 2 - (y + .5) * T) / 4, doing(M))
+    for cx, cy in ledges(M, x, y):
+        there = seek(w, Errand('ledge', lambda v: bool(v.P.on) and abs(v.P.x + v.P.w / 2 - (cx + .5) * T) < T and int((D.height(v) + v.P.h + 1) // T) - 1 == cy,
+                               field(M, lambda a, b: 0 if (a, b) == (cx, cy) else None), doing(M)), spans, budget, mishaps=mishaps)
+        for chunk in (CHUNK, 3) if there.ok else ():
+            touched = seek(there.w, straight, there.spans, budget, chunk, mishaps=mishaps)
+            if touched.ok:
+                return 'a life', touched
+    return None, got
+
+
 def holds(w, was, mask, CHUNK=CHUNK):
     """What to hold for one choice. A jump from the ground needs the button let go of first."""
     if mask & JUMP and was & JUMP and (w.P.on or w.P.riding or w.in_water(w.P)) or mask & UP and was & UP and w.L.doors:
@@ -390,7 +459,7 @@ def moment(w, clock=40):
     """Two moments that look the same here, within this many frames, are taken for the same."""
     P = w.P
     return (w.area, w.switch_t > 0, w.trans, w.trans_t // 4, P.x // 6, P.y // 8, round(P.vx), round(P.vy / 2), P.on, P.size, P.form, P.climb, bool(P.goat),
-            w.frame // clock, len(w.vines), w.storey, sum(e.dead or e.state == 'flip' for e in w.enemies if e.type == 'thrower') if w.L.fight else 0)
+            w.frame // clock, len(w.vines), w.storey, len(w.mittens_found), sum(e.dead or e.state == 'flip' for e in w.enemies if e.type == 'thrower') if w.L.fight else 0)
 
 
 def unroll(chain):

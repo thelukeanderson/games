@@ -19,6 +19,7 @@ FINISH = {1: ('beginner', .67), 2: ('beginner', .4), 3: ('regular', .75), 4: ('r
 SPOTS = 3               # places named for one level, the worst first
 SLOW = 4.0              # ms a frame on this computer (rules and drawing) that a small one may not keep up with
 CAME, DIED = 20, 5      # tries that must have come by, and died there, before that is judged
+GIANT = 0.5             # of the tries against a giant, how many may be lost before it is worth a comment: he is no pushover
 STAIRS = 2.0            # tries more to finish a level than the one before it, that make it a big step up
 EASIER, LEAP = 1.0, 2.5  # the same between two whole worlds: fewer tries, and more
 SEEDS, TRIES = 4, 24     # careless tries from each place: enough that another seed would say the same
@@ -49,6 +50,14 @@ def solve(job):
         start['checkpoint'] = True
     broken = []
     got, log = expert.solve(lid, 'flag' if what == 'checkpoint' else what, mishaps=broken, **start)
+    snatched = {}           # mitten -> the buttons that touch it, but end in a pit
+    for i, (name, frame, ok) in enumerate(log):
+        # missed on the tour: once more, by itself (a tour goes on from wherever the last errand left him)
+        if what == 'mittens' and not ok and name[:6] == 'mitten':
+            how, one = expert.alone(lid, int(name.split()[1]) - 1, mishaps=broken, **start)
+            log[i] = name, frame, how == 'safe'
+            if how == 'a life':
+                snatched[name] = one.spans
     end, spans = None, got.spans
     if got.ok:
         w, spans = D.twin(got.w), spans + [[0, 3000]]
@@ -57,7 +66,7 @@ def solve(job):
         except Exception as e:
             broken.append(checks.mishap(e, w, spans))
     return job, {'ok': got.ok, 'end': end, 'spans': got.spans, 'to_the_end': spans, 'frames': got.w.frame, 'log': log, 'best': D.column(got.w),
-                 'start': start, 'mishaps': few(broken)}
+                 'start': start, 'mishaps': few(broken), 'snatched': snatched}
 
 
 def few(mishaps, most=20):
@@ -96,14 +105,16 @@ class Sweep:
         self.monkey, self.screens, self.monkey_frames = [], Counter(), 0
 
 
-def run(levels, workers=None, tries=25, monkey_minutes=16, players=PLAYERS, say=print):
+def run(levels, workers=None, tries=25, monkey_minutes=16, players=PLAYERS, say=print, only_ways=False):
     s = Sweep(levels)
     with ProcessPoolExecutor(workers or max(1, (os.cpu_count() or 2) - 2)) as pool:
-        apes = [pool.submit(monkeys, n, monkey_minutes * 3600 // 4) for n in range(4 if monkey_minutes else 0)]
+        apes = [pool.submit(monkeys, n, monkey_minutes * 3600 // 4) for n in range(4 if monkey_minutes and not only_ways else 0)]
         for (lid, what, kit), got in pool.map(solve, [(lid, *e) for lid in levels for e in errands(lid)]):
             s.solved[lid, what, kit] = got
             s.mishaps += got['mishaps']
         say('the expert is done')
+        if only_ways:
+            return s
         jobs = []
         for lid in levels:
             for kit, start in KITS.items():
@@ -197,8 +208,8 @@ def expert_says(s):
         cannot = [k for k, w in ways.items() if not w['ok']]
         if cannot and len(cannot) < len(ways):
             g = ways[cannot[0]]
-            out.append(comment('kit', 'too hard', lid, g['best'], 60, f"No way found to the goal as {', '.join(cannot)}",
-                               f"The expert finishes with other power-ups, but not with these. Furthest: {D.place(lid, g['best'])}.", 'Check that nobody can be stuck here with what they carry.', 'the expert', replay=g))
+            out.append(comment('kit', 'observation', lid, g['best'], 35, f"No way found to the goal as {', '.join(cannot)}",
+                               f"The expert finishes with other power-ups, but not with these. Furthest: {D.place(lid, g['best'])}.", 'Most likely a way the bot missed. Try it by hand with that power-up: nobody should be stuck because of what they carry.', 'the expert', replay=g))
         log = {k: dict((n, ok) for n, _, ok in got('mittens', k)['log']) for k in ('small', 'big') if got('mittens', k)}
         for name in sorted({n for one in log.values() for n in one if n.startswith('mitten')}):
             if log['small'].get(name, False):
@@ -211,6 +222,11 @@ def expert_says(s):
                 out.append(comment('mitten-power', 'observation', lid, col, 25, f'{name.capitalize()} was only reached when Dag is big',
                                    'The expert got it starting big, and found no way starting small (it did not think of fetching a power-up first).',
                                    'Fine if it is meant as a reward for keeping a power-up. If so, a power-up box should be close by.', 'the expert, small and big'))
+            elif any(got('mittens', k).get('snatched', {}).get(name) for k in log):
+                g = next(got('mittens', k) for k in log if got('mittens', k).get('snatched', {}).get(name))
+                out.append(comment('mitten-life', 'too hard', lid, col, 60, f'{name.capitalize()} seems to cost a life',
+                                   'The expert can touch it, but found no way to land safely afterwards. The game lets Dag keep a mitten he dies with, so it can be had, by jumping into the pit on purpose.',
+                                   'Move it a tile or two, or put something to land on within reach, unless that is the joke.', 'the expert, small and big', replay=dict(g, spans=g['snatched'][name])))
             else:
                 out.append(comment('mitten-none', 'too hard', lid, col, 70, f'{name.capitalize()} was never reached', 'Neither small nor big did the expert find a way to it.',
                                    'Try it by hand. It may need a trick the bot does not know (a shell, a power-up).', 'the expert, small and big'))
@@ -318,7 +334,7 @@ def careless_say(s):
         L = D.level_mod.load(lid)
         goal, run = L.arena if L.boss else L.flag, s.solved[lid, 'flag', 'small']
         dead = [t.column for (n, _), crowd in s.people.items() if n == lid for tries in crowd for t in tries if t.end == 'died']
-        for a, b in stretches(places) if not L.storeys else ():       # (in a tower a column is not how far he is)
+        for a, b in stretches(places) if not (L.storeys or L.boss) else ():       # (in a tower a column is not how far he is; and a giant is met standing still)
             at = next(p.frame for p in places if p.column >= a)
             out.append(comment('quiet', 'too easy', lid, (a + b) // 2, min(60, 20 + (b - a) // 2), f'Nothing much threatens Dag from column {a} to {b}',
                                f'{b - a} columns ({100 * (b - a) // goal}% of the way) where about one careless player in ten, or fewer, comes to harm.' + (' It runs up to the flag.' if b > goal - 12 else '')
@@ -340,10 +356,21 @@ def came_by(crowd, lid, col):
     return came, died
 
 
+def in_the_fight(crowd, L):
+    """(tries that came as far as the giant, those that died there)."""
+    came = [t for tries in crowd for t in tries if t.end == 'cleared' or t.column >= L.arena - 2]
+    return len(came), [t for t in came if t.end == 'died']
+
+
 def deadly(s, lid):
     """The worst first: [(column, {type: (came by, the tries that died there)}, the best kind of player it is too much for)]: where many regular players or beginners die."""
     seen = {type: s.people.get((lid, type), []) for type in people.TYPES}
     limits = DEADLY[D.danger(lid)]
+    L = D.level_mod.load(lid)
+    if L.boss:              # where in the arena he is caught says nothing: it is one fight
+        by = {type: in_the_fight(crowd, L) for type, crowd in seen.items()}
+        bad = [type for type, share in limits.items() if by[type][0] >= CAME and len(by[type][1]) >= max(DIED, max(GIANT, share) * by[type][0])]
+        return [(L.arena, by, bad[0])] if bad else []
     left = Counter(t.column for type in limits for tries in seen[type] for t in tries if t.end == 'died')
     out = []
     while left:
@@ -378,16 +405,18 @@ def people_say(s):
     for lid in s.levels:
         spots = {col: share for col, share, *_ in hot_spots(s.danger.get(lid, []), -1 if D.level_mod.load(lid).backwards else 1)}
         named = deadly(s, lid)
+        giant = bool(D.level_mod.load(lid).boss)
         for col, by, worst in named[:SPOTS]:
             part = {type: len(died) / max(1, came) for type, (came, died) in by.items()}
             why = Counter(t.why for _, died in by.values() for t in died).most_common(1)[0][0]
             t = next((t for t in by[worst][1] if t.why == why), by[worst][1][0])
             also = next((f' (Of the careless players, {100 * share:.0f}%.)' for c, share in spots.items() if abs(c - col) <= NEAR), '')
             out.append(comment('hot', 'too hard' if worst == 'regular' else 'hard for beginners', lid, col, round(35 + 45 * max(part['regular'], .7 * part['beginner'])),
-                               f"{'Regular players' if worst == 'regular' else 'Beginners'} often die at {D.place(lid, col)}",
+                               f"{'Regular players' if worst == 'regular' else 'Beginners'} often {'lose to the giant' if giant else 'die at ' + D.place(lid, col)}",
                                'Of the tries that came by, these ended here: ' + ', '.join(f'{type} {len(died)} of {came}' for type, (came, died) in by.items() if came)
                                + f". Mostly {'by falling' if why == 'fell' else 'by an enemy or hazard'}.{also} The pictures show a {worst} player."
                                + (f' This level has {len(named) - SPOTS} more place{'s' * (len(named) > SPOTS + 1)} like it; these are the {SPOTS} worst.' if len(named) > SPOTS else ''),
+                               'Give more warning before his blows, or have him need one hit fewer.' if giant else
                                'Look at what comes just before it: more room to stop, or a gentler version of the same thing earlier on, helps beginners without making it dull.', 'the human-like players',
                                replay={'start': t.start, 'spans': t.spans}, frame=t.frames))
         who, enough = FINISH[D.danger(lid)]
@@ -452,6 +481,7 @@ def chaotic_say(s):
     return out
 
 
+HALFWAY = .25, .75      # how far along a checkpoint may be
 BAR = 2                 # rows at the top of the screen that the score bar covers
 THINGS = {'P': 'a power-up box', '?': 'a gem box', 'M': 'a brick full of gems', 'L': 'an extra-life box', 'N': 'a star brick', 'C': 'a gem', '*': 'a mitten',
           '1': 'a box with the cloak', '2': 'a box with the horns', '3': "a box with the trolls' brew"}
@@ -464,6 +494,12 @@ def map_says(levels):
         L = D.level_mod.load(lid)
         if L.storeys:
             continue
+        if L.checkpoint and not L.boss:
+            share = (L.checkpoint - L.start) / (L.flag - L.start)
+            if not HALFWAY[0] <= share <= HALFWAY[1]:
+                out.append(comment('checkpoint', 'too hard' if share > .5 else 'observation', lid, L.checkpoint, 85 if share > .5 else 40, f"The checkpoint is {100 * share:.0f}% of the way through",
+                                   f'It stands at column {L.checkpoint}, and the flag at {L.flag}. ' + ('Whoever dies before it starts all over again.' if share > .5 else 'Most of the level comes after it.'),
+                                   'Put it near the middle, as in the other levels.', 'anyone'))
         up = [(x, c) for y in range(BAR) for x, c in enumerate(L.rows[y]) if c in THINGS] + [(x, '*') for kind, x, y in L.ents if kind == 'mitten' and y < BAR]
         rows = []                       # [[things side by side]]: one comment for each
         for x, c in sorted(up):
@@ -483,6 +519,9 @@ def map_says(levels):
 
 def findings(s):
     return map_says(s.levels) + expert_says(s) + careless_say(s) + people_say(s) + stopwatch_says(s) + chaotic_say(s)
+
+
+WAYS = ('no-way-flag', 'no-way-checkpoint', 'no-way-secret', 'no-way-tunnel', 'no-way-in', 'kit', 'mitten-power', 'mitten-life', 'mitten-none')      # what only the expert can tell
 
 
 def facts(s, commit):

@@ -125,6 +125,8 @@ def merge(old, findings, commit, covered):
     for c in old:
         if c.id in used:
             continue
+        if covered(c) and not c.settled and not c.decision and f'- **Last seen in:** {commit}\n' in c.body.strip() + '\n':
+            continue        # the same game, nobody has answered yet, and the bot no longer says so: it was wrong, or in doubt
         if covered(c) and not c.settled:
             c.body = '\n'.join(ln for ln in c.body.strip().splitlines() if not ln.startswith(GONE)) + f'\n{GONE} ({commit}).'
         out.append(c)

@@ -83,6 +83,14 @@ class Careless(unittest.TestCase):
         run = expert.solve(L)[0].spans
         self.assertEqual(sweep.stretches(fuzz.danger(L, run, tries=6)), [])
 
+    def test_a_giants_arena_is_not_called_quiet(self):
+        for lid, kinds in (('1-1', ['quiet']), ('1-B', [])):
+            s = sweep.Sweep([lid])
+            s.solved[lid, 'flag', 'small'] = {'spans': [[2, 9]], 'start': {}}
+            s.danger[lid] = [fuzz.Place('main', n, n, 24, {}, {}) for n in range(3, 50)]
+            with self.subTest(lid):
+                self.assertEqual([f['kind'] for f in sweep.careless_say(s)], kinds)
+
     def test_a_wide_gap_is_a_hot_spot_where_it_is(self):
         L = level(80, rows={13: ground(80, (40, 45)), 14: ground(80, (40, 45))})
         spots = sweep.hot_spots(fuzz.danger(L, expert.solve(L)[0].spans, tries=24))

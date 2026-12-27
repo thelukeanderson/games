@@ -4,6 +4,7 @@
     python3 -m playbot world3               only this world
     python3 -m playbot 1-2 1-4              only these levels
     python3 -m playbot changed              only the levels whose map was changed since they were last played
+    python3 -m playbot ways [levels]        only the expert: can everything be reached? (minutes; the other comments stay)
     python3 -m playbot tidy                 play nothing; only write the top of the file and the notes by hand again
     python3 -m playbot --dry                the same, but print it and write nothing
     python3 -m playbot show DD-1a2b         watch a comment happen, in a window
@@ -48,20 +49,23 @@ def evidence(f, id):
         f['links'].insert(0, ('pictures', f'evidence/{id}.jpg'))
 
 
-def update(levels, dry=False):
-    """Play these levels (none: play nothing) and write the file."""
+def update(levels, dry=False, only_ways=False):
+    """Play these levels (none: play nothing) and write the file. only_ways: the expert's part alone."""
     from . import feedback, sweep
     t = time.time()
-    s = sweep.run(levels) if levels else sweep.Sweep([])
-    found, now = sweep.findings(s) if levels else [], commit()
+    s = sweep.run(levels, only_ways=only_ways) if levels else sweep.Sweep([])
+    found, now = (sweep.expert_says(s) if only_ways else sweep.findings(s)) if levels else [], commit()
     text = open(FILE, encoding='utf-8').read() if os.path.exists(FILE) else ''
     old = feedback.read(text)
-    opinions = []
+    opinions, explained = [], set()
     if os.path.exists(NOTES):
         with open(NOTES, encoding='utf-8') as f:
             opinions = [dict({'opinion': True}, **o) for o in json.load(f)]        # ("opinion": false for what was tried out)
+        explained = {id for o in opinions for id in o.get('explains', ())}          # what the bot said of the same thing, before it was understood
 
     def covered(c):
+        if only_ways:
+            return c.level in levels and c.kind in sweep.WAYS
         if 'an opinion, from the pictures' in c.body or c.kind == 'world-curve' or levels and c.kind.startswith('menu-'):
             return True
         return c.level in levels and (c.kind != 'curve' or sweep.before(c.level) in levels)
@@ -74,8 +78,12 @@ def update(levels, dry=False):
     if os.path.exists(LEVELS):
         with open(LEVELS, encoding='utf-8') as f:
             known = json.load(f)
-    known.update(sweep.facts(s, now))
-    comments = feedback.merge(old, found + opinions + sweep.worlds_say(known), now, covered)
+    for lid, f in sweep.facts(s, now).items():
+        if not only_ways:
+            known[lid] = f
+        elif lid in known:
+            known[lid].update({k: f[k] for k in ('seconds', 'mittens')})
+    comments = [c for c in feedback.merge(old, found + opinions + sweep.worlds_say(known), now, covered) if c.id not in explained or c.decision]
     out = feedback.write(comments, sweep.summary(known), feedback.notes_of(text))
     if dry:
         print(out)
@@ -155,6 +163,8 @@ def main(argv):
     if argv == ['tidy']:
         update([])
         return 0
+    only_ways = argv[:1] == ['ways']
+    argv = argv[only_ways:]
     if argv[:1] == ['changed']:
         known = {}
         if os.path.exists(LEVELS):
@@ -170,6 +180,9 @@ def main(argv):
     if any(lid not in known for lid in levels) or any(a.startswith('-') and a != '--dry' for a in argv):
         print(__doc__ + '\nThe levels it can play so far: ' + ', '.join(known))
         return 2
+    if only_ways:
+        update(levels, '--dry' in argv, True)
+        return 0
     for world in dict.fromkeys(lid.split('-')[0] for lid in levels):        # a world at a time: what is done is written
         update([lid for lid in levels if lid.split('-')[0] == world], '--dry' in argv)
     return 0

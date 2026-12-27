@@ -176,6 +176,14 @@ class Saying(unittest.TestCase):
         self.assertIn('by falling', found[0]['what'])
         self.assertTrue(found[0]['replay']['spans'])
 
+    def test_a_fight_is_one_comment_wherever_in_the_arena_they_die(self):
+        s = self.sweep('10-B', regular=[[tried('died', 36 + 17 * (n % 2), 'hit')] * 4 + [tried('cleared', 40)] for n in range(24)])
+        (f,) = [f for f in sweep.people_say(s) if f['kind'] == 'hot']
+        self.assertIn('regular 96 of 120', f['what'])
+        self.assertIn('lose to the giant', f['title'])
+        s = self.sweep('10-B', regular=[[tried('died', 40, 'hit'), tried('cleared', 40)]] * 12 + [[tried('cleared', 40)]] * 12)
+        self.assertEqual(self.kinds(s)['hot'], 0)           # a third of the tries is no more than a giant may take
+
     def test_a_place_only_beginners_die_at_is_called_that(self):
         s = self.sweep('1-1', beginner=[[tried('died', 70, 'hit'), tried('cleared')]] * 12)
         self.assertEqual([f['type'] for f in sweep.people_say(s) if f['kind'] == 'hot'], ['hard for beginners'])

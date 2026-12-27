@@ -8,6 +8,7 @@ what matters most and has no decision yet: all bugs, then the worst of what is t
     python3 -m playbot world3          only this world
     python3 -m playbot 1-2 1-4         only these levels
     python3 -m playbot changed         only the levels whose map was changed since they were last played
+    python3 -m playbot ways            only the expert, on every level: can everything be reached? (a few minutes; the other comments stay)
     python3 -m playbot tidy            play nothing, only write the top of the file (and the notes by hand) again
     python3 -m playbot --dry           print the file and write nothing
     python3 -m playbot show DD-1a2b    watch a comment happen, in a window
@@ -23,7 +24,9 @@ what matters most and has no decision yet: all bugs, then the worst of what is t
 - **Claude** looks at the pictures. Those comments are kept in `feedback/observations.json` and marked as opinions.
 
 ## What to trust
-"No way found" means the bot found none: try it by hand first. The careless player compares places; it is not a person.
+"No way found" means the bot found none: try it by hand first. (A mitten it misses on its tour it tries once more by itself,
+and it says so when it can touch it but not live on.) A comment nobody has answered goes away when the bot plays the same game
+again and no longer says it; when the game has changed since, it moves to *Not seen any more*. The careless player compares places; it is not a person.
 
 The human-like players' reaction times and clumsiness (`TYPES` in `people.py`) are guesses, not measured on people. Trust what
 they say about one level or place against another more than the percentages. They know the rules of the game from the start
