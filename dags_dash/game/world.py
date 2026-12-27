@@ -181,6 +181,8 @@ class World(Together, Partners, Moves, Creatures, Surprises, Classics, Goats, Do
         if from_checkpoint and self.run['size'] == 0:
             self.run['size'] = 1    # starting again at the checkpoint, Dag has his strength back
         self.P = self.new_player(sx, self.run['size'])
+        if from_checkpoint:
+            self.P.y = self.checkpoint_ground() - self.P.h      # it may stand on a hill
         self.dag = self.P
         self.guest = None           # Dagny, while she is playing along (together.py)
         self.tougher = False
