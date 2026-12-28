@@ -21,6 +21,14 @@ def tower(**kw):
     return level_mod.parse(tower_text(**kw), 'T-1')
 
 
+def dressed(L, size, form):
+    w = World(L)
+    w.set_size(size)
+    if form:
+        w.set_form(form)
+    return w
+
+
 class Reading(unittest.TestCase):
     def test_the_floors_are_kept_bottom_first_with_the_flag_on_top(self):
         L = tower()
@@ -54,7 +62,7 @@ class Climbing(unittest.TestCase):
         P = w.P
         self.assertEqual((w.storey, w.where(), w.area), (0, 0, 'main'))
         self.assertEqual([e.type for e in w.enemies], ['hedgehog'])
-        P.x, P.y, P.vy, P.on = 15 * T, -P.h - 3, -3.0, False
+        P.x, P.y, P.vy, P.on = 4.5 * T, -P.h - 3, -3.0, False
         w.step(inp())
         self.assertEqual((w.storey, w.where(), w.area), (1, 1, 'storey'))
         self.assertGreater(P.y, H - 40)
@@ -80,7 +88,7 @@ class Climbing(unittest.TestCase):
         w = self.w
         P = w.P
         w.enemies[0].x = 200
-        P.x, P.y, P.vy, P.on = 15 * T, -P.h - 3, -3.0, False
+        P.x, P.y, P.vy, P.on = 4.5 * T, -P.h - 3, -3.0, False
         shell = w.enemies[0].__class__(P.x, P.y, 14, 14, type='snail', state='carried', vx=0.0, vy=0.0, active=True, t=0, grace=0, chain=0)
         w.enemies.append(shell)
         w.P.carry = shell
@@ -98,6 +106,42 @@ class Climbing(unittest.TestCase):
         for f in range(60):
             w.step(inp(right=True, jump=f < 20, jump_pressed=f == 0))
         self.assertEqual(w.state, 'flag')
+
+    def test_he_does_not_come_up_through_the_ground_of_the_next_floor(self):
+        for x in (15 * T, 3.6 * T, 6.6 * T):        # under it, and half under it at each side of the hole
+            w = World(tower())
+            P = w.P
+            P.x, P.y, P.vy, P.on = x, -P.h - 3, -3.0, False
+            w.step(inp())
+            self.assertEqual(w.storey, 0)
+            run(w, 60)
+            self.assertEqual((w.storey, w.state), (0, 'play'))
+            self.assertGreater(P.y, 0)
+
+    def test_jumping_under_the_flag_of_the_frozen_peak_does_not_reach_it(self):
+        for size, form in ((0, ''), (0, 'mouse'), (1, ''), (2, 'horns')):
+            for x in range(10 * T, 13 * T, 4):          # all along the ledge, straight up, running and charging
+                for held in ({}, {'right': True}, {'run': True}, {'right': True, 'run': True}):
+                    w = dressed(level_mod.load('5-4'), size, form)
+                    while w.storey < 4:
+                        w.change_storey(1)
+                    w.enemies, P = [], w.P
+                    P.x, P.y, P.on = x, 5 * T - P.h, True
+                    for f in range(60):
+                        w.step(inp(jump=True, jump_pressed=f == 0, run_pressed=f == 0 and 'run' in held, **held))
+                    self.assertEqual(w.state, 'play', (size, form, x, held))
+
+    def test_wherever_the_pole_is_touched_he_gets_home(self):
+        for size, form in ((0, ''), (0, 'mouse'), (1, '')):
+            for feet in (15 * T, 13 * T, 12 * T + 4, 6 * T):
+                w = dressed(flat_level(), size, form)
+                w.P.x, w.P.y = w.L.flag * T - 6, feet - w.P.h
+                w.start_flag()
+                for _ in range(1500):
+                    w.step(inp())
+                    if w.result:
+                        break
+                self.assertEqual(w.result, 'cleared', (size, form, feet))
 
     def test_a_ghost_remembers_the_floor(self):
         m = [trials.Moment(1, 2, 'walk', 0, True, 1, floor) for floor in (0, 1, 2, 7)]

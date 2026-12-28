@@ -73,7 +73,8 @@ def build(recipe, start_row, roof=0, ground='G'):
     return cols, row
 
 
-def write(level_id, note, settings, recipe, start_row=13, roof=0, ground='G'):
+def write(level_id, note, settings, recipe, start_row=13, roof=0, ground='G', checkpoint=None):
+    """The checkpoint goes on the first low, flat ground after the middle, unless a column is named for it."""
     cols, row = build(recipe, start_row, roof, ground)
     down = []                                   # back to the bottom for the flag, in steps of two
     while row < 13:
@@ -83,7 +84,7 @@ def write(level_id, note, settings, recipe, start_row=13, roof=0, ground='G'):
         cols.append({**{y: 'S' for y in range(roof)}, **{y: ground for y in range(r, 15)}})
     flag = len(cols) - 13
     cols[flag][12] = 'S'
-    mid = next(i for i in range(len(cols) // 2, len(cols)) if all(cols[i + d].get(13) == ground and 12 not in cols[i + d] for d in range(-2, 3)))
+    mid = checkpoint or next(i for i in range(len(cols) // 2, len(cols)) if all(cols[i + d].get(13) == ground and 12 not in cols[i + d] for d in range(-2, 3)))
     head = {'name': level_id, **settings, 'start': 3, 'checkpoint': mid, 'flag': flag, 'hut': flag + 5}
     with open(os.path.join(ROOT, 'levels', level_id + '.txt'), 'w') as f:
         f.write(f'# {note} (laid out by tools/make_runs.py)\n')
@@ -110,7 +111,8 @@ CART = """f10 f8 g3* f10 d1 f6 g4* f8:l u3 f8* d3 f8 g3 f6 g4* f8:h f6 u4 f5 g4*
 def main():
     write('5-5', 'on skis: a long run down through the hills', dict(theme='snow', time=300, skis='yes', lesson='9 skis'), SKI)
     write('5-6', 'on skis, with an avalanche behind', dict(theme='snow', time=240, skis='yes', chase='avalanche', chase_speed=2.7), AVALANCHE)
-    write('2-5', 'the roof of the cave is coming down', dict(theme='cave', time=240, chase='cavein', chase_speed=1.75), CAVEIN, roof=3)
+    write('2-5', 'the roof of the cave is coming down', dict(theme='cave', time=240, chase='cavein', chase_speed=1.75), CAVEIN, roof=3,
+          checkpoint=141)       # on the hill before the wide gap: the only low ground after the middle is at the flag
     write('10-4', 'a runaway mine cart', dict(theme='work', time=240, cart='yes', lesson='7 cart'), CART.replace('d1 f6', 'f6'), roof=0)
 
 

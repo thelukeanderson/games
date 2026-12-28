@@ -5,7 +5,7 @@ time = 240
 chase = cavein
 chase_speed = 1.75
 start = 3
-checkpoint = 276
+checkpoint = 141
 flag = 290
 hut = 295
 [map]

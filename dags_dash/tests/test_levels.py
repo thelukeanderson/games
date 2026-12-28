@@ -2,7 +2,7 @@
 import os
 import unittest
 
-from tests.helpers import flat_level
+from tests.helpers import T, flat_level, inp, stand, world
 from game import campaign, level as level_mod, levelcheck, paths, trolls
 
 
@@ -28,6 +28,27 @@ class Campaign(unittest.TestCase):
     def test_every_level_passes_the_level_checks(self):
         for lid in campaign.LEVELS:
             self.assertEqual(levelcheck.problems(level_mod.load(lid)), [], lid)
+
+    def test_the_first_mitten_of_4_2_does_not_cost_a_life(self):
+        for size, steer in ((0, 26), (1, 18)):
+            w = world(level_mod.load('4-2'))
+            P = stand(w, 24, size)
+            w.enemies = []
+            P.x, P.y, P.vx = 24 * T, 10 * T - P.h, 1.5
+            for f in range(100):                    # from the first ledge, in under the middle stone
+                w.step(inp(run=True, right=f < steer, jump=f < 14, jump_pressed=f == 0))
+                if f > 5 and P.on:
+                    break
+            self.assertEqual((w.mittens_found, w.state, P.y + P.h), ({0}, 'play', 12 * T), size)
+            jumped = 0
+            for f in range(150):                    # and on, out of the pit
+                now = not jumped and P.x > 33 * T     # clear of the stone overhead
+                jumped += now or jumped > 0
+                w.step(inp(right=True, run=True, jump=0 < jumped < 30, jump_pressed=now))
+                if jumped > 5 and P.on:
+                    break
+            self.assertEqual((w.state, bool(P.on)), ('play', True), size)
+            self.assertGreater(P.x, 35 * T, size)
 
     def test_levels_open_in_order(self):
         self.assertTrue(campaign.unlocked([], '1-1'))

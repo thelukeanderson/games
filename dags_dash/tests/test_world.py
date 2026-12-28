@@ -681,7 +681,16 @@ class Goal(unittest.TestCase):
         for lid in campaign.ORDER:
             L = level_mod.load(lid)
             if L.checkpoint and not L.boss:
-                self.assertEqual(World(L).checkpoint_ground(), 13 * T, lid)
+                self.assertEqual(World(L).checkpoint_ground(), (8 if lid == '2-5' else 13) * T, lid)     # (that one is on a hill)
+
+    def test_starting_from_a_checkpoint_he_stands_on_top_of_the_ground(self):
+        hill = {y: '.' * 18 + 'G' * 6 for y in range(8, 13)}
+        for L, top in ((flat_level(), 13), (flat_level(rows=hill), 8)):
+            for size, form in ((0, ''), (1, ''), (2, 'horns'), (2, 'cloak'), (0, 'mouse')):
+                w = world(L, run={'lives': 3, 'gems': 0, 'score': 0, 'size': size, 'form': form}, from_checkpoint=True)
+                self.assertEqual(w.P.y + w.P.h, top * T, (top, size, form))
+                run(w, 60)
+                self.assertEqual((w.state, w.P.y + w.P.h, w.P.x), ('play', top * T, L.checkpoint * T + 2))
 
     def test_starting_from_the_checkpoint_the_camera_is_already_settled(self):
         w = world(from_checkpoint=True)

@@ -104,6 +104,11 @@ class Checking(unittest.TestCase):
         self.says(flat_level(start=3, rows={12: '...S'}), 'the start is not')
         self.says(flat_level(checkpoint=55), 'not between the start and the flag')
         self.says(flat_level(rows={12: '.' * 20 + 'S'}), 'checkpoint is not on open')
+        hill = {y: '.' * 18 + 'G' * 5 for y in range(8, 13)}
+        self.assertNotIn('the checkpoint is not on open ground', levelcheck.problems(flat_level(rows=hill)))
+        self.says(flat_level(rows={**hill, 6: '.' * 20 + 'S'}), 'checkpoint is not on open')      # no room for big Dag
+        self.says(flat_level(checkpoint=18, rows=hill), 'checkpoint is not on open')              # on the edge of it
+        self.says(flat_level(rows={13: 'G' * 20 + '.' + 'G' * 39, 14: 'G' * 20 + '.' + 'G' * 39}), 'checkpoint is not on open')
         self.says(flat_level(hut=40), 'the hut does not fit')
         L = flat_level()
         L.rows[12][L.flag] = ' '

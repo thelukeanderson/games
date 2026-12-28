@@ -204,7 +204,7 @@ class Two(unittest.TestCase):
         B = w.add_player()
         w.enemies = []
         go(w, 40)
-        B.y, B.vy, B.on = -B.h - 1, -5, False
+        B.x, B.y, B.vy, B.on = 13.5 * T, -B.h - 1, -5, False         # under the gap in the ground of the next floor
         go(w)
         self.assertEqual(w.storey, 1)
         self.assertEqual({p.y + p.h for p in w.players}, {B.y + B.h})

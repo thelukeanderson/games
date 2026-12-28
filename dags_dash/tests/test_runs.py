@@ -3,7 +3,7 @@ import os
 import unittest
 import wave
 
-from tests.helpers import T, flat_level, game, inp, stand, world
+from tests.helpers import T, flat_level, game, inp, run, stand, world
 from tests.test_scenes import draws, wait
 from game import audio, campaign, level as level_mod, levelcheck, saves, scenes
 from game.world import World
@@ -40,6 +40,20 @@ class TheRuns(unittest.TestCase):
                 if w.state != 'play':
                     break
             self.assertEqual(w.state, 'dying', lid)
+
+    def test_their_checkpoints_are_about_halfway(self):
+        for lid in campaign.RUNS:
+            L = level_mod.load(lid)
+            if L.checkpoint:
+                self.assertTrue(0.35 < (L.checkpoint - L.start) / (L.flag - L.start) < 0.65, lid)
+
+    def test_from_the_checkpoint_of_the_cave_in_he_can_run_on(self):
+        for hard in (False, True):
+            w = World(level_mod.load('2-5'), from_checkpoint=True, hard=hard)
+            self.assertEqual((w.P.y + w.P.h, w.checkpoint_ground()), (8 * T, 8 * T))
+            run(w, 60)
+            self.assertEqual((w.state, w.chase.going), ('play', False), 'he has a moment to look first')
+            self.assertGreater(w.P.x - w.chase.x, 150)
 
     def test_the_relaxed_way_it_waits_until_he_sets_off(self):
         w = World(level_mod.load('2-5'), easy=True)

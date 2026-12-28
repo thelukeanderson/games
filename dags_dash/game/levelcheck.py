@@ -224,6 +224,20 @@ def lesson_problems(L, x, name, sol):
     return out
 
 
+def open_ground(x, sol, rows):
+    """Can the checkpoint stand here? On low ground, or on a hill that is level around it, with room
+    above it for big Dag."""
+    if not sol(x, ROWS - 2):
+        return False
+    y = ROWS - 2
+    while y > 0 and sol(x, y - 1):
+        y -= 1
+    if y == ROWS - 2:
+        return True
+    return (y > 2 and all(sol(c, y) and not sol(c, y - 1) for c in (x - 1, x + 1))
+            and not sol(x, y - 2) and rows[y - 1][x] not in '/\\')
+
+
 def problems(L):
     """Everything wrong with a level, as readable strings (empty if it is fine)."""
     out = []
@@ -256,7 +270,7 @@ def problems(L):
             pass                    # a tower has no checkpoint
         elif not (min(L.start, L.flag) < L.checkpoint < max(L.start, L.flag)):
             out.append('the checkpoint is not between the start and the flag')
-        elif not (sol(L.checkpoint, 13) and not sol(L.checkpoint, 12)):
+        elif not open_ground(L.checkpoint, sol, rows):
             out.append('the checkpoint is not on open ground')
         n = sum(1 for k, _, _ in L.ents if k == 'mitten')
         if L.room:
